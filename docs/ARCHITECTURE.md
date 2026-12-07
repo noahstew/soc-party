@@ -69,7 +69,7 @@ Protocol convention: JSON `{type, id?, payload}`, snake_case types, camelCase fi
 Go protocol package is authoritative; frontend lib/protocol.ts mirrors it. Lobby message types are in protocol.go and mirrored in frontend/src/lib/protocol.ts.
 
 ## Content and planned account model
-prompt_packs/prompts exist in wit_parade; users, sessions, prompt_reports and ownership FKs are planned.
+prompt_packs/prompts exist in zinger; users, sessions, prompt_reports and ownership FKs are planned.
 ```mermaid
 erDiagram
   users ||--o{ sessions : "planned owns"
@@ -91,7 +91,7 @@ old rooms; actors are not reconstructed. One API process only.
 
 ## Authorized MVP database split
 `party`: legacy M0 content tables (retained, unused), rooms, room_players.
-`wit_parade`: prompt_packs, prompts, game_sessions, game_players, rounds, matchups,
+`zinger`: prompt_packs, prompts, game_sessions, game_players, rounds, matchups,
 answers and votes. Goose histories and sqlc output packages are separate. The fixed game
 database name is derived from DATABASE_URL by replacing its database path. Migration
 bootstrap creates it, then migrates both databases. Go must validate cross-database IDs.

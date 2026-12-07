@@ -101,7 +101,7 @@ are committed. See `docs/games/zinger.md` for exact rules.
 ## Databases and lobby API
 
 `DATABASE_URL` identifies the platform database (default `party`). Startup migration
-creates `wit_parade` on the same PostgreSQL instance and migrates it separately.
+creates `zinger` on the same PostgreSQL instance and migrates it separately.
 This legacy database name stores Zinger content; the game ID is `zinger`.
 The migration role needs CREATEDB to provision it. Existing platform content is
 preserved for data retention; new content and `/api/packs` use the game database.

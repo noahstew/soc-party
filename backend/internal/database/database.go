@@ -22,7 +22,7 @@ func GameURL(platformURL string) (string, error) {
 	if err != nil || u == nil || u.Host == "" || (u.Scheme != "postgres" && u.Scheme != "postgresql") {
 		return "", fmt.Errorf("invalid database URL")
 	}
-	u.Path = "/wit_parade"
+	u.Path = "/zinger"
 	u.RawPath = ""
 	return u.String(), nil
 }
@@ -37,8 +37,21 @@ func Migrate(ctx context.Context, platformURL, platformDir, gameDir string) erro
 	if err != nil {
 		return err
 	}
-	// Fixed identifier; CREATE DATABASE cannot run inside a goose transaction.
-	_, err = conn.Exec(ctx, "CREATE DATABASE wit_parade")
+	// Fixed identifiers; these statements cannot run inside a goose transaction.
+	// Existing installs keep their data by renaming the legacy wit_parade database.
+	var legacy, current bool
+	err = conn.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'wit_parade'), EXISTS (SELECT 1 FROM pg_database WHERE datname = 'zinger')").Scan(&legacy, &current)
+	if err != nil {
+		_ = conn.Close(ctx)
+		return err
+	}
+	if legacy && !current {
+		if _, err = conn.Exec(ctx, "ALTER DATABASE wit_parade RENAME TO zinger"); err != nil {
+			_ = conn.Close(ctx)
+			return err
+		}
+	}
+	_, err = conn.Exec(ctx, "CREATE DATABASE zinger")
 	_ = conn.Close(ctx)
 	if err != nil {
 		var pgErr *pgconn.PgError

@@ -3,7 +3,7 @@
 AWS Lightsail is the selected M4 hosting provider (2026-11-14). Prepare one Linux
 instance running Docker Engine and Compose, with Caddy for HTTPS, the production
 Next frontend, exactly one Go backend and PostgreSQL containing both party and
-wit_parade. Deployment configuration and automation are still pending; no cloud
+zinger. Deployment configuration and automation are still pending; no cloud
 resources have been provisioned as part of this decision.
 
 EC2 plus RDS and the earlier ECR/ECS Fargate/ALB/CloudFront managed topology remain
@@ -141,7 +141,7 @@ implemented by this document.
   exact-origin enforcement, private service ports and durable volume storage.
 - Reviewed public admission/resource limits and logs that exclude guest tokens,
   database credentials and private answers/votes.
-- Repeatable migration and idempotent seed steps for party and wit_parade;
+- Repeatable migration and idempotent seed steps for party and zinger;
   release and compatible-image rollback instructions. A code rollback does not
   automatically undo migrations; destructive rollback needs a verified backup.
 - Off-host backups of both databases with an actual disposable restore rehearsal;

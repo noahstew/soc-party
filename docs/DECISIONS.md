@@ -120,8 +120,8 @@ No images or database volumes from other projects were removed.
 User explicitly advances Phase 0 to M1 and requests four commits: schema, OG seed,
 generated SQL/API/WebSocket, frontend. Game records are designed now; M2 rules and
 M3 playable pack selection remain unchecked until implemented and verified.
-Use a second database `wit_parade` in the same instance as requested. Platform rooms
-and guest membership stay in `party`; content and game history live in `wit_parade`.
+Use a second database `zinger` in the same instance as requested. Platform rooms
+and guest membership stay in `party`; content and game history live in `zinger`.
 Separate databases cannot have cross-database foreign keys or atomic transactions:
 Go validates platform IDs when future games start. Per-game schemas in one database
 would be simpler for joins/transactions, but separate databases preserve the requested
@@ -156,9 +156,14 @@ eligible, but starting gameplay remains M2. One process only; no multi-replica c
 ## 2026-11-07 — Zinger game identity
 Rename the game to Zinger and its public/persisted game ID to `zinger`. A new goose
 migration updates existing rooms and their default/check constraint; historical
-migrations remain unchanged. Retain the physical `wit_parade` database name as a
-legacy storage identifier to preserve content and avoid disrupting active database
-connections. The database name is not exposed as the game name in the UI/protocol.
+migrations remain unchanged. The database name is not exposed as the game name in
+the UI/protocol. (The physical database rename is recorded in the next entry.)
+
+## 2026-12-07 — Rename game database to zinger
+The physical game database is now `zinger`. `database.Migrate` renames an existing
+`wit_parade` database to `zinger` when `zinger` does not yet exist, preserving content
+and history; otherwise it creates `zinger`. The rename needs no other open connections
+to `wit_parade`, so stop the backend before first migrating an existing install.
 
 ## 2026-11-08 — Fixed dark coral theme
 Customize the existing neobrutalism components with charcoal backgrounds, coral primary

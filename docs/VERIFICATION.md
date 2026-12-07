@@ -97,7 +97,7 @@ No browser visual or end-to-end verification was performed.
 
 ## 2026-11-07 — Requested MVP database and backend
 
-- Migration bootstrap created `wit_parade` without resetting existing dev data and
+- Migration bootstrap created `zinger` without resetting existing dev data and
   applied platform rooms/membership and all game persistence tables.
 - `make seed` loaded OG with five original prompts. `make integration` passed repeat
   migration/seed, generated query and DB constraint scenarios. Invalid duplicate votes,

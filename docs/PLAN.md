@@ -356,7 +356,7 @@ alone do not constitute a deployment or a completed playtest.
 
 ## Requested MVP foundation
 
-- [x] Add platform rooms/membership and a second `wit_parade` database with MVP game models.
+- [x] Add platform rooms/membership and a second `zinger` database (originally `wit_parade`) with MVP game models.
 - [x] Seed OG with five original prompts, verifying idempotency.
 - [x] Generate both sqlc stores and build/test the Go API and authenticated room sockets.
 - [x] Build/test a home page for creating/joining rooms and seeing live members.
