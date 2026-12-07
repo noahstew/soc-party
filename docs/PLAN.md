@@ -11,11 +11,11 @@ M0 and M1 are verified. User authorized M1 and MVP persistence design on 2026-11
 The requested four-stage foundation is implemented and verified. M2 gameplay and selected-pack retrieval are authorized on 2026-11-10.
 M2 is complete. The 2026-11-14 request authorizes deployment preparation for the existing ad-free game. Follow the ordered M4 tasks; accounts, ads and additional games are deferred. Keep one focused task per diff.
 
-AWS Lightsail is selected for M4, with one Compose host and GitHub Actions releases.
-Rehearse the candidate 2 GB instance locally; final size/region, total budget and
-DNS access remain pending. Namecheap is the planned registrar and BasicDNS provider
-for sonk.party; purchase is unverified. See docs/DEPLOYMENT.md. No provisioning is authorized
-by the documentation update alone.
+A free Vercel + Render + Neon test deployment (domain and DNS on Cloudflare) has been
+live since 2026-12-07 for demos and feedback; see docs/DEPLOYMENT.md. AWS Lightsail
+remains the intended production host (one Compose host, GitHub Actions releases) but
+is deferred until after the demo and feedback sessions. Final size/region and total
+budget remain pending. No Lightsail provisioning is authorized by documentation alone.
 
 ## Milestones
 
@@ -118,6 +118,10 @@ horizontal scaling, seamless room recovery and a full managed AWS stack.
 
 - [x] 1. Revise release order; document topology, restart/recovery policy,
   deployment gaps and acceptance gates (2026-11-14).
+- [x] 1a. Interim: free test deployment for demos and feedback (Vercel frontend,
+  Render backend, Neon Postgres, Cloudflare domain/DNS) is live (2026-12-07).
+  Migrations run by hand; evidence in docs/VERIFICATION.md. Tasks 2 to 7 below
+  describe the deferred Lightsail production plan.
 - [ ] 2. Add deployment-specific Compose and HTTPS proxy configuration: production
   images, one backend, private application/database ports, persistent database/TLS
   storage, explicit production secrets and exact allowed origin. Preserve dev setup.
@@ -132,7 +136,7 @@ horizontal scaling, seamless room recovery and a full managed AWS stack.
 - [ ] 6. Run make check, make integration, production build and clean-stack smoke;
   verify full games, invitations, reconnect, disconnect/forfeit, pack choices and
   audio controls across independent mobile/desktop browsers.
-- [ ] 7. Confirm Lightsail size/region, total budget and Namecheap domain/BasicDNS
+- [ ] 7. Confirm Lightsail size/region, total budget and Cloudflare DNS
   access; provision the reviewed
   configuration, verify HTTPS/WSS and operational procedures, then invite testers.
 
@@ -251,6 +255,12 @@ alone do not constitute a deployment or a completed playtest.
 **Done when:** Core flows are accessible and E2E-tested with documented browser support.
 
 ## Backlog
+
+- [ ] Add CI/CD on `master` that runs migrations and seeds against the test
+  environment (Render's free plan has no pre-deploy step; currently manual).
+- [ ] Run a full-game playtest on phones against the test environment, including
+  behaviour after Render sleeps (not yet verified).
+- [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect
   the current 50 prompts, retain normalized uniqueness coverage, explicitly verify
