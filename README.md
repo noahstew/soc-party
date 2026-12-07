@@ -85,7 +85,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
 This is a local rehearsal, not a public deployment. M4 targets one AWS Lightsail
 Linux host running Caddy, the production frontend/backend and PostgreSQL through
 Docker Compose. GitHub Actions will build/publish images and run manual beta
-releases. The planned wonk.party domain will be registered through Namecheap,
+releases. The planned sonk.party domain will be registered through Namecheap,
 with BasicDNS pointing to the Lightsail static IP and Caddy managing HTTPS.
 Domain purchase/access are unverified. Hosting is selected; deployment configuration, automation and cloud
 provisioning remain pending. See the [deployment plan](docs/DEPLOYMENT.md) for

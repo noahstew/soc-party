@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     shortcut: "/favicon.png",
     apple: "/favicon.png",
   },
-  title: "wonk.party — bring your friends",
+  title: "sonk.party — bring your friends",
   description:
     "Your home for original party games. Create a room, invite friends, and choose a game together.",
 };

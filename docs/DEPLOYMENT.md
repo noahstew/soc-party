@@ -45,7 +45,7 @@ be supplied separately from the disposable development .env, never committed.
 Use an explicit deployment configuration rather than treating the existing
 prod-like override as safe for public exposure. Lightsail is selected; final instance
 size, region, total budget and domain/DNS access still need confirmation before
-provisioning. The planned domain is wonk.party.
+provisioning. The planned domain is sonk.party.
 The user plans to register it through Namecheap; purchase and DNS access are not
 yet verified. Keep Namecheap BasicDNS for M4 rather than adding Route 53.
 
@@ -95,8 +95,8 @@ nameservers active). Use this intended record set:
 
 | Type | Host | Value | Purpose |
 | --- | --- | --- | --- |
-| A | @ | Attached Lightsail static IPv4 | Canonical wonk.party origin |
-| CNAME | www | wonk.party | Optional alias; Caddy must serve TLS and redirect it to the canonical origin |
+| A | @ | Attached Lightsail static IPv4 | Canonical sonk.party origin |
+| CNAME | www | sonk.party | Optional alias; Caddy must serve TLS and redirect it to the canonical origin |
 
 Replace conflicting parking/URL-redirect records for these hosts, preserving any
 unrelated mail/TXT records. Do not publish an AAAA record until IPv6 routing,
@@ -107,7 +107,7 @@ See [Namecheap A-record setup](https://www.namecheap.com/support/knowledgebase/a
 Verify public DNS resolution before requesting certificates. Caddy's certificate
 challenges need reachable public ports 80/443 and persistent certificate storage.
 Review any existing CAA records for compatibility with the configured issuer.
-Use https://wonk.party for API_PUBLIC_URL and the exact ALLOWED_ORIGINS value;
+Use https://sonk.party for API_PUBLIC_URL and the exact ALLOWED_ORIGINS value;
 redirect www before users create rooms. Verify HTTPS, canonical redirects,
 invitations and WSS externally after DNS propagation. Standard HTTP/TLS challenges
 do not require a Namecheap API key in GitHub Actions or on the host. Record domain

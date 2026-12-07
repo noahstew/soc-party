@@ -23,9 +23,9 @@ describe("home", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(
-      "wonk.party",
+      "sonk.party",
     );
-    expect(screen.getByRole("img", { name: "wonk.party" })).toHaveAttribute(
+    expect(screen.getByRole("img", { name: "sonk.party" })).toHaveAttribute(
       "width",
       "1024",
     );

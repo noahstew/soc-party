@@ -1,4 +1,4 @@
-name: soc-party
+name: sonk-party
 x-backend: &backend
   build:
     context: ./backend

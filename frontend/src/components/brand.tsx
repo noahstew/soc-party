@@ -4,7 +4,7 @@ export function Brand() {
   return (
     <Image
       src="/logo.png"
-      alt="wonk.party"
+      alt="sonk.party"
       width={1024}
       height={512}
       className="mx-auto h-auto w-64 max-w-full object-contain sm:w-80"

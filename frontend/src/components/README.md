@@ -66,7 +66,7 @@ No additional package is required.
 
 ## Branding
 
-`brand.tsx` shares the wonk.party logo from `public/logo.png` between admission
+`brand.tsx` shares the sonk.party logo from `public/logo.png` between admission
 and the lobby. It owns the accessible name, aspect ratio and responsive sizing;
 update this component to change branding consistently across those views.
 

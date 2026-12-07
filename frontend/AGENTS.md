@@ -6,7 +6,7 @@ Use strict TypeScript, Tailwind, semantic accessible HTML and mobile-first layou
 Keep server-only API URLs on the server; browsers cannot resolve Docker service names.
 Use one socket per tab; future countdowns derive from server deadlines.
 
-Frontend branding is **wonk.party** (planned frontend domain: `wonk.party`).
+Frontend branding is **sonk.party** (planned frontend domain: `sonk.party`).
 Use it in UI copy, metadata and frontend package naming. Backend/module/repository
 names remain `soc-party`. Preserve the legacy `soc-party.guest` and `soc-party.name`
 browser storage keys so existing room recovery and remembered names keep working.
