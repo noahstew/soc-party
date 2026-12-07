@@ -1,4 +1,56 @@
-# Deployment plan (preparation; not deployed)
+# Deployment
+
+## Current test environment (demo and feedback phase)
+
+A free-tier test environment has been live since 2026-12-07 for demos and feedback
+sessions. It is a playtest environment, not production. The AWS Lightsail plan below is
+the intended production target but is **deferred until after the demo and feedback
+sessions**; nothing in it is provisioned.
+
+| Part | Where | Details |
+| --- | --- | --- |
+| Domain + DNS | Cloudflare (registrar and DNS) | sonk.party. All records are DNS-only (grey cloud, not proxied): `@` and `www` CNAME to Vercel (`20e5cf98f148ac41.vercel-dns-017.com`); `api` CNAME to `soc-party-api.onrender.com` |
+| Frontend | Vercel Hobby, project `soc-party` (`prj_VPilN8UEHYSUwEHohkdohM1C5B7A`) | Root dir `frontend`, Next.js, Node 24.x, functions in `pdx1`. `sonk.party` is primary; `www.sonk.party` redirects with 308. Env: `API_PUBLIC_URL` and `API_INTERNAL_URL` are both `https://api.sonk.party`. `*.vercel.app` URLs require a Vercel login; the custom domain is public |
+| Backend | Render free web service `soc-party-api` (`srv-dcbilf67bikc73cpi99g`), Oregon | Docker, context `backend`, `backend/Dockerfile` (final `prod` stage). Custom domain `api.sonk.party`. Env: `DATABASE_URL`, `ALLOWED_ORIGINS=https://sonk.party`, `HTTP_ADDR=:10000`, `PORT=10000` (`PORT` is Render's own; the backend reads `HTTP_ADDR`) |
+| Database | Neon free, project `soc-party` (`cool-wind-89214505`), `aws-us-west-2` | Postgres 17, role `party`, databases `party` and `zinger` (the migrator creates or renames `zinger`). Uses the direct (non-pooler) host with `sslmode=require` |
+
+### How it works now
+
+- Vercel and Render each auto-deploy on every push to `master` through their GitHub
+  integrations.
+- Migrations do **not** run on deploy: Render's free plan has no pre-deploy step. Run
+  them by hand from `backend/` with
+  `DATABASE_URL=<neon direct url> go run ./cmd/migrate && ... go run ./cmd/seed`.
+  This is an interim state; CI/CD on `master` is a planned follow-up (see docs/PLAN.md).
+- One origin per service: the browser loads sonk.party and calls api.sonk.party
+  directly (CORS and the WebSocket origin check use `ALLOWED_ORIGINS`). This differs
+  from the single-origin Caddy topology planned for Lightsail.
+- Secrets: the database URL lives only in Render's environment and the Neon console.
+  Never write it, or any token, into the repo.
+- The frontend shows a persistent "waking up" toast while the backend answers
+  `/healthz` slowly, then a success toast (`ServerWakeup`).
+
+### Free-tier limits
+
+- Render free sleeps after about 15 minutes without traffic; the next request takes
+  roughly 30 to 60 seconds. Any restart, sleep or deploy ends live rooms (rooms are
+  in memory in one process).
+- Neon scales to zero when idle; the first query after idle is slightly slower.
+- No backups beyond Neon's free history window.
+
+### Lightsail launch gates already covered, and not
+
+Covered by the test environment: HTTPS/WSS (Vercel, Render and Cloudflare DNS) and
+exact-origin enforcement (`ALLOWED_ORIGINS`). Not covered: backups and a restore
+drill, the single-origin topology, and always-on hosting (no sleep). Evidence is in
+docs/VERIFICATION.md.
+
+---
+
+# Production deployment plan, deferred (preparation; not deployed)
+
+Everything below describes the intended Lightsail production deployment. Revisit it
+after the demo and feedback sessions.
 
 AWS Lightsail is the selected M4 hosting provider (2026-11-14). Prepare one Linux
 instance running Docker Engine and Compose, with Caddy for HTTPS, the production
@@ -46,8 +98,8 @@ Use an explicit deployment configuration rather than treating the existing
 prod-like override as safe for public exposure. Lightsail is selected; final instance
 size, region, total budget and domain/DNS access still need confirmation before
 provisioning. The planned domain is sonk.party.
-The user plans to register it through Namecheap; purchase and DNS access are not
-yet verified. Keep Namecheap BasicDNS for M4 rather than adding Route 53.
+The domain is registered and managed in Cloudflare (not Namecheap). For production,
+keep Cloudflare DNS rather than adding Route 53.
 
 Live rooms remain in one Go process. Restarts, host failure and deployments end
 active games; audit rows cannot recover them. Schedule releases outside test
@@ -81,28 +133,27 @@ development .env files and image contents. The operator owns OS/container update
 database maintenance, disk capacity and restore drills. Host snapshots supplement
 off-host backups of both databases; they do not replace verified logical restores.
 
-### Namecheap domain and DNS (planned)
+### Domain and DNS (planned; Cloudflare)
 
-Use Namecheap for registration and BasicDNS, Lightsail for hosting and Caddy for
-automatic HTTPS certificate issuance/renewal. No Namecheap web hosting, paid SSL
-certificate or AWS DNS service is required for this topology. Confirm domain
-availability, initial and renewal prices, and account/DNS access before purchase
-or changes. Domain fees remain separate from the Lightsail budget.
+Use Cloudflare for registration and DNS, Lightsail for hosting and Caddy for
+automatic HTTPS certificate issuance/renewal. No paid SSL certificate or AWS DNS
+service is required for this topology. Keep records DNS-only (grey cloud) so Caddy's
+certificate challenges reach the host. Confirm renewal price and account/DNS access
+before changes. Domain fees remain separate from the Lightsail budget.
 
 Once the reviewed host has its attached static IPv4 and provisioning is approved,
-open Namecheap Domain List > Manage > Advanced DNS > Host Records (with BasicDNS
-nameservers active). Use this intended record set:
+replace the test-environment records in the Cloudflare DNS dashboard with this
+intended record set:
 
 | Type | Host | Value | Purpose |
 | --- | --- | --- | --- |
 | A | @ | Attached Lightsail static IPv4 | Canonical sonk.party origin |
 | CNAME | www | sonk.party | Optional alias; Caddy must serve TLS and redirect it to the canonical origin |
 
-Replace conflicting parking/URL-redirect records for these hosts, preserving any
-unrelated mail/TXT records. Do not publish an AAAA record until IPv6 routing,
-firewall rules and HTTPS have been verified. Namecheap's URL forwarding is not
-the application reverse proxy. No wildcard or separate API domain is required.
-See [Namecheap A-record setup](https://www.namecheap.com/support/knowledgebase/article.aspx/319/2237/how-can-i-set-up-an-a-address-record-for-my-domain/).
+Replace the Vercel/Render CNAMEs for these hosts, preserving any unrelated
+mail/TXT records. Do not publish an AAAA record until IPv6 routing,
+firewall rules and HTTPS have been verified. Redirect rules are not the application
+reverse proxy. No wildcard or separate API domain is required.
 
 Verify public DNS resolution before requesting certificates. Caddy's certificate
 challenges need reachable public ports 80/443 and persistent certificate storage.
@@ -110,7 +161,7 @@ Review any existing CAA records for compatibility with the configured issuer.
 Use https://sonk.party for API_PUBLIC_URL and the exact ALLOWED_ORIGINS value;
 redirect www before users create rooms. Verify HTTPS, canonical redirects,
 invitations and WSS externally after DNS propagation. Standard HTTP/TLS challenges
-do not require a Namecheap API key in GitHub Actions or on the host. Record domain
+do not require a DNS API token in GitHub Actions or on the host. Record domain
 renewal ownership and reminders alongside the operating procedures.
 
 ### GitHub Actions release automation (planned)
