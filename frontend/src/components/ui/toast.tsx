@@ -9,12 +9,13 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 
-import { ToastContext, type ToastEvent } from "@/lib/use-toast";
+import { ToastContext, type ToastAPI, type ToastEvent } from "@/lib/use-toast";
 
 type Notice = {
   id: number;
   event: ToastEvent;
   message: string;
+  persistent: boolean;
   closing: boolean;
 };
 
@@ -23,10 +24,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const sequence = useRef(0);
-  const notify = useCallback((message: string, event: ToastEvent) => {
+  const notify = useCallback<ToastAPI["notify"]>((message, event, options) => {
     setHovered(false);
     setFocused(false);
-    setNotice({ id: ++sequence.current, event, message, closing: false });
+    setNotice({
+      id: ++sequence.current,
+      event,
+      message,
+      persistent: options?.persistent ?? false,
+      closing: false,
+    });
   }, []);
   const dismiss = useCallback(() => {
     setNotice((current) => (current ? { ...current, closing: true } : null));
@@ -38,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const timer = setTimeout(() => setNotice(null), 250);
       return () => clearTimeout(timer);
     }
-    if (hovered || focused) return;
+    if (notice.persistent || hovered || focused) return;
     const timer = setTimeout(dismiss, 3000);
     return () => clearTimeout(timer);
   }, [notice, hovered, focused, dismiss]);

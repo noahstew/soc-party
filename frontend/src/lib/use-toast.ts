@@ -4,7 +4,12 @@ import { createContext, useContext } from "react";
 
 export type ToastEvent = "info" | "warning" | "error" | "success";
 export type ToastAPI = {
-  notify: (message: string, event: ToastEvent) => void;
+  /** `persistent` keeps the toast open until dismissed or replaced. */
+  notify: (
+    message: string,
+    event: ToastEvent,
+    options?: { persistent?: boolean },
+  ) => void;
   dismiss: () => void;
 };
 export const ToastContext = createContext<ToastAPI | null>(null);

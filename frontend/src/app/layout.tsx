@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { ServerWakeup } from "@/components/server-wakeup";
 import { ToastProvider } from "@/components/ui/toast";
+
+// The public API URL is read per request, not baked in at build time.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   icons: {
@@ -23,7 +27,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <ServerWakeup
+            apiURL={process.env.API_PUBLIC_URL ?? "http://localhost:8080"}
+          />
+          {children}
+        </ToastProvider>
       </body>
     </html>
   );

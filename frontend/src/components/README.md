@@ -51,6 +51,9 @@ The MIT notice is preserved in
 for action feedback and validation throughout platform/game UI. Do not add inline
 alerts or browser validation bubbles; custom-validated forms use `noValidate`.
 Persistent page content, such as the health diagnostic report, remains in the page.
+`notify(message, event, { persistent: true })` skips the three-second timeout until
+dismissed or replaced. `ServerWakeup` (mounted in the root layout) uses it to show a
+"waking up" toast when `/healthz` is slow (sleeping free-tier hosts), then a success toast.
 
 The latest notification replaces the previous one at the bottom-right of the viewport,
 with mobile gutters/safe-area clearance, soft-white fill, chunky outline and offset shadow.
