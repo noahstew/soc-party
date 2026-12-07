@@ -432,3 +432,22 @@ gained an optional `{ persistent }` flag rather than a second toast system, keep
 the single global provider. The layout became `force-dynamic` so the public API URL
 is read at request time. Alternative: probing from the Next server would not wake the
 backend from the user's perspective or report its state to the browser.
+
+## 2026-12-07 - Free test deployment now, Lightsail deferred
+
+Host demos and feedback sessions on free plans first: Vercel Hobby (suits Next.js),
+a Render free Docker web service (runs the Go image with WebSockets) and Neon free
+Postgres (permits the second database and CREATE DATABASE). The domain sonk.party is
+registered and served through Cloudflare DNS (DNS-only records), replacing the planned
+Namecheap path. Reason: no hosting spend while feedback decides whether the game is
+worth operating.
+
+Accepted trade-offs: Render sleeps after about 15 minutes idle (30 to 60 s wake-up) and
+any restart or deploy ends live rooms; Neon scales to zero; no backups beyond Neon's
+free history; migrations are manual because the free Render plan has no pre-deploy
+step; browser and API use separate origins (CORS and exact-origin WebSocket checks via
+ALLOWED_ORIGINS) unlike the planned single-origin Caddy topology.
+
+AWS Lightsail stays the intended production target and its plan is retained in
+docs/DEPLOYMENT.md, to be revisited after feedback. Alternative: provisioning
+Lightsail immediately would add cost and operational work before demand is known.
