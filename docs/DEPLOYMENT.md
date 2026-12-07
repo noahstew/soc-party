@@ -56,6 +56,24 @@ a fixed time. Never print or commit them.
   previous deploy. Migrations do not roll back, so keep each migration backward
   compatible with the backend that is still running (expand, deploy, then contract).
 - Deploys restart the backend and end live rooms; avoid releasing during playtests.
+- If a run fails midway, fix forward through a PR. Earlier jobs are not undone: migrate
+  and the Render deploy may already have completed. Re-running is safe because
+  migrations and seeds are idempotent. The first run failed at the Vercel build
+  because the runner lacked pnpm; `pnpm/action-setup` now installs it.
+
+#### One-time setup (already done 2026-12-07)
+
+- GitHub Environment `production`, limited to the `master` branch, holding the secrets
+  above (set with `gh secret set NAME --env production`, or in the repo settings).
+- Render `soc-party-api`: Auto-Deploy set to Off; a Deploy Hook created and stored as
+  `RENDER_DEPLOY_HOOK`. The workflow appends `&ref=<sha>` so Render builds the exact
+  commit that passed CI.
+- Vercel: an expiring access token stored as `VERCEL_TOKEN`; `frontend/vercel.json`
+  disables Git deployments. `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` come from the project.
+- Branch protection on `master`: PR required (0 approvals), required checks `backend`,
+  `frontend`, `docker-smoke (dev)` and `docker-smoke (prod)`, branch must be up to
+  date, force pushes and deletion blocked, no admin bypass (so even the owner cannot
+  push directly). Rotate the Vercel token before it expires.
 
 ### Free-tier limits
 
