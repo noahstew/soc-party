@@ -420,3 +420,15 @@ Caddy provides HTTPS and an optional www-to-apex redirect; no paid SSL, Namechea
 hosting or Route 53 is needed. Standard certificate challenges avoid storing
 Namecheap DNS API credentials in release automation. Domain availability, purchase,
 renewal cost and DNS access still need verification; no external changes were made.
+
+## 2026-12-07 - Server wake-up toast
+
+Free hosts such as Render sleep idle backends for 30-60 s, which looks like a broken
+site. A root-layout client component probes `${API_PUBLIC_URL}/healthz` once per page
+load with `mode: "no-cors"` (any HTTP reply counts as awake, so no CORS or backend
+change). Replies within 1.5 s are silent; slower ones show a persistent info toast,
+retried every 2 s, then a success toast; after 2 minutes an error toast. `notify`
+gained an optional `{ persistent }` flag rather than a second toast system, keeping
+the single global provider. The layout became `force-dynamic` so the public API URL
+is read at request time. Alternative: probing from the Next server would not wake the
+backend from the user's perspective or report its state to the browser.

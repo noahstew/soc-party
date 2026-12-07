@@ -506,3 +506,11 @@ if production catalogs exceed practical snapshot/rendering sizes.
 - [x] Fix stale Windows backend hot reload causing invalid-room responses after
   avatar updates; enable Air polling, restart and verify live create/join and
   source-triggered rebuilds (2026-11-13).
+
+## Requested server wake-up notice
+
+- [x] Show a persistent info toast on load when the backend is slow to answer
+  `/healthz` (sleeping free-tier host) and replace it with a success toast once
+  connected; error toast after two minutes. Add a `persistent` option to `notify`,
+  regression tests for quick, slow and unreachable servers, and documentation
+  (2026-12-07). Real cold-start behaviour on Render is not yet verified.

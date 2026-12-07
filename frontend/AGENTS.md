@@ -22,4 +22,5 @@ Default user feedback: use `useToast().notify(message, event)` from
 The root layout mounts the single global ToastProvider; do not add local providers,
 inline action alerts or native validation popups. Forms using custom validation must
 set `noValidate`. Preserve the bottom-right placement, distinct pastel event accents, neobrutalist
-outline/shadow, three-second timeout, smooth entry/fade and reduced-motion support. See `src/components/README.md` for behavior.
+outline/shadow, three-second timeout, smooth entry/fade and reduced-motion support. See `src/components/README.md` for behavior. `ServerWakeup` (root layout) shows a persistent
+waking-up toast then success when the backend is slow to answer `/healthz`.
