@@ -463,6 +463,6 @@ Render Auto-Deploy is turned off and `frontend/vercel.json` disables Git deploym
 which also removes branch previews (the API accepts only the production origin).
 Known limit: without an optional `RENDER_API_KEY` the workflow cannot see when Render
 swaps instances, so it waits a fixed time then polls `/healthz`. Migrations cannot roll
-back, so they must stay backward compatible. Branch rename to `main` and branch
+back, so they must stay backward compatible. The default branch stays `master`; branch
 protection (PR, required `backend`/`frontend`/`docker-smoke`, up to date, no force
 push, no admin bypass) accompany this.
