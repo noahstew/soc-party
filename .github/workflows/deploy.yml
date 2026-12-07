@@ -1,12 +1,12 @@
 name: Deploy production
-# Production deploys only from here. Triggered by CI completing on main (workflow_run
+# Production deploys only from here. Triggered by CI completing on master (workflow_run
 # keeps ci.yml untouched and guarantees the exact commit that passed CI is deployed),
-# or manually for a redeploy of main. Platform Git auto-deploys are disabled.
+# or manually for a redeploy of master. Platform Git auto-deploys are disabled.
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,10 +26,10 @@ jobs:
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
             echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-          elif [ "$CONCLUSION" = success ] && [ "$RUN_EVENT" = push ] && [ "$BRANCH" = main ]; then
+          elif [ "$CONCLUSION" = success ] && [ "$RUN_EVENT" = push ] && [ "$BRANCH" = master ]; then
             echo "sha=$RUN_SHA" >> "$GITHUB_OUTPUT"
           else
-            echo "CI did not succeed on a push to main; not deploying."
+            echo "CI did not succeed on a push to master; not deploying."
             exit 1
           fi
         env:

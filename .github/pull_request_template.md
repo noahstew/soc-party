@@ -10,4 +10,4 @@ List checks run and their real results; explain any blocked checks.
 - [ ] Docs/PLAN.md updated; discoveries added to Backlog.
 - [ ] Decisions and dependency reasons documented.
 - [ ] No unlogged TODOs, secrets, generated junk, or unrelated changes.
-- [ ] Merging this to `main` deploys to production; migrations are backward compatible with the running backend.
+- [ ] Merging this to `master` deploys to production; migrations are backward compatible with the running backend.

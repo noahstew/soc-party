@@ -16,7 +16,7 @@ sessions**; nothing in it is provisioned.
 
 ### How it works now
 
-- Only `.github/workflows/deploy.yml` deploys to production, and only for `main`
+- Only `.github/workflows/deploy.yml` deploys to production, and only for `master`
   (see "Branching and releases" below). Render Auto-Deploy is off and
   `frontend/vercel.json` disables Vercel's Git deployments (previews included; the API
   only accepts the production origin, so previews could not work anyway).
@@ -33,25 +33,25 @@ sessions**; nothing in it is provisioned.
 
 ### Branching and releases
 
-Branch from `main` as `type/short-description` (`feat/`, `fix/`, `docs/`, `chore/`,
+Branch from `master` as `type/short-description` (`feat/`, `fix/`, `docs/`, `chore/`,
 `refactor/`), use Conventional Commits, open a PR and wait for CI (`backend`,
-`frontend`, `docker-smoke`) to pass, then squash-merge. **Merging to `main` is the
-release.** Nobody, agents included, pushes directly to `main`.
+`frontend`, `docker-smoke`) to pass, then squash-merge. **Merging to `master` is the
+release.** Nobody, agents included, pushes directly to `master`.
 
-Flow: push to `main` -> CI -> `deploy.yml` (triggered by `workflow_run` so it deploys
+Flow: push to `master` -> CI -> `deploy.yml` (triggered by `workflow_run` so it deploys
 exactly the commit that passed CI and `ci.yml` stays untouched) -> `migrate` ->
 `backend` (Render deploy hook pinned to the commit, waits until live, checks
 `/healthz`) -> `frontend` (`vercel pull/build/deploy --prebuilt --prod`) -> `smoke`
 (site 200, www 308, `/api/packs` lists Original, CORS preflight 204). Jobs share the
 `deploy-production` concurrency group without cancelling, and use the GitHub
-Environment `production` (restricted to `main`) for secrets.
+Environment `production` (restricted to `master`) for secrets.
 
 Secrets (Environment `production`): `DATABASE_URL`, `RENDER_DEPLOY_HOOK`,
 `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; optional `RENDER_API_KEY` and
 `RENDER_SERVICE_ID` let the workflow track the exact Render deploy instead of waiting
 a fixed time. Never print or commit them.
 
-- **Manual redeploy:** Actions > "Deploy production" > Run workflow on `main`.
+- **Manual redeploy:** Actions > "Deploy production" > Run workflow on `master`.
 - **Rollback:** Vercel, promote the previous deployment; Render, roll back to the
   previous deploy. Migrations do not roll back, so keep each migration backward
   compatible with the backend that is still running (expand, deploy, then contract).

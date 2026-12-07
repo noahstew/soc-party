@@ -36,9 +36,9 @@ and browser-storage compatibility guidance.
   secrets, generated junk, or unrelated changes. Never skip milestones.
 
 ## Branching and releases
-Branch from `main` as `type/short-description` (feat/, fix/, docs/, chore/, refactor/),
-open a PR, pass CI, squash-merge. Merging to `main` is the release (GitHub Actions
-deploys it; see docs/DEPLOYMENT.md). Never push directly to `main`.
+Branch from `master` as `type/short-description` (feat/, fix/, docs/, chore/, refactor/),
+open a PR, pass CI, squash-merge. Merging to `master` is the release (GitHub Actions
+deploys it; see docs/DEPLOYMENT.md). Never push directly to `master`.
 
 ## Shared invariants
 - Separate platform services from game modules. Server owns state, scores, timers
