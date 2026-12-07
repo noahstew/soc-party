@@ -84,6 +84,9 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
 
 This is a local rehearsal, not a public deployment.
 
+**Releases:** merging a PR to `master` deploys it to production through GitHub Actions
+(branching, manual redeploy and rollback are in the [deployment doc](docs/DEPLOYMENT.md)).
+
 **Deployed test environment:** a free Vercel + Render + Neon setup with sonk.party on
 Cloudflare DNS serves demos and feedback sessions; see the
 [deployment doc](docs/DEPLOYMENT.md) for details and limits (sleeping backend, no

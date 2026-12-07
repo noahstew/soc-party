@@ -694,3 +694,17 @@ Checked the live Vercel + Render + Neon deployment (see docs/DEPLOYMENT.md):
 Not verified: a full game round, mobile devices, behaviour after Render sleeps
 (including the wake-up toast against a real cold start), backups/restore. No
 Lightsail gate is satisfied by this evidence beyond HTTPS/WSS and exact-origin checks.
+
+## 2026-12-07 - Deploy workflow (test environment)
+
+`.github/workflows/deploy.yml` ran after CI passed on `master`. The first run
+migrated and deployed the backend, then failed at the Vercel build (`spawn pnpm
+ENOENT`); PR #2 added pnpm and the second run passed all jobs (gate, migrate,
+backend, frontend, smoke). Render tracked the commit through the deploy hook's `ref`.
+Afterwards `/healthz` returned ok, the site returned 200, www returned 308, `/api/packs`
+listed Original and NSFW, and `POST /api/rooms` from the production origin created a
+room. A push to a test branch started only CI: neither Vercel nor Render created a
+deployment. Branch protection on `master` requires a PR, `backend`, `frontend`,
+`docker-smoke (dev)` and `docker-smoke (prod)`, an up-to-date branch, and blocks force
+pushes and deletion, with no admin bypass. Not verified: a browser two-tab game, the
+optional `RENDER_API_KEY` path, and a rollback.
