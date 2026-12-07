@@ -451,3 +451,18 @@ ALLOWED_ORIGINS) unlike the planned single-origin Caddy topology.
 AWS Lightsail stays the intended production target and its plan is retained in
 docs/DEPLOYMENT.md, to be revisited after feedback. Alternative: provisioning
 Lightsail immediately would add cost and operational work before demand is known.
+
+## 2026-12-07 - Deploy only from main via GitHub Actions
+
+Platform auto-deploys ignored CI and could not order migrations before the backend.
+`deploy.yml` is now the only production path: it runs on `workflow_run` of CI succeeding
+for a push to `main` (rather than duplicating CI jobs with `needs`, so `ci.yml` is
+unchanged and the exact tested SHA is deployed) plus `workflow_dispatch`. Order is
+migrate, Render (deploy hook pinned to the SHA), Vercel (prebuilt CLI deploy), smoke.
+Render Auto-Deploy is turned off and `frontend/vercel.json` disables Git deployments,
+which also removes branch previews (the API accepts only the production origin).
+Known limit: without an optional `RENDER_API_KEY` the workflow cannot see when Render
+swaps instances, so it waits a fixed time then polls `/healthz`. Migrations cannot roll
+back, so they must stay backward compatible. Branch rename to `main` and branch
+protection (PR, required `backend`/`frontend`/`docker-smoke`, up to date, no force
+push, no admin bypass) accompany this.

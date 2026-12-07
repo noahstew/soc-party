@@ -16,12 +16,13 @@ sessions**; nothing in it is provisioned.
 
 ### How it works now
 
-- Vercel and Render each auto-deploy on every push to `master` through their GitHub
-  integrations.
-- Migrations do **not** run on deploy: Render's free plan has no pre-deploy step. Run
-  them by hand from `backend/` with
-  `DATABASE_URL=<neon direct url> go run ./cmd/migrate && ... go run ./cmd/seed`.
-  This is an interim state; CI/CD on `master` is a planned follow-up (see docs/PLAN.md).
+- Only `.github/workflows/deploy.yml` deploys to production, and only for `main`
+  (see "Branching and releases" below). Render Auto-Deploy is off and
+  `frontend/vercel.json` disables Vercel's Git deployments (previews included; the API
+  only accepts the production origin, so previews could not work anyway).
+- The deploy workflow runs `go run ./cmd/migrate` and `./cmd/seed` against Neon first
+  (secret `DATABASE_URL`, direct non-pooler host), then the Render backend, then the
+  Vercel frontend, then smoke checks.
 - One origin per service: the browser loads sonk.party and calls api.sonk.party
   directly (CORS and the WebSocket origin check use `ALLOWED_ORIGINS`). This differs
   from the single-origin Caddy topology planned for Lightsail.
@@ -29,6 +30,32 @@ sessions**; nothing in it is provisioned.
   Never write it, or any token, into the repo.
 - The frontend shows a persistent "waking up" toast while the backend answers
   `/healthz` slowly, then a success toast (`ServerWakeup`).
+
+### Branching and releases
+
+Branch from `main` as `type/short-description` (`feat/`, `fix/`, `docs/`, `chore/`,
+`refactor/`), use Conventional Commits, open a PR and wait for CI (`backend`,
+`frontend`, `docker-smoke`) to pass, then squash-merge. **Merging to `main` is the
+release.** Nobody, agents included, pushes directly to `main`.
+
+Flow: push to `main` -> CI -> `deploy.yml` (triggered by `workflow_run` so it deploys
+exactly the commit that passed CI and `ci.yml` stays untouched) -> `migrate` ->
+`backend` (Render deploy hook pinned to the commit, waits until live, checks
+`/healthz`) -> `frontend` (`vercel pull/build/deploy --prebuilt --prod`) -> `smoke`
+(site 200, www 308, `/api/packs` lists Original, CORS preflight 204). Jobs share the
+`deploy-production` concurrency group without cancelling, and use the GitHub
+Environment `production` (restricted to `main`) for secrets.
+
+Secrets (Environment `production`): `DATABASE_URL`, `RENDER_DEPLOY_HOOK`,
+`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; optional `RENDER_API_KEY` and
+`RENDER_SERVICE_ID` let the workflow track the exact Render deploy instead of waiting
+a fixed time. Never print or commit them.
+
+- **Manual redeploy:** Actions > "Deploy production" > Run workflow on `main`.
+- **Rollback:** Vercel, promote the previous deployment; Render, roll back to the
+  previous deploy. Migrations do not roll back, so keep each migration backward
+  compatible with the backend that is still running (expand, deploy, then contract).
+- Deploys restart the backend and end live rooms; avoid releasing during playtests.
 
 ### Free-tier limits
 

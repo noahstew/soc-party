@@ -256,7 +256,7 @@ alone do not constitute a deployment or a completed playtest.
 
 ## Backlog
 
-- [ ] Add CI/CD on `master` that runs migrations and seeds against the test
+- [ ] Add CI/CD on `main` (workflow in `.github/workflows/deploy.yml`) that runs migrations and seeds against the test
   environment (Render's free plan has no pre-deploy step; currently manual).
 - [ ] Run a full-game playtest on phones against the test environment, including
   behaviour after Render sleeps (not yet verified).

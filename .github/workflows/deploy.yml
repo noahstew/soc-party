@@ -1,0 +1,135 @@
+name: Deploy production
+# Production deploys only from here. Triggered by CI completing on main (workflow_run
+# keeps ci.yml untouched and guarantees the exact commit that passed CI is deployed),
+# or manually for a redeploy of main. Platform Git auto-deploys are disabled.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+env:
+  API_URL: https://api.sonk.party
+  SITE_URL: https://sonk.party
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - id: pick
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          elif [ "$CONCLUSION" = success ] && [ "$RUN_EVENT" = push ] && [ "$BRANCH" = main ]; then
+            echo "sha=$RUN_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "CI did not succeed on a push to main; not deploying."
+            exit 1
+          fi
+        env:
+          EVENT: ${{ github.event_name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+  migrate:
+    needs: gate
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      # DATABASE_URL must be the direct (non-pooler) Neon host: CREATE DATABASE needs it.
+      - name: Migrate and seed
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          go run ./cmd/migrate
+          go run ./cmd/seed
+  backend:
+    needs: [gate, migrate]
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - name: Trigger Render deploy of this commit
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: curl --fail --silent --show-error -X POST "${HOOK}&ref=${SHA}" > /dev/null
+      # With RENDER_API_KEY the deploy for this commit is tracked until it is live.
+      # Without it we can only wait and poll /healthz, which the old instance also
+      # satisfies until Render swaps instances.
+      - name: Wait for the deploy to go live
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          if [ -n "$RENDER_API_KEY" ] && [ -n "$SERVICE_ID" ]; then
+            for _ in $(seq 1 120); do
+              status=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$SERVICE_ID/deploys?limit=10" |
+                jq -r --arg sha "$SHA" '[.[] | (.deploy // .) | select(.commit.id == $sha)][0].status // "pending"')
+              echo "Render deploy status: $status"
+              case "$status" in
+                live) break ;;
+                build_failed|update_failed|canceled|pre_deploy_failed|deactivated)
+                  echo "Render deploy failed ($status)"; exit 1 ;;
+              esac
+              sleep 15
+            done
+            [ "$status" = live ] || { echo "Timed out waiting for Render"; exit 1; }
+          else
+            echo "No RENDER_API_KEY; waiting 4 minutes before health polling."
+            sleep 240
+          fi
+      - name: Backend health
+        run: |
+          curl --fail --silent --show-error --retry 30 --retry-delay 10 --retry-all-errors "$API_URL/healthz" | tee /tmp/health.json
+          python3 -c 'import json; assert json.load(open("/tmp/health.json")) == {"status":"ok","database":"ok"}'
+  frontend:
+    needs: [gate, backend]
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      # Run from the repo root: the Vercel project's Root Directory is frontend.
+      - run: npx --yes vercel@68.7.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - run: npx --yes vercel@68.7.0 build --prod --token="$VERCEL_TOKEN"
+      - run: npx --yes vercel@68.7.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+  smoke:
+    needs: frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Site, redirect, packs and CORS
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors -o /dev/null "$SITE_URL"
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://www.sonk.party)
+          [ "$code" = 308 ] || { echo "www returned $code, expected 308"; exit 1; }
+          curl --fail --silent --show-error "$API_URL/api/packs" | tee /tmp/packs.json
+          python3 -c 'import json; assert any(p["title"] == "Original" for p in json.load(open("/tmp/packs.json")))'
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS "$API_URL/api/rooms" \
+            -H "Origin: $SITE_URL" -H 'Access-Control-Request-Method: POST')
+          [ "$code" = 204 ] || { echo "CORS preflight returned $code, expected 204"; exit 1; }
