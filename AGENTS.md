@@ -6,10 +6,11 @@ code/link, no host screen. First game: **Zinger** (working title). Original cont
 M0 through M2 are verified; M3 content retrieval was incorporated into M2.
 The 2026-11-14 request authorizes M4 ad-free playtest deployment preparation.
 Follow the ordered M4 tasks in docs/PLAN.md, keeping the current game as MVP scope.
-M4 hosting is AWS Lightsail: one Linux Compose host, Caddy and one backend, with
-GitHub Actions releases; final sizing/budget/DNS and provisioning remain pending.
-Namecheap is the planned registrar/BasicDNS provider for sonk.party; Caddy owns
-HTTPS. Domain purchase/access remain unverified; no Route 53 is required for M4.
+The current deployment is a free Vercel + Render + Neon test environment for demos
+and feedback, with sonk.party registered and served through Cloudflare DNS (see
+docs/DEPLOYMENT.md). The AWS Lightsail plan (one Linux Compose host, Caddy, one
+backend, GitHub Actions releases) is deferred until after that phase; its sizing,
+budget and provisioning remain pending. No Route 53 is required.
 Accounts, ads, community content and additional games remain deferred. Prepare and
 verify deployment artifacts locally before provisioning or publishing.
 Frontend branding is **sonk.party** (planned domain: `sonk.party`); see `frontend/AGENTS.md` for naming
