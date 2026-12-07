@@ -8,9 +8,9 @@ Use one socket per tab; future countdowns derive from server deadlines.
 
 Frontend branding is **sonk.party** (planned frontend domain: `sonk.party`).
 Use it in UI copy, metadata and frontend package naming. Backend/module/repository
-names remain `soc-party`. Preserve the legacy `soc-party.guest` and `soc-party.name`
-browser storage keys so existing room recovery and remembered names keep working.
-Likewise keep the `partisocial.effects-volume` key (pre-rename) so saved volume persists.
+names remain `soc-party`. Browser storage keys use the `sonk-party.` prefix
+(`guest`, `name`, `effects-volume`); renaming them again drops saved names, volume and
+room recovery, so add a migration if one is ever needed after launch.
 
 Colocate meaningful `.test.tsx` tests; use Vitest + React Testing Library, mock fetch
 at the boundary and assert visible outcomes including failure states.

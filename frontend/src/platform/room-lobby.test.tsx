@@ -221,7 +221,7 @@ describe("room lobby", () => {
         ],
       };
       sessionStorage.setItem(
-        "soc-party.guest",
+        "sonk-party.guest",
         JSON.stringify({ code: lobby.code, token }),
       );
       vi.stubGlobal(
@@ -372,7 +372,7 @@ describe("room lobby", () => {
 
   it("lets guests see selected packs while reserving toggles for the owner", async () => {
     sessionStorage.setItem(
-      "soc-party.guest",
+      "sonk-party.guest",
       JSON.stringify({ code: lobby.code, token }),
     );
     const guestLobby = {
@@ -539,7 +539,7 @@ describe("room lobby", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
     await waitFor(() => expect(FakeSocket.instances).toHaveLength(2));
     expect(socket.close).toHaveBeenCalled();
-    expect(sessionStorage.getItem("soc-party.guest")).not.toBeNull();
+    expect(sessionStorage.getItem("sonk-party.guest")).not.toBeNull();
   });
 
   it("creates a room, authenticates one socket, and renders live arrivals", async () => {
@@ -557,7 +557,7 @@ describe("room lobby", () => {
     expect(FakeSocket.instances).toHaveLength(1);
     expect(window.location.pathname).toBe("/lobby");
     expect(window.location.search).toBe("?room=ABCDEF");
-    expect(localStorage.getItem("soc-party.name")).toBe("Alex");
+    expect(localStorage.getItem("sonk-party.name")).toBe("Alex");
     expect(screen.getByRole("status")).toHaveTextContent("Room created!");
     expect(socket.url.toString()).not.toContain(token);
     expect(JSON.parse(socket.send.mock.calls[0][0])).toEqual({
@@ -700,7 +700,7 @@ describe("room lobby", () => {
   });
   it("automatically joins a lobby URL with a remembered name", async () => {
     window.history.replaceState(null, "", "/lobby?room=abcdef");
-    localStorage.setItem("soc-party.name", "Alex");
+    localStorage.setItem("sonk-party.name", "Alex");
     const fetch = vi.fn().mockResolvedValue(response({ token, lobby }));
     vi.stubGlobal("fetch", fetch);
     render(<RoomLobby apiURL="http://localhost:8080" />);
@@ -722,9 +722,9 @@ describe("room lobby", () => {
 
   it("honors a shared room instead of reconnecting to a different saved room", async () => {
     window.history.replaceState(null, "", "/?room=ABCDEF");
-    localStorage.setItem("soc-party.name", "Alex");
+    localStorage.setItem("sonk-party.name", "Alex");
     sessionStorage.setItem(
-      "soc-party.guest",
+      "sonk-party.guest",
       JSON.stringify({ code: "BCDEFG", token }),
     );
     const fetch = vi.fn().mockResolvedValue(response({ token, lobby }));
@@ -741,7 +741,7 @@ describe("room lobby", () => {
   it("recovers an existing identity when the shared link matches the saved room", async () => {
     window.history.replaceState(null, "", "/lobby?room=ABCDEF");
     sessionStorage.setItem(
-      "soc-party.guest",
+      "sonk-party.guest",
       JSON.stringify({ code: "ABCDEF", token }),
     );
     const fetch = vi.fn().mockResolvedValue(response({ token, lobby }));
@@ -757,7 +757,7 @@ describe("room lobby", () => {
 
   it("returns to editable admission after a shared room cannot be joined", async () => {
     window.history.replaceState(null, "", "/lobby?room=ABCDEF");
-    localStorage.setItem("soc-party.name", "Alex");
+    localStorage.setItem("sonk-party.name", "Alex");
     const fetch = vi
       .fn()
       .mockResolvedValue(response({ error: "room not found or expired" }, 404));
@@ -778,7 +778,7 @@ describe("room lobby", () => {
 
   it("rejects malformed shared codes without sending a join request", async () => {
     window.history.replaceState(null, "", "/lobby?room=invalid");
-    localStorage.setItem("soc-party.name", "Alex");
+    localStorage.setItem("sonk-party.name", "Alex");
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     render(<RoomLobby apiURL="http://localhost:8080" />);
@@ -821,7 +821,7 @@ describe("room lobby", () => {
   });
   it("restores a saved guest using a rotated token", async () => {
     sessionStorage.setItem(
-      "soc-party.guest",
+      "sonk-party.guest",
       JSON.stringify({ code: "ABCDEF", token: "b".repeat(64) }),
     );
     const fetch = vi.fn().mockResolvedValue(response({ token, lobby }));
@@ -834,7 +834,7 @@ describe("room lobby", () => {
         body: JSON.stringify({ token: "b".repeat(64) }),
       }),
     );
-    expect(JSON.parse(sessionStorage.getItem("soc-party.guest")!).token).toBe(
+    expect(JSON.parse(sessionStorage.getItem("sonk-party.guest")!).token).toBe(
       token,
     );
   });
@@ -850,7 +850,7 @@ describe("room lobby", () => {
     expect(
       screen.getByRole("button", { name: "Continue" }),
     ).toBeInTheDocument();
-    expect(sessionStorage.getItem("soc-party.guest")).toBeNull();
+    expect(sessionStorage.getItem("sonk-party.guest")).toBeNull();
   });
   it("leaves and closes the socket on cleanup", async () => {
     vi.stubGlobal(
@@ -867,7 +867,7 @@ describe("room lobby", () => {
     expect(socket.close).toHaveBeenCalled();
     expect(window.location.pathname).toBe("/");
     expect(window.location.search).toBe("");
-    expect(sessionStorage.getItem("soc-party.guest")).toBeNull();
+    expect(sessionStorage.getItem("sonk-party.guest")).toBeNull();
     expect(
       within(view.container).getByLabelText("Player Name"),
     ).toBeInTheDocument();

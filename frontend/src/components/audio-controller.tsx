@@ -11,7 +11,7 @@ export function AudioController({ track }: { track: AudioTrack | null }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [effectsVolume, setEffectsVolume] = useState(() => {
     try {
-      const saved = localStorage.getItem("partisocial.effects-volume");
+      const saved = localStorage.getItem("sonk-party.effects-volume");
       if (saved !== null && Number.isFinite(Number(saved)))
         return Math.max(0, Math.min(1, Number(saved)));
     } catch {
@@ -116,7 +116,7 @@ export function AudioController({ track }: { track: AudioTrack | null }) {
                 setEffectsVolume(value);
                 try {
                   localStorage.setItem(
-                    "partisocial.effects-volume",
+                    "sonk-party.effects-volume",
                     String(value),
                   );
                 } catch {

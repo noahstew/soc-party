@@ -113,5 +113,5 @@ Sound effects use the shared Web Audio context with a separate gain channel.
 playback. Zinger selections and answer/vote submission clicks play `select.mp3`;
 round 1, 2 and 3 intros play `round-start.mp3` once, without snapshot replays;
 other effects are catalogued for future use. Settings include a Sound effects
-slider saved under `partisocial.effects-volume`; the mute button covers both
+slider saved under `sonk-party.effects-volume`; the mute button covers both
 channels. Failed downloads never block game intents.

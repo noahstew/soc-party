@@ -16,8 +16,8 @@ import {
 } from "@/lib/protocol";
 import { ZingerGame } from "@/games/zinger-game";
 
-const storageKey = "soc-party.guest";
-const nameStorageKey = "soc-party.name";
+const storageKey = "sonk-party.guest";
+const nameStorageKey = "sonk-party.name";
 type Credential = { code: string; token: string };
 type Connection = "connecting" | "connected" | "disconnected";
 

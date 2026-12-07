@@ -76,7 +76,7 @@ describe("audio controller", () => {
     );
     expect(audio.effects.gain.value).toBe(0.25);
     expect(audio.volume.gain.value).toBe(1);
-    expect(localStorage.getItem("partisocial.effects-volume")).toBe("0.25");
+    expect(localStorage.getItem("sonk-party.effects-volume")).toBe("0.25");
     act(() => playSoundEffect(zingerEffects.select));
     await waitFor(() => expect(audio.sources).toHaveLength(2));
     expect(audio.sources[1].loop).toBe(false);
