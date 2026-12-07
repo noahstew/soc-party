@@ -35,6 +35,11 @@ and browser-storage compatibility guidance.
   and dependency reasons in Decisions. Keep docs accurate; leave no unlogged TODOs,
   secrets, generated junk, or unrelated changes. Never skip milestones.
 
+## Branching and releases
+Branch from `master` as `type/short-description` (feat/, fix/, docs/, chore/, refactor/),
+open a PR, pass CI, squash-merge. Merging to `master` is the release (GitHub Actions
+deploys it; see docs/DEPLOYMENT.md). Never push directly to `master`.
+
 ## Shared invariants
 - Separate platform services from game modules. Server owns state, scores, timers
   and phases; clients send intents and render per-player authorized projections.
