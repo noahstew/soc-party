@@ -410,7 +410,7 @@ provider does not complete launch gates or authorize immediate provisioning.
 ## 2026-11-14 - Namecheap domain registration plan
 
 The user plans to buy the domain through Namecheap. Keep registration and BasicDNS
-there, pointing the planned parti.social apex to the attached Lightsail static IP.
+there, pointing the planned wonk.party apex to the attached Lightsail static IP.
 Caddy provides HTTPS and an optional www-to-apex redirect; no paid SSL, Namecheap
 hosting or Route 53 is needed. Standard certificate challenges avoid storing
 Namecheap DNS API credentials in release automation. Domain availability, purchase,

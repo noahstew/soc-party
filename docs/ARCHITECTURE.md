@@ -126,6 +126,6 @@ lobby intact. Game states/results are not persisted; room audit writes remain.
 
 Clients use the existing tab socket and server snapshots. Countdown uses supplied
 server time/deadlines, with local state only for current text and unsubmitted picks.
-Frontend game views preserve PartiSocial branding and the shared toast/accessibility
+Frontend game views preserve wonk.party branding and the shared toast/accessibility
 conventions. Final voting has an absolute deadline and an all-done idle deadline;
 the module schedules whichever applicable deadline comes first.

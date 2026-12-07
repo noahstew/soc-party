@@ -14,7 +14,7 @@ M2 is complete. The 2026-11-14 request authorizes deployment preparation for the
 AWS Lightsail is selected for M4, with one Compose host and GitHub Actions releases.
 Rehearse the candidate 2 GB instance locally; final size/region, total budget and
 DNS access remain pending. Namecheap is the planned registrar and BasicDNS provider
-for parti.social; purchase is unverified. See docs/DEPLOYMENT.md. No provisioning is authorized
+for wonk.party; purchase is unverified. See docs/DEPLOYMENT.md. No provisioning is authorized
 by the documentation update alone.
 
 ## Milestones
@@ -431,8 +431,8 @@ One commit per task; gameplay remains outside this request.
   with `/zinger/logo.png`, preserve accessible names, and verify `make check`
   (83 frontend tests; requested 2026-11-13).
 
-- [x] Rename frontend branding and package to PartiSocial, document planned domain
-  `parti.social` and compatibility guidance for future agents, and verify `make check`.
+- [x] Rename frontend branding and package to wonk.party, document planned domain
+  `wonk.party` and compatibility guidance for future agents, and verify `make check`.
 
 ## Requested lobby rebuild
 

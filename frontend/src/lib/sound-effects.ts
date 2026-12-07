@@ -10,7 +10,7 @@ export const zingerEffects = {
   revealVotes: "/audio/sound-effects/zinger/reveal-votes.mp3",
 } as const;
 
-export const SOUND_EFFECT_EVENT = "partisocial:sound-effect";
+export const SOUND_EFFECT_EVENT = "wonkparty:sound-effect";
 export function playSoundEffect(url: string) {
   window.dispatchEvent(new CustomEvent(SOUND_EFFECT_EVENT, { detail: url }));
 }

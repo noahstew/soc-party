@@ -24,7 +24,7 @@ describe("health page", () => {
     ]);
     render(await HealthPage());
     expect(
-      screen.getByRole("link", { name: "Back to PartiSocial" }),
+      screen.getByRole("link", { name: "Back to wonk.party" }),
     ).toHaveAttribute("href", "/");
     expect(screen.getByText("Reachable")).toBeInTheDocument();
     expect(screen.getByText("Healthy")).toBeInTheDocument();
