@@ -24,6 +24,8 @@ and browser-storage compatibility guidance.
   `docs/VERIFICATION.md` for acceptance evidence. Commands/setup: `README.md`, `Makefile`.
 - Search with `rg`; read relevant sections rather than whole trees. Exclude generated
   output, lockfiles, dependencies and build artifacts from broad reads unless relevant.
+- Commit with Conventional Commits (`type(scope): summary`, e.g. `feat(frontend): ...`,
+  `fix(seed): ...`, `docs(deploy): ...`, `refactor(brand): ...`); one focused change per commit.
 - Add meaningful tests alongside behavior changes; fixes need regression coverage.
   Never weaken/delete tests to pass, silently add dependencies, or refactor unrelated code.
 - Run `make check` (format/lint, types, race/unit tests, sqlc drift); also run
