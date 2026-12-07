@@ -678,3 +678,19 @@ checks remain intact; no content changed. Corrected the README seed count.
 `make check` passed through Docker: Go formatting/vet/lint, frontend lint/format,
 TypeScript, all Go race/unit tests, 107 frontend tests and sqlc drift checks.
 No schema/store changes; integration was not required for this test/docs repair.
+
+## 2026-12-07 - Free test environment (test environment evidence, not production)
+
+Checked the live Vercel + Render + Neon deployment (see docs/DEPLOYMENT.md):
+- https://api.sonk.party/healthz returned {"status":"ok","database":"ok"}; /api/packs
+  lists Original and NSFW.
+- https://sonk.party loads over HTTPS; www redirects with 308.
+- CORS preflight from https://sonk.party returned 204 with the matching allow-origin;
+  from another origin it returned 403.
+- Created a room in one browser tab and joined from a second: the host's lobby
+  updated live to 2/8 players, so WSS via api.sonk.party works. A duplicate player
+  name was rejected with 409.
+
+Not verified: a full game round, mobile devices, behaviour after Render sleeps
+(including the wake-up toast against a real cold start), backups/restore. No
+Lightsail gate is satisfied by this evidence beyond HTTPS/WSS and exact-origin checks.
