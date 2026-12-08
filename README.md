@@ -1,4 +1,6 @@
-# Soc Party
+# Soc Party  - aka sonk.party
+
+## [Click to Play @ sonk.party](https://sonk.party)
 
 Multiplayer party-game website where every player uses their own browser; there is
 no host screen. **Zinger** (working title) is playable end to end through two
