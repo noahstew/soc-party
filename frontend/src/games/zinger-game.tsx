@@ -13,7 +13,11 @@ import { Countdown } from "./countdown";
 import { playSoundEffect, zingerEffects } from "@/lib/sound-effects";
 import { ZingerLogo } from "@/components/zinger-logo";
 
-import { RevealScene, useVotingScene } from "./zinger-scene";
+import { RevealScene, useVotingMotion, useVotingScene } from "./zinger-scene";
+import { Intro, Scoreboard } from "./zinger-rounds";
+import { INTRO_MS, phaseElapsed, resetCeremony } from "./motion";
+import { Pop } from "./pop";
+import { Slab } from "./slab";
 import { GameOver } from "./zinger-podium";
 
 export function ZingerGame({
@@ -38,8 +42,13 @@ export function ZingerGame({
       lastIntroRound.current !== state.round
     ) {
       lastIntroRound.current = state.round;
-      playSoundEffect(zingerEffects.roundStart);
+      // A reconnect mid-intro has already missed the start; stay quiet.
+      if (phaseElapsed(state, INTRO_MS) < 1000)
+        playSoundEffect(zingerEffects.roundStart);
     }
+    if (state.phase !== "game_over") resetCeremony();
+    // Snapshots within a phase must not retrigger either effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.phase, state.round]);
   const sendWithSound = (message: ClientMessage) => {
     if (
@@ -56,80 +65,104 @@ export function ZingerGame({
   const waiting = state.players.filter(
     (player) => player.connected && !player.finished,
   ).length;
+  // Everyone has locked in: the server reveals after a beat, so show that, not a clock.
+  const allIn =
+    waiting === 0 && state.players.some((player) => player.connected);
   return (
-    <main className="mx-auto w-full max-w-3xl p-4 sm:p-8">
-      <Card className="p-5 sm:p-8">
-        <header className="mb-6 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm text-muted-foreground">Round {state.round}</p>
-            <h1>
-              <ZingerLogo />
-            </h1>
-          </div>
-          {["answering", "final_answering", "final_voting"].includes(
-            state.phase,
-          ) && (
-            <Countdown
-              deadlineMs={state.deadlineMs}
-              serverNowMs={state.serverNowMs}
+    // Slam-ins start off-screen; clipping keeps them from creating horizontal scroll.
+    <div className="overflow-x-clip">
+      <main className="mx-auto w-full max-w-3xl p-2 sm:p-8">
+        <Card className="p-3 sm:p-8">
+          <header className="mb-3 flex sm:mb-6 items-center justify-between gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground">
+                Round {state.round}
+              </p>
+              <h1>
+                <ZingerLogo />
+              </h1>
+            </div>
+            {(["answering", "final_answering"].includes(state.phase) ||
+              (state.phase === "final_voting" && !allIn)) && (
+              <Countdown
+                deadlineMs={state.deadlineMs}
+                serverNowMs={state.serverNowMs}
+              />
+            )}
+          </header>
+          {(state.phase === "round_intro" || state.phase === "final_intro") && (
+            <Intro state={state} />
+          )}
+          {(state.phase === "answering" ||
+            state.phase === "final_answering") && (
+            <Answering prompts={state.prompts ?? []} onSend={sendWithSound} />
+          )}
+          {state.phase === "matchup_voting" && (
+            <MatchupVoting
+              key={state.matchupId}
+              state={state}
+              onSend={sendWithSound}
             />
           )}
-        </header>
-        {(state.phase === "round_intro" || state.phase === "final_intro") && (
-          <Intro state={state} />
-        )}
-        {(state.phase === "answering" || state.phase === "final_answering") && (
-          <Answering prompts={state.prompts ?? []} onSend={sendWithSound} />
-        )}
-        {state.phase === "matchup_voting" && (
-          <MatchupVoting
-            key={state.matchupId}
-            state={state}
-            onSend={sendWithSound}
-          />
-        )}
-        {state.phase === "matchup_reveal" && (
-          <RevealScene
-            key={`reveal:${state.round}:${state.matchupId}`}
-            state={state}
-            players={gamePlayers}
-          />
-        )}
-        {state.phase === "round_scoreboard" && (
-          <Scoreboard state={state} title="Round scores" />
-        )}
-        {state.phase === "final_voting" && (
-          <FinalVoting state={state} onSend={sendWithSound} />
-        )}
-        {state.phase === "final_reveal" && (
-          <RevealScene key="final-reveal" state={state} players={gamePlayers} />
-        )}
-        {state.phase === "game_over" && (
-          <GameOver state={state} players={gamePlayers} />
-        )}
-        {waiting > 0 &&
-          [
+          {state.phase === "matchup_reveal" && (
+            <RevealScene
+              key={`reveal:${state.round}:${state.matchupId}`}
+              state={state}
+              players={gamePlayers}
+            />
+          )}
+          {state.phase === "round_scoreboard" && (
+            <Scoreboard state={state} title="Round scores" />
+          )}
+          {state.phase === "final_voting" && (
+            <FinalVoting state={state} onSend={sendWithSound} />
+          )}
+          {state.phase === "final_reveal" && (
+            <RevealScene
+              key="final-reveal"
+              state={state}
+              players={gamePlayers}
+            />
+          )}
+          {state.phase === "game_over" && (
+            <GameOver state={state} players={gamePlayers} />
+          )}
+          {[
             "answering",
             "final_answering",
             "matchup_voting",
             "final_voting",
           ].includes(state.phase) && (
-            <p
-              className="mt-6 text-sm text-muted-foreground"
-              aria-live="polite"
-            >
-              Waiting on {waiting} {waiting === 1 ? "player" : "players"}
-            </p>
+            // The slot is always there, so the line growing in never moves anything.
+            <div className="mt-6 min-h-5" aria-live="polite">
+              {waiting > 0 ? (
+                <Pop
+                  as="p"
+                  bump={waiting}
+                  className="text-sm text-muted-foreground"
+                >
+                  Waiting on {waiting} {waiting === 1 ? "player" : "players"}
+                </Pop>
+              ) : (
+                allIn &&
+                state.phase === "final_voting" && (
+                  <Pop as="p" className="text-sm font-heading">
+                    All votes are in! Here come the results…
+                  </Pop>
+                )
+              )}
+            </div>
           )}
-        {state.phase === "game_over" && youId === ownerId && (
-          <Button
-            onClick={() => onSend({ type: "return_to_lobby", payload: {} })}
-          >
-            Return to lobby
-          </Button>
-        )}
-      </Card>
-    </main>
+          {state.phase === "game_over" && youId === ownerId && (
+            <Button
+              onClick={() => onSend({ type: "return_to_lobby", payload: {} })}
+            >
+              Return to lobby
+            </Button>
+          )}
+        </Card>
+      </main>
+    </div>
   );
 }
 
@@ -154,15 +187,20 @@ function FinalVoting({
       </p>
     );
   return (
-    <section className="pb-24">
-      <h2 className="text-2xl font-heading">Distribute {max} votes</h2>
-      <p className="mt-2 text-muted-foreground">
+    <section data-scene="final-voting">
+      <h2 className="text-xl font-heading sm:text-2xl">
+        Distribute {max} votes
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground sm:text-base">
         Click an answer again to add another vote.
       </p>
-      <p className="mt-2 text-muted-foreground">
+      <p className="mt-1 text-sm text-muted-foreground sm:text-base">
         Selected {selected.length}/{max}
       </p>
-      <div className="mt-5 grid gap-3">
+      {/* Two columns on phones once there are many answers, so none need scrolling. */}
+      <div
+        className={`mt-3 grid gap-2 sm:grid-cols-2 sm:gap-3 ${(state.answers?.length ?? 0) > 4 ? "grid-cols-2" : "grid-cols-1"}`}
+      >
         {state.answers?.map((answer) => {
           const active = selected.includes(answer.id);
           return (
@@ -171,7 +209,7 @@ function FinalVoting({
               aria-pressed={active}
               disabled={state.voteSubmitted}
               variant={active ? "default" : "neutral"}
-              className="h-auto min-h-20 whitespace-normal p-4"
+              className="h-auto min-h-14 flex-col gap-0.5 p-2 text-sm whitespace-normal break-words sm:min-h-20 sm:p-4 sm:text-base"
               onClick={() => {
                 if (selected.length >= max) return;
                 playSoundEffect(zingerEffects.select);
@@ -179,43 +217,46 @@ function FinalVoting({
               }}
             >
               {answer.text}
-              <span className="ml-2">
+              <span className="text-xs sm:text-sm">
                 {selected.filter((id) => id === answer.id).length} votes
               </span>
             </Button>
           );
         })}
       </div>
-      {state.voteSubmitted ? (
-        <p className="mt-5 text-center font-heading" role="status">
-          Votes locked in
-        </p>
-      ) : (
-        selected.length > 0 && (
-          <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-3xl gap-3 border-t-2 border-border bg-secondary-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <Button
-              variant="neutral"
-              className="flex-1"
-              onClick={() => setSelected([])}
-            >
-              Clear
-            </Button>
-            {selected.length === max && (
+      {/* The controls own a reserved slot, so they appear without moving anything. */}
+      <div className="mt-3 min-h-11">
+        {state.voteSubmitted ? (
+          <Pop as="p" className="text-center font-heading" role="status">
+            Votes locked in
+          </Pop>
+        ) : (
+          selected.length > 0 && (
+            <div className="flex gap-3">
               <Button
+                variant="neutral"
                 className="flex-1"
-                onClick={() =>
-                  onSend({
-                    type: "submit_final_votes",
-                    payload: { answerIds: selected },
-                  })
-                }
+                onClick={() => setSelected([])}
               >
-                Submit votes
+                Clear
               </Button>
-            )}
-          </div>
-        )
-      )}
+              {selected.length === max && (
+                <Button
+                  className="flex-1"
+                  onClick={() =>
+                    onSend({
+                      type: "submit_final_votes",
+                      payload: { answerIds: selected },
+                    })
+                  }
+                >
+                  Submit votes
+                </Button>
+              )}
+            </div>
+          )
+        )}
+      </div>
     </section>
   );
 }
@@ -227,7 +268,10 @@ function MatchupVoting({
   state: GameState;
   onSend: (message: ClientMessage) => void;
 }) {
-  const stage = useVotingScene(state);
+  const scene = useVotingScene(state);
+  const { stage } = scene;
+  const root = useRef<HTMLElement>(null);
+  useVotingMotion(root, scene);
   const [draft, setSelected] = useState<string | null>(
     state.selectedAnswerIds?.[0] ?? null,
   );
@@ -235,9 +279,10 @@ function MatchupVoting({
     ? (state.selectedAnswerIds?.[0] ?? null)
     : draft;
   return (
-    <section>
+    <section ref={root} data-scene="voting">
       <h2
-        className={`scene-question font-heading ${stage === 0 ? "scene-question-large" : "text-center text-xl"}`}
+        data-prompt=""
+        className={`font-heading ${stage === 0 ? "scene-question-large" : "text-center text-xl"}`}
       >
         {state.prompt?.text}
       </h2>
@@ -251,95 +296,65 @@ function MatchupVoting({
         />
       </div>
       {stage === 3 && !state.canVote && (
-        <p className="mt-3">Your matchup. The other players are voting.</p>
+        <Pop as="p" className="mt-3">
+          Your matchup. The other players are voting.
+        </Pop>
       )}
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-3 grid gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-4">
         {state.answers?.map(
           (answer, index) =>
             stage > index && (
-              <Button
-                key={answer.id}
-                variant={selected === answer.id ? "default" : "neutral"}
-                aria-pressed={selected === answer.id}
-                disabled={stage < 3 || !state.canVote || state.voteSubmitted}
-                className={`h-auto min-h-28 whitespace-normal p-5 text-lg ${index === 0 ? "scene-answer-left" : "scene-answer-right"}`}
-                onClick={() => {
-                  setSelected(answer.id);
-                  onSend({
-                    type: "update_vote",
-                    payload: {
-                      matchupId: state.matchupId ?? "",
-                      answerId: answer.id,
-                    },
-                  });
-                }}
-              >
-                {answer.text}
-              </Button>
+              <Slab key={answer.id} data-answer={index} keep={false}>
+                <Button
+                  variant={selected === answer.id ? "default" : "neutral"}
+                  aria-pressed={selected === answer.id}
+                  disabled={stage < 3 || !state.canVote || state.voteSubmitted}
+                  className="h-auto min-h-20 w-full whitespace-normal break-words p-3 text-base sm:min-h-28 sm:p-5 sm:text-lg"
+                  onClick={() => {
+                    setSelected(answer.id);
+                    onSend({
+                      type: "update_vote",
+                      payload: {
+                        matchupId: state.matchupId ?? "",
+                        answerId: answer.id,
+                      },
+                    });
+                  }}
+                >
+                  {answer.text}
+                </Button>
+              </Slab>
             ),
         )}
       </div>
       {stage === 3 && selected && !state.voteSubmitted && state.canVote && (
-        <Button
-          className="mt-5 w-full"
-          onClick={() =>
-            onSend({
-              type: "cast_vote",
-              payload: { matchupId: state.matchupId ?? "", answerId: selected },
-            })
-          }
-        >
-          Submit vote
-        </Button>
+        <Pop className="mt-5">
+          <Button
+            className="w-full"
+            onClick={() =>
+              onSend({
+                type: "cast_vote",
+                payload: {
+                  matchupId: state.matchupId ?? "",
+                  answerId: selected,
+                },
+              })
+            }
+          >
+            Submit vote
+          </Button>
+        </Pop>
       )}
       {state.voteSubmitted && (
-        <p className="mt-4 text-center font-heading" aria-live="polite">
+        <Pop
+          as="p"
+          className="mt-4 text-center font-heading"
+          aria-live="polite"
+        >
           Vote locked in
-        </p>
+        </Pop>
       )}
     </section>
-  );
-}
-
-function Scoreboard({ state, title }: { state: GameState; title: string }) {
-  const players = [...state.players].sort(
-    (a, b) => b.score - a.score || a.name.localeCompare(b.name),
-  );
-  return (
-    <section>
-      <h2 className="text-2xl font-heading">{title}</h2>
-      <ol className="mt-5 space-y-3">
-        {players.map((player) => (
-          <li
-            key={player.id}
-            className="flex items-center justify-between rounded-base border-2 border-border bg-secondary-background p-3"
-          >
-            <span>
-              {player.name}
-              {player.left ? " (left)" : ""}
-            </span>
-            <span className="font-heading">
-              {player.score}{" "}
-              <small className="text-muted-foreground">
-                (+{player.roundDelta})
-              </small>
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function Intro({ state }: { state: GameState }) {
-  const multiplier = state.multiplierPermille / 1000;
-  return (
-    <div className="py-12 text-center">
-      <p className="text-5xl font-heading">
-        {state.round === 3 ? "Final round" : `Round ${state.round}`}
-      </p>
-      <p className="mt-4 text-xl">{multiplier}x points</p>
-    </div>
   );
 }
 

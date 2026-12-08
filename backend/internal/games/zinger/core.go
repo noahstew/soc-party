@@ -36,7 +36,7 @@ func DefaultConfig() Config {
 		BasePoints: 100, UnanimousBonus: 100, MaxFinalPicks: 3, Multipliers: [3]int{1000, 1500, 2000},
 		VotingIntro: 4 * time.Second, Intro: 4 * time.Second, Answering: 90 * time.Second, Voting: 20 * time.Second,
 		Reveal: 7 * time.Second, Scoreboard: 8 * time.Second, FinalAnswering: 60 * time.Second,
-		FinalVoting: 30 * time.Second, FinalReveal: 12 * time.Second, FinalIdle: 5 * time.Second, Grace: time.Minute}
+		FinalVoting: 30 * time.Second, FinalReveal: 12 * time.Second, FinalIdle: time.Second, Grace: time.Minute}
 }
 func (c Config) Validate() error {
 	if c.VotingIntro < 0 {
