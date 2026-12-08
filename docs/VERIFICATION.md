@@ -708,3 +708,23 @@ deployment. Branch protection on `master` requires a PR, `backend`, `frontend`,
 `docker-smoke (dev)` and `docker-smoke (prod)`, an up-to-date branch, and blocks force
 pushes and deletion, with no admin bypass. Not verified: a browser two-tab game, the
 optional `RENDER_API_KEY` path, and a rollback.
+
+## 2026-12-08 - Zinger animations (local Docker stack, not the deployed test environment)
+
+- `make check` exit 0: format, lint, types, 126 frontend tests (was 110; 16 new in
+  `zinger-motion.test.tsx` covering reduced motion, no replay on snapshots, reconnect
+  skipping, unmount cleanup of timelines/timers/confetti, tie, winner/loser, bonus, final
+  scoreboard values and ranks), Go race tests, sqlc drift. `pnpm build` compiled.
+- Played a complete three-player game (create, join, answer, vote in both rounds, final
+  round, podium, final scores) with a scripted Chromium at 390x844 (touch), 1280x800 and
+  390x844 with `prefers-reduced-motion: reduce`. All three finished; the page never
+  scrolled horizontally (max overflow 0 px). Screenshots and screen recordings were taken
+  and sampled by eye (stickers with hard plates, podium step landing, desktop reveal).
+- Layout shift: cumulative layout shift was about 3.0 to 3.3 on phone with this branch and
+  2.5 to 2.8 on master with the same script; reduced motion measured about the same, so it comes
+  from scene content swapping, not from motion. Not reduced by this change (see Backlog).
+- Not verified: winner/loser/bonus/confetti and the drumroll rumble were covered by tests but
+  not captured in sampled frames; the real feel of timing, sound sync on real phones or
+  Safari/Firefox; screen-reader output; the deployed environment; a page reload on the
+  podium (replays by design). One unrelated lobby test failed once under load and passed in
+  nine reruns.

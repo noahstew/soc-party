@@ -260,6 +260,13 @@ alone do not constitute a deployment or a completed playtest.
   environment (Render's free plan has no pre-deploy step; currently manual).
 - [ ] Run a full-game playtest on phones against the test environment, including
   behaviour after Render sleeps (not yet verified).
+- [ ] Verify the podium ceremony after a full page reload: `game_over` has no server
+  deadline, so a reload (unlike a socket reconnect) replays it from the start (found 2026-12-08).
+- [ ] Investigate layout shift during phase changes: a three-player phone run measured
+  cumulative layout shift of about 2.5 to 3.3 on both master and this branch, from scenes
+  swapping content, not from the new transform-only motion (found 2026-12-08).
+- [ ] `room-lobby.test.tsx` "automatically joins a lobby URL with a remembered name"
+  failed once under load and passed in nine later runs; watch for a timing flake (2026-12-08).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect
@@ -524,3 +531,14 @@ if production catalogs exceed practical snapshot/rendering sizes.
   connected; error toast after two minutes. Add a `persistent` option to `notify`,
   regression tests for quick, slow and unreachable servers, and documentation
   (2026-12-07). Real cold-start behaviour on Render is not yet verified.
+
+## Requested Zinger animations
+
+- [x] Replace the CSS scene keyframes with GSAP game-show motion in the neobrutalist
+  style (slam, drop, tilt, squash, small overshoot, then still): round intro stamp and
+  multiplier badge, matchup voting entrances, reveal stickers/authors/points with
+  winner pop, loser sag and a "Clean sweep!" stamp with square confetti, a round
+  scoreboard that counts up and reorders, and the podium ceremony. Frontend only; cue
+  times, sounds and server phases are unchanged. Honors reduced motion, never replays on
+  snapshots, skips entrances already past on reconnect and cleans up on leaving
+  (2026-12-08). Evidence in docs/VERIFICATION.md.

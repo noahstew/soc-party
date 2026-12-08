@@ -466,3 +466,30 @@ swaps instances, so it waits a fixed time then polls `/healthz`. Migrations cann
 back, so they must stay backward compatible. The default branch stays `master`; branch
 protection (PR, required `backend`/`frontend`/`docker-smoke`, up to date, no force
 push, no admin bypass) accompany this.
+
+## 2026-12-08 - Zinger animation stack
+
+Dependencies, exact-pinned (approved in the request): `gsap` 3.15.1 and `@gsap/react` 2.1.2
+for timelines and `useGSAP`, whose context kills tweens and timelines on unmount, which a
+hand-rolled CSS approach could not do for sequenced, reconnect-aware scenes; and
+`canvas-confetti` 1.9.4 with `@types/canvas-confetti` 1.9.0 (dev) for square confetti on
+a scene-owned canvas that `reset()` clears on leaving. GSAP's standard licence permits this
+free use; revisit if the project is ever sold as a commercial product.
+
+Design choices:
+- Hard shadows cannot animate `box-shadow` under the transform/opacity-only rule, so each
+  item is a `Slab`: a solid plate behind a child, moved with `transform` to grow on lift and
+  collapse on landing. Buttons keep their own shadow, and their plate hides after landing.
+  GSAP only ever moves wrappers, never `Button` (it has `transition-all`).
+- Scenes derive their position from `deadline - serverNow` and the known phase length
+  (`motion.ts` mirrors zinger.Config), so a mount mid-phase marks earlier cues done without
+  motion or sound. The podium has no deadline, so a module-level memory resumes it across
+  remounts within one page load and is cleared when any non-`game_over` phase renders.
+- Reduced motion creates no timelines and no confetti; cues still reveal content in order.
+- The old `scene-*` and `podium-*` keyframes and transitions were deleted so CSS and GSAP never
+  drive one element. Lobby and toast motion are untouched; `[data-scene] .player-avatar`
+  disables the lobby avatar entrance inside scenes only.
+- The round-start sound is skipped when the intro is already past (a reconnect).
+- The prompt still switches from large to normal size by a class swap (instantly, replacing the
+  old CSS size transition, which animated layout) with a transform bump.
+

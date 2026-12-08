@@ -46,7 +46,8 @@ opens at four seconds with the full 20-second countdown; early intents are rejec
 Reveal scenes hide the countdown, pop vote counts at 0.5 seconds, show authors and
 their selected avatars at 1.5 seconds, and insert awarded points at 2.5 seconds.
 Answer, vote and point animations use their matching optional sound effects;
-reduced motion removes spatial animation while retaining the scene order.
+reduced motion removes spatial animation and confetti while retaining the scene order
+(see Motion).
 Reveal authors, vote counts and awarded points, never voter identities. Each vote
 is 100 points in round 1, 150 in round 2. A unanimous win earns another 100 or 150,
 only when all N−2 eligible players voted for that answer. Missing voters prevent the
@@ -73,6 +74,28 @@ counts and points; then final totals/podium with shared competition ranks on tie
 
 If fewer than two connected players remain continuously for the 60-second reconnect
 grace, end with current awarded scores. All phase progression is server-owned.
+
+## Motion
+
+Frontend-only, GSAP via `useGSAP`; cue times, sounds and server phases are unchanged. Items
+move like cardboard cutouts (slam, drop, tilt, squash, one overshoot, then still) with a hard
+shadow plate that grows on lift and collapses on landing; only transform and opacity animate.
+
+- Round intro (4 s): "Round N"/"Final round" stamps in with a jolt, then the multiplier badge.
+- Matchup voting: the prompt drops in; answers slam in from opposite sides at 3 and 3.5 s.
+- Reveals (7 s matchup, 12 s final): vote stickers slap on at 0.5 s, authors and avatars bounce
+  in at 1.5 s, points stamp down at 2.5 s. In matchups the winner pops forward and the loser
+  sags (neither on a tie, `data-outcome` marks them). A bonus adds a "Clean sweep!" stamp
+  and square confetti. Voter identities are never shown.
+- Round scoreboard (8 s): scores count up from `score - roundDelta` while rows move from the
+  previous ranking into the new one. The DOM is always the final order and values.
+- Podium: third and second land with a squash, the first step rumbles through the drumroll,
+  the winner slams in with confetti, then final totals.
+
+Snapshots never replay motion or sound. A scene mounted mid-phase (reconnect) skips entrances
+already past, using the server deadline; the podium resumes from an in-memory clock, so a full
+page reload replays it. Reduced motion shows the same content in the same order with no
+spatial motion, timelines or confetti. Leaving a scene kills its timelines, timers and confetti.
 
 ## State machine
 
