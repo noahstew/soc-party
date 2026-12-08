@@ -50,7 +50,7 @@ func TestFinalRulesIdleAndScoring(t *testing.T) {
 		ids := s.eligibleFinal(p.ID)
 		s = apply(t, s, FinalVoteIntent{p.ID, []string{ids[0], ids[0], ids[1]}}, now)
 	}
-	if s.IdleAt != now.Add(5*time.Second) {
+	if s.IdleAt != now.Add(s.Config.FinalIdle) || s.Config.FinalIdle != time.Second {
 		t.Fatal("idle window not armed")
 	}
 	s = apply(t, s, Tick{}, s.IdleAt)

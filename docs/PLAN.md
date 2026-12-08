@@ -267,6 +267,10 @@ alone do not constitute a deployment or a completed playtest.
   swapping content, not from the new transform-only motion (found 2026-12-08).
 - [ ] `room-lobby.test.tsx` "automatically joins a lobby URL with a remembered name"
   failed once under load and passed in nine later runs; watch for a timing flake (2026-12-08).
+- [ ] Decide the in-game header (logo plus "Round N" inside every card feels out of place and
+  costs about 118 px on phones); options were posted in PR #5. The 8-player final reveal on a
+  390x844 phone is about 100 px too tall until it is slimmed; 375x667 phones still scroll in
+  several scenes (2026-12-08).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect
@@ -541,4 +545,6 @@ if production catalogs exceed practical snapshot/rendering sizes.
   scoreboard that counts up and reorders, and the podium ceremony. Frontend only; cue
   times, sounds and server phases are unchanged. Honors reduced motion, never replays on
   snapshots, skips entrances already past on reconnect and cleans up on leaving
-  (2026-12-08). Evidence in docs/VERIFICATION.md.
+  (2026-12-08). Evidence in docs/VERIFICATION.md. Follow-ups (2026-12-08): status text pops
+  in, final voting reveals after a one-second beat once all ballots are in (was five seconds),
+  and phone layouts were compacted so answers need no scrolling.

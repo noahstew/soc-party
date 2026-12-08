@@ -65,12 +65,15 @@ export function ZingerGame({
   const waiting = state.players.filter(
     (player) => player.connected && !player.finished,
   ).length;
+  // Everyone has locked in: the server reveals after a beat, so show that, not a clock.
+  const allIn =
+    waiting === 0 && state.players.some((player) => player.connected);
   return (
     // Slam-ins start off-screen; clipping keeps them from creating horizontal scroll.
     <div className="overflow-x-clip">
-      <main className="mx-auto w-full max-w-3xl p-4 sm:p-8">
-        <Card className="p-5 sm:p-8">
-          <header className="mb-6 flex items-center justify-between gap-4">
+      <main className="mx-auto w-full max-w-3xl p-2 sm:p-8">
+        <Card className="p-3 sm:p-8">
+          <header className="mb-3 flex sm:mb-6 items-center justify-between gap-4">
             <div>
               <p className="text-sm text-muted-foreground">
                 Round {state.round}
@@ -79,9 +82,8 @@ export function ZingerGame({
                 <ZingerLogo />
               </h1>
             </div>
-            {["answering", "final_answering", "final_voting"].includes(
-              state.phase,
-            ) && (
+            {(["answering", "final_answering"].includes(state.phase) ||
+              (state.phase === "final_voting" && !allIn)) && (
               <Countdown
                 deadlineMs={state.deadlineMs}
                 serverNowMs={state.serverNowMs}
@@ -133,7 +135,7 @@ export function ZingerGame({
           ].includes(state.phase) && (
             // The slot is always there, so the line growing in never moves anything.
             <div className="mt-6 min-h-5" aria-live="polite">
-              {waiting > 0 && (
+              {waiting > 0 ? (
                 <Pop
                   as="p"
                   bump={waiting}
@@ -141,6 +143,13 @@ export function ZingerGame({
                 >
                   Waiting on {waiting} {waiting === 1 ? "player" : "players"}
                 </Pop>
+              ) : (
+                allIn &&
+                state.phase === "final_voting" && (
+                  <Pop as="p" className="text-sm font-heading">
+                    All votes are in! Here come the results…
+                  </Pop>
+                )
               )}
             </div>
           )}
@@ -178,15 +187,20 @@ function FinalVoting({
       </p>
     );
   return (
-    <section className="pb-24">
-      <h2 className="text-2xl font-heading">Distribute {max} votes</h2>
-      <p className="mt-2 text-muted-foreground">
+    <section data-scene="final-voting">
+      <h2 className="text-xl font-heading sm:text-2xl">
+        Distribute {max} votes
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground sm:text-base">
         Click an answer again to add another vote.
       </p>
-      <p className="mt-2 text-muted-foreground">
+      <p className="mt-1 text-sm text-muted-foreground sm:text-base">
         Selected {selected.length}/{max}
       </p>
-      <div className="mt-5 grid gap-3">
+      {/* Two columns on phones once there are many answers, so none need scrolling. */}
+      <div
+        className={`mt-3 grid gap-2 sm:grid-cols-2 sm:gap-3 ${(state.answers?.length ?? 0) > 4 ? "grid-cols-2" : "grid-cols-1"}`}
+      >
         {state.answers?.map((answer) => {
           const active = selected.includes(answer.id);
           return (
@@ -195,7 +209,7 @@ function FinalVoting({
               aria-pressed={active}
               disabled={state.voteSubmitted}
               variant={active ? "default" : "neutral"}
-              className="h-auto min-h-20 whitespace-normal p-4"
+              className="h-auto min-h-14 flex-col gap-0.5 p-2 text-sm whitespace-normal break-words sm:min-h-20 sm:p-4 sm:text-base"
               onClick={() => {
                 if (selected.length >= max) return;
                 playSoundEffect(zingerEffects.select);
@@ -203,43 +217,46 @@ function FinalVoting({
               }}
             >
               {answer.text}
-              <span className="ml-2">
+              <span className="text-xs sm:text-sm">
                 {selected.filter((id) => id === answer.id).length} votes
               </span>
             </Button>
           );
         })}
       </div>
-      {state.voteSubmitted ? (
-        <Pop as="p" className="mt-5 text-center font-heading" role="status">
-          Votes locked in
-        </Pop>
-      ) : (
-        selected.length > 0 && (
-          <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-3xl gap-3 border-t-2 border-border bg-secondary-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <Button
-              variant="neutral"
-              className="flex-1"
-              onClick={() => setSelected([])}
-            >
-              Clear
-            </Button>
-            {selected.length === max && (
+      {/* The controls own a reserved slot, so they appear without moving anything. */}
+      <div className="mt-3 min-h-11">
+        {state.voteSubmitted ? (
+          <Pop as="p" className="text-center font-heading" role="status">
+            Votes locked in
+          </Pop>
+        ) : (
+          selected.length > 0 && (
+            <div className="flex gap-3">
               <Button
+                variant="neutral"
                 className="flex-1"
-                onClick={() =>
-                  onSend({
-                    type: "submit_final_votes",
-                    payload: { answerIds: selected },
-                  })
-                }
+                onClick={() => setSelected([])}
               >
-                Submit votes
+                Clear
               </Button>
-            )}
-          </div>
-        )
-      )}
+              {selected.length === max && (
+                <Button
+                  className="flex-1"
+                  onClick={() =>
+                    onSend({
+                      type: "submit_final_votes",
+                      payload: { answerIds: selected },
+                    })
+                  }
+                >
+                  Submit votes
+                </Button>
+              )}
+            </div>
+          )
+        )}
+      </div>
     </section>
   );
 }
@@ -283,7 +300,7 @@ function MatchupVoting({
           Your matchup. The other players are voting.
         </Pop>
       )}
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-3 grid gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-4">
         {state.answers?.map(
           (answer, index) =>
             stage > index && (
@@ -292,7 +309,7 @@ function MatchupVoting({
                   variant={selected === answer.id ? "default" : "neutral"}
                   aria-pressed={selected === answer.id}
                   disabled={stage < 3 || !state.canVote || state.voteSubmitted}
-                  className="h-auto min-h-28 w-full whitespace-normal p-5 text-lg"
+                  className="h-auto min-h-20 w-full whitespace-normal break-words p-3 text-base sm:min-h-28 sm:p-5 sm:text-lg"
                   onClick={() => {
                     setSelected(answer.id);
                     onSend({

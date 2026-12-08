@@ -66,7 +66,7 @@ pick; at three picks, a distinct Submit votes action shares half the row. Submis
 locks the ballot. Unsubmitted final ballots do not count.
 Players with no eligible answers are automatically finished with zero picks.
 Once all connected players have submitted (or have no eligible answers), close after
-the existing five-second reveal delay. Locked ballots cannot be revised; rejected
+a one-second beat (so the last ballot visibly locks) instead of waiting out the timer. Locked ballots cannot be revised; rejected
 messages, heartbeats and unrelated messages do not reset the delay. A reconnect
 that introduces an unfinished voter cancels the idle window. The absolute 30-second
 deadline always wins. Each pick awards 200; no bonus. Reveal ranked answers, authors,
@@ -100,6 +100,15 @@ Snapshots never replay motion or sound. A scene mounted mid-phase (reconnect) sk
 already past, using the server deadline; the podium resumes from an in-memory clock, so a full
 page reload replays it. Reduced motion shows the same content in the same order with no
 spatial motion, timelines or confetti. Leaving a scene kills its timelines, timers and confetti.
+
+## Phone layout
+
+Mobile first: on a 390x844 phone every scene fits without vertical scrolling for up to 6 players
+(8 players: the final reveal is still about 100 px taller than the screen, pending the header
+decision in docs/PLAN.md Backlog). Matchup and final-reveal rows (author, points) are reserved
+from the first stage so cards never grow, and the final-voting controls live in a reserved slot
+instead of a fixed bar. Final voting and the final reveal use two columns on phones once there are
+many answers. When all final votes are in, the clock is replaced by "All votes are in!".
 
 ## State machine
 
@@ -143,7 +152,7 @@ All game defaults live in zinger.Config, overridable in tests. Integer scoring:
 | Head-to-head voting / reveal | 20 / 7 seconds |
 | Round scoreboard | 8 seconds |
 | Final answering / voting / reveal | 60 / 30 / 12 seconds |
-| Final voting idle close after all done | 5 seconds |
+| Final voting idle close after all done | 1 second |
 | Insufficient-player grace | 60 seconds (platform grace) |
 
 No game/result persistence, accounts, ads, sound, spectators or infrastructure.

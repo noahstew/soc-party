@@ -36,7 +36,9 @@ export function GameOver({
     return player ? (
       <div
         className={
-          podium ? "mx-auto mb-2 size-16 sm:size-22" : "size-10 shrink-0"
+          podium
+            ? "mx-auto mb-1 size-12 sm:mb-2 sm:size-22"
+            : "size-8 shrink-0 sm:size-10"
         }
       >
         <PlayerAvatar avatarId={player.avatarId} name={name} />
@@ -159,15 +161,18 @@ export function GameOver({
       {confetti.element}
       {stage === 5 ? (
         <section>
-          <h2 data-final-title="" className="text-center text-3xl font-heading">
+          <h2
+            data-final-title=""
+            className="text-center text-2xl font-heading sm:text-3xl"
+          >
             Final scores
           </h2>
-          <ol className="mt-6 flex flex-col gap-3">
+          <ol className="mt-3 flex flex-col gap-2 sm:mt-6 sm:gap-3">
             {ranked.map((player) => (
               <Slab as="li" key={player.id} data-row="" data-rank={player.rank}>
                 <div
                   data-rank={player.rank}
-                  className="podium-medal flex flex-wrap items-center justify-between gap-2 rounded-base border-2 border-border bg-secondary-background p-4"
+                  className="podium-medal flex flex-wrap items-center justify-between gap-2 rounded-base border-2 border-border bg-secondary-background p-2 sm:p-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     {avatar(player.id, player.name)}
@@ -183,9 +188,12 @@ export function GameOver({
           </ol>
         </section>
       ) : (
-        <section aria-label="Podium reveal" className="py-6 text-center">
-          <h2 className="text-3xl font-heading">The podium</h2>
-          <p role="status" className="mt-3 min-h-7 font-heading">
+        <section
+          aria-label="Podium reveal"
+          className="py-2 text-center sm:py-6"
+        >
+          <h2 className="text-2xl font-heading sm:text-3xl">The podium</h2>
+          <p role="status" className="mt-2 min-h-7 font-heading sm:mt-3">
             {stage === 0
               ? "Here come your champions…"
               : stage === 3
@@ -197,7 +205,7 @@ export function GameOver({
           <div
             data-podium=""
             aria-live="polite"
-            className="mt-8 grid min-h-80 grid-cols-3 items-end gap-2 sm:gap-4"
+            className="mt-3 grid min-h-60 grid-cols-3 items-end gap-2 sm:mt-8 sm:min-h-80 sm:gap-4"
           >
             {[2, 1, 3].map((rank) => {
               const revealed = stage >= (rank === 3 ? 1 : rank === 2 ? 2 : 4);
@@ -223,8 +231,7 @@ export function GameOver({
                     data-rank={rank}
                     data-step=""
                     data-revealed={revealed}
-                    className="podium-step podium-medal flex items-start justify-center rounded-t-base border-2 border-border pt-5 text-4xl font-heading"
-                    style={{ height: rank === 1 ? 180 : rank === 2 ? 130 : 90 }}
+                    className={`podium-step podium-medal flex items-start justify-center rounded-t-base border-2 border-border pt-2 text-2xl font-heading sm:pt-5 sm:text-4xl ${rank === 1 ? "h-28 sm:h-[180px]" : rank === 2 ? "h-20 sm:h-[130px]" : "h-14 sm:h-[90px]"}`}
                   >
                     <span
                       data-mark={rank === 1 && stage === 3 ? "" : undefined}

@@ -730,3 +730,12 @@ optional `RENDER_API_KEY` path, and a rollback.
   nine reruns.
 - Follow-up (2026-12-08): waiting line and vote status pop in (`pop.tsx`), 128 frontend tests, `make check`
   re-run below. Not re-played in a browser.
+- Follow-up (2026-12-08), local Docker, 130 frontend tests, `make check` exit 0 including Go tests:
+  final voting now reveals about one second after the last ballot (measured: the clock used to
+  jump to 5 and count down); every one of the nine sound effects fired in a real 8-player game
+  (round-start 3, select, reveal-answer, reveal-votes, add-points, third, second, drumroll, first)
+  and a test guards the full set. Overflow at 390x844: 3 and 6 players have zero vertical scroll in
+  every scene; 8 players only the final reveal overflows (144 px before the last padding squeeze,
+  not re-measured). 375x667 still scrolls in voting, scoreboard, final voting and final scores
+  (up to about 180 px). Desktop at 1280x800 with 8 players scrolls vertically in several scenes
+  (not a goal here). Not verified: real devices.

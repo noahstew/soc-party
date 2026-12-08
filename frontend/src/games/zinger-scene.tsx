@@ -239,10 +239,12 @@ export function RevealScene({
   return (
     <section ref={root} data-scene="reveal">
       {confetti.element}
-      <h2 className="text-center text-xl font-heading">
+      <h2 className="text-center text-lg font-heading sm:text-xl">
         {state.prompt?.text ?? "Final favorites"}
       </h2>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div
+        className={`mt-3 grid gap-2 sm:mt-5 sm:grid-cols-2 sm:gap-4 ${finalReveal ? "grid-cols-2" : ""}`}
+      >
         {answers.map((answer: GameAnswer, index) => {
           const player = players.find((p) => p.id === answer.authorId);
           const outcome = stage >= 3 ? outcomeOf(answer) : undefined;
@@ -253,54 +255,89 @@ export function RevealScene({
               data-outcome={outcome}
               className="h-full"
             >
-              <article className="relative flex h-full min-h-64 flex-col items-center justify-center overflow-hidden rounded-base border-2 border-border bg-secondary-background px-5 pt-14 pb-5 text-center">
-                {stage >= 1 && (
-                  <Slab data-sticker="" className="absolute top-3 left-3">
-                    <p className="rounded-base border-2 border-border bg-secondary px-3 py-1 font-heading">
-                      {answer.votes ?? 0} votes
+              <article
+                className={`relative flex h-full flex-col items-center justify-center overflow-hidden rounded-base border-2 border-border bg-secondary-background text-center sm:min-h-64 sm:px-5 sm:pt-14 sm:pb-5 ${finalReveal ? "gap-1 p-2 pt-2" : "min-h-40 px-3 pt-11 pb-3"}`}
+              >
+                {/* Phones: rank and votes share one row; desktop keeps the corner sticker. */}
+                <div
+                  className={
+                    finalReveal
+                      ? "flex min-h-8 items-center justify-center gap-2 sm:contents"
+                      : "contents"
+                  }
+                >
+                  {finalReveal && (
+                    <p className="text-xs text-muted-foreground sm:mb-2 sm:text-sm">
+                      #{index + 1}
                     </p>
-                  </Slab>
-                )}
-                {finalReveal && (
-                  <p className="mb-2 text-sm text-muted-foreground">
-                    #{index + 1}
-                  </p>
-                )}
-                <p className="text-xl font-heading">{answer.text}</p>
-                {stage >= 2 && (
-                  <div
-                    data-author=""
-                    className="mt-4 flex flex-col items-center gap-1"
-                  >
-                    {player && (
-                      <div data-avatar="" className="size-14">
-                        <PlayerAvatar
-                          avatarId={player.avatarId}
-                          name={answer.author ?? player.name}
-                        />
-                      </div>
-                    )}
-                    <p data-name="" className="font-heading">
-                      {answer.author}
-                    </p>
-                  </div>
-                )}
-                {stage >= 3 && (
-                  <div className="mt-4 flex flex-col items-center gap-2">
-                    <Slab data-points="">
-                      <p className="rounded-base border-2 border-border bg-main px-4 py-2 font-heading text-main-foreground">
-                        +{answer.points ?? 0} points
+                  )}
+                  {stage >= 1 && (
+                    <Slab
+                      data-sticker=""
+                      className={`sm:absolute sm:top-3 sm:left-3 ${finalReveal ? "relative" : "absolute top-3 left-3"}`}
+                    >
+                      <p className="rounded-base border-2 border-border bg-secondary px-2 py-0.5 text-sm font-heading sm:px-3 sm:py-1 sm:text-base">
+                        {answer.votes ?? 0} votes
                       </p>
                     </Slab>
-                    {Boolean(answer.bonus) && (
-                      <Slab data-bonus="">
-                        <p className="rounded-base border-2 border-border bg-secondary px-3 py-1 font-heading">
-                          Clean sweep! +{answer.bonus}
+                  )}
+                </div>
+                <p
+                  className={`font-heading break-words sm:text-xl ${finalReveal ? "text-sm leading-tight" : "text-lg"}`}
+                >
+                  {answer.text}
+                </p>
+                {/* Rows are reserved from the start so stages never grow the card. */}
+                <div
+                  className={`flex items-center justify-center sm:mt-4 sm:min-h-24 ${finalReveal ? "min-h-7" : "mt-2 min-h-10"}`}
+                >
+                  {stage >= 2 && (
+                    <div
+                      data-author=""
+                      className="flex items-center gap-2 sm:flex-col sm:gap-1"
+                    >
+                      {player && (
+                        <div
+                          data-avatar=""
+                          className={`sm:size-14 ${finalReveal ? "size-7" : "size-10"}`}
+                        >
+                          <PlayerAvatar
+                            avatarId={player.avatarId}
+                            name={answer.author ?? player.name}
+                          />
+                        </div>
+                      )}
+                      <p
+                        data-name=""
+                        className={`font-heading ${finalReveal ? "text-sm sm:text-base" : ""}`}
+                      >
+                        {answer.author}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <div
+                  className={`flex flex-wrap items-center justify-center gap-2 sm:mt-4 sm:min-h-12 sm:flex-col ${finalReveal ? "min-h-7" : "mt-2 min-h-8"}`}
+                >
+                  {stage >= 3 && (
+                    <>
+                      <Slab data-points="">
+                        <p
+                          className={`rounded-base border-2 border-border bg-main font-heading text-main-foreground sm:px-4 sm:py-2 sm:text-base ${finalReveal ? "px-2 py-0.5 text-sm" : "px-3 py-1"}`}
+                        >
+                          +{answer.points ?? 0} points
                         </p>
                       </Slab>
-                    )}
-                  </div>
-                )}
+                      {Boolean(answer.bonus) && (
+                        <Slab data-bonus="">
+                          <p className="rounded-base border-2 border-border bg-secondary px-2 py-0.5 text-sm font-heading sm:px-3 sm:py-1 sm:text-base">
+                            Clean sweep! +{answer.bonus}
+                          </p>
+                        </Slab>
+                      )}
+                    </>
+                  )}
+                </div>
               </article>
             </Slab>
           );

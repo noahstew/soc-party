@@ -538,3 +538,72 @@ it("shows the waiting line plainly when motion is reduced", () => {
   expect(screen.getByText("Waiting on 2 players")).toBeVisible();
   expect(live()).toHaveLength(0);
 });
+
+const finalVoting = (finished: boolean[]): GameState => ({
+  ...waitingState(0),
+  phase: "final_voting",
+  round: 3,
+  maxPicks: 3,
+  votingOpensAtMs: undefined,
+  deadlineMs: 31000,
+  answers: [
+    { id: "a", text: "First" },
+    { id: "b", text: "Second" },
+  ],
+  players: finished.map((done, i) => ({
+    id: `f${i}`,
+    name: `P${i}`,
+    connected: true,
+    left: false,
+    finished: done,
+    score: 0,
+    roundDelta: 0,
+  })),
+});
+
+it("replaces the clock with an all-votes-in message once everyone has locked in", () => {
+  reduceMotion(false);
+  const view = (state: GameState) => (
+    <ZingerGame state={state} youId="v" ownerId="o" onSend={() => {}} />
+  );
+  const { rerender } = render(view(finalVoting([true, false, false])));
+  expect(screen.getByLabelText(/seconds remaining/)).toBeInTheDocument();
+  expect(screen.getByText("Waiting on 2 players")).toBeInTheDocument();
+  rerender(view(finalVoting([true, true, true])));
+  expect(screen.queryByLabelText(/seconds remaining/)).toBeNull();
+  expect(screen.getByText(/All votes are in/)).toBeInTheDocument();
+  expect(screen.queryByText(/Waiting on/)).toBeNull();
+});
+
+it("still triggers every Zinger sound effect across a game", () => {
+  vi.useFakeTimers();
+  reduceMotion(false);
+  const send = vi.fn();
+  const fresh = () => ({ ...voting, serverNowMs: 1000 });
+  const seen = () => new Set(sounds());
+  // Round start.
+  const intro1 = render(
+    <ZingerGame
+      state={{ ...fresh(), phase: "round_intro", deadlineMs: 25000 }}
+      youId="v"
+      ownerId="o"
+      onSend={send}
+    />,
+  );
+  intro1.unmount();
+  // Voting: answers revealed, then a selection.
+  const vote = render(
+    <ZingerGame state={fresh()} youId="v" ownerId="o" onSend={send} />,
+  );
+  act(() => vi.advanceTimersByTime(4000));
+  fireEvent.click(screen.getByRole("button", { name: "Left answer" }));
+  vote.unmount();
+  // Reveal: votes then points.
+  const rev = render(<RevealScene state={reveal([2, 1])} players={players} />);
+  act(() => vi.advanceTimersByTime(2500));
+  rev.unmount();
+  // Podium: third, second, drumroll, first.
+  render(<GameOver state={final([300, 200, 100])} />);
+  act(() => vi.advanceTimersByTime(5000));
+  expect(seen()).toEqual(new Set(Object.values(zingerEffects)));
+});
