@@ -16,6 +16,7 @@ import { ZingerLogo } from "@/components/zinger-logo";
 import { RevealScene, useVotingMotion, useVotingScene } from "./zinger-scene";
 import { Intro, Scoreboard } from "./zinger-rounds";
 import { INTRO_MS, phaseElapsed, resetCeremony } from "./motion";
+import { Pop } from "./pop";
 import { Slab } from "./slab";
 import { GameOver } from "./zinger-podium";
 
@@ -124,20 +125,25 @@ export function ZingerGame({
           {state.phase === "game_over" && (
             <GameOver state={state} players={gamePlayers} />
           )}
-          {waiting > 0 &&
-            [
-              "answering",
-              "final_answering",
-              "matchup_voting",
-              "final_voting",
-            ].includes(state.phase) && (
-              <p
-                className="mt-6 text-sm text-muted-foreground"
-                aria-live="polite"
-              >
-                Waiting on {waiting} {waiting === 1 ? "player" : "players"}
-              </p>
-            )}
+          {[
+            "answering",
+            "final_answering",
+            "matchup_voting",
+            "final_voting",
+          ].includes(state.phase) && (
+            // The slot is always there, so the line growing in never moves anything.
+            <div className="mt-6 min-h-5" aria-live="polite">
+              {waiting > 0 && (
+                <Pop
+                  as="p"
+                  bump={waiting}
+                  className="text-sm text-muted-foreground"
+                >
+                  Waiting on {waiting} {waiting === 1 ? "player" : "players"}
+                </Pop>
+              )}
+            </div>
+          )}
           {state.phase === "game_over" && youId === ownerId && (
             <Button
               onClick={() => onSend({ type: "return_to_lobby", payload: {} })}
@@ -205,9 +211,9 @@ function FinalVoting({
         })}
       </div>
       {state.voteSubmitted ? (
-        <p className="mt-5 text-center font-heading" role="status">
+        <Pop as="p" className="mt-5 text-center font-heading" role="status">
           Votes locked in
-        </p>
+        </Pop>
       ) : (
         selected.length > 0 && (
           <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-3xl gap-3 border-t-2 border-border bg-secondary-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -273,7 +279,9 @@ function MatchupVoting({
         />
       </div>
       {stage === 3 && !state.canVote && (
-        <p className="mt-3">Your matchup. The other players are voting.</p>
+        <Pop as="p" className="mt-3">
+          Your matchup. The other players are voting.
+        </Pop>
       )}
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         {state.answers?.map(
@@ -303,22 +311,31 @@ function MatchupVoting({
         )}
       </div>
       {stage === 3 && selected && !state.voteSubmitted && state.canVote && (
-        <Button
-          className="mt-5 w-full"
-          onClick={() =>
-            onSend({
-              type: "cast_vote",
-              payload: { matchupId: state.matchupId ?? "", answerId: selected },
-            })
-          }
-        >
-          Submit vote
-        </Button>
+        <Pop className="mt-5">
+          <Button
+            className="w-full"
+            onClick={() =>
+              onSend({
+                type: "cast_vote",
+                payload: {
+                  matchupId: state.matchupId ?? "",
+                  answerId: selected,
+                },
+              })
+            }
+          >
+            Submit vote
+          </Button>
+        </Pop>
       )}
       {state.voteSubmitted && (
-        <p className="mt-4 text-center font-heading" aria-live="polite">
+        <Pop
+          as="p"
+          className="mt-4 text-center font-heading"
+          aria-live="polite"
+        >
           Vote locked in
-        </p>
+        </Pop>
       )}
     </section>
   );

@@ -486,3 +486,55 @@ it("shows the voting scene in the same order without motion when reduced", () =>
     document.querySelector("[data-answer]")?.getAttribute("style"),
   ).toBeNull();
 });
+
+const waitingState = (unfinished: number): GameState => ({
+  ...voting,
+  votingOpensAtMs: 1000,
+  players: [0, 1, 2].map((i) => ({
+    id: `w${i}`,
+    name: `P${i}`,
+    connected: true,
+    left: false,
+    finished: i >= unfinished,
+    score: 0,
+    roundDelta: 0,
+  })),
+});
+
+it("grows the waiting line in without moving content, and bumps it as the count changes", () => {
+  reduceMotion(false);
+  const view = (state: GameState) => (
+    <ZingerGame state={state} youId="v" ownerId="o" onSend={() => {}} />
+  );
+  const { rerender, unmount } = render(view(waitingState(0)));
+  // The slot exists while nobody is awaited, so the line arriving shifts nothing.
+  const slot = document.querySelector("[aria-live=polite]");
+  expect(slot).toBeEmptyDOMElement();
+  expect(slot).toHaveClass("min-h-5");
+  for (const timeline of roots()) timeline.progress(1);
+  const before = live().length;
+  rerender(view(waitingState(2)));
+  const line = screen.getByText("Waiting on 2 players");
+  expect(slot).toContainElement(line);
+  expect(live().length).toBeGreaterThan(before);
+  for (const timeline of roots()) timeline.progress(1);
+  rerender(view(waitingState(1)));
+  expect(screen.getByText("Waiting on 1 player")).toBe(line);
+  expect(gsap.getTweensOf(line).length).toBeGreaterThan(0); // bump, not a re-mount
+  unmount();
+  expect(live()).toHaveLength(0);
+});
+
+it("shows the waiting line plainly when motion is reduced", () => {
+  reduceMotion(true);
+  render(
+    <ZingerGame
+      state={waitingState(2)}
+      youId="v"
+      ownerId="o"
+      onSend={() => {}}
+    />,
+  );
+  expect(screen.getByText("Waiting on 2 players")).toBeVisible();
+  expect(live()).toHaveLength(0);
+});

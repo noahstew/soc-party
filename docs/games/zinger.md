@@ -92,6 +92,10 @@ shadow plate that grows on lift and collapses on landing; only transform and opa
 - Podium: third and second land with a squash, the first step rumbles through the drumroll,
   the winner slams in with confetti, then final totals.
 
+Status text and actions that arrive mid-scene (the waiting line, "Vote locked in", Submit vote) grow
+out of their top edge with a small overshoot, and the waiting line's slot is always reserved so it
+shifts nothing; its count bumps as it changes.
+
 Snapshots never replay motion or sound. A scene mounted mid-phase (reconnect) skips entrances
 already past, using the server deadline; the podium resumes from an in-memory clock, so a full
 page reload replays it. Reduced motion shows the same content in the same order with no

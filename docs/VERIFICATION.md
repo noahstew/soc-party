@@ -728,3 +728,5 @@ optional `RENDER_API_KEY` path, and a rollback.
   Safari/Firefox; screen-reader output; the deployed environment; a page reload on the
   podium (replays by design). One unrelated lobby test failed once under load and passed in
   nine reruns.
+- Follow-up (2026-12-08): waiting line and vote status pop in (`pop.tsx`), 128 frontend tests, `make check`
+  re-run below. Not re-played in a browser.
