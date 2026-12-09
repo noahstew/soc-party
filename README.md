@@ -9,6 +9,95 @@ owner controls and selected official prompt packs. The current game defines the
 ad-free playtest MVP; deployment preparation is the current milestone. Accounts,
 ads and additional games are deferred.
 
+## How it works
+
+1. **Create a room.** A player enters a name; the server returns a six-character room
+   code and a private session token.
+2. **Join.** Others enter the code or open the shared link on their own devices. Each
+   browser opens one WebSocket to the server.
+3. **Set up.** The room owner picks prompt packs and starts the game once 3 to 8 players
+   are connected.
+4. **Play.** Players send *intents* (a draft, an answer, a vote). The server applies the
+   rules, runs the timers, keeps score and sends each player their own view of the game.
+   Two head-to-head rounds are followed by a final where everyone answers the same prompt.
+5. **Finish.** The podium shows the winners and the owner can return everyone to the lobby.
+
+A player who refreshes or drops has 60 seconds to reconnect. Rooms last at most two hours.
+Full rules are in [docs/games/zinger.md](docs/games/zinger.md).
+
+## System architecture
+
+```mermaid
+flowchart LR
+  Browser["Player's browser<br/>(one per player)"]
+  subgraph Frontend
+    Next["Next.js + React<br/>pages and game UI"]
+  end
+  subgraph Backend["Go backend (single process)"]
+    API["HTTP API + WebSocket"]
+    Registry["Room registry"]
+    Room["Room actor<br/>one goroutine per room"]
+    Game["Zinger engine<br/>pure game rules"]
+  end
+  subgraph Postgres
+    Platform[("party<br/>rooms, players")]
+    Content[("zinger<br/>prompt packs")]
+  end
+
+  Browser -->|loads pages| Next
+  Browser <-->|HTTP to create or join,<br/>WebSocket to play| API
+  API --> Registry --> Room
+  Room <--> Game
+  Room -->|room records| Platform
+  Room -->|loads prompts at game start| Content
+```
+
+| Layer | Technology | Responsibility | Code |
+| --- | --- | --- | --- |
+| Frontend | Next.js, React, TypeScript, Tailwind, GSAP | Renders the server's state and sends player intents | [frontend/src/](frontend/src/) |
+| API | Go `net/http`, WebSocket | Origin checks, input validation, session authentication | [backend/internal/httpapi/](backend/internal/httpapi/) |
+| Rooms | Go | Membership, owner controls, reconnects, timers, broadcasting | [backend/internal/platform/](backend/internal/platform/) |
+| Game | Go, no I/O | Phases, scoring and what each player may see | [backend/internal/games/](backend/internal/games/) |
+| Data | PostgreSQL, goose, sqlc | Prompt content and room records | [backend/queries/](backend/queries/) |
+
+### A turn, end to end
+
+```mermaid
+sequenceDiagram
+  participant P as Player
+  participant S as WebSocket handler
+  participant R as Room actor
+  participant G as Zinger engine
+  participant O as Everyone in the room
+
+  P->>S: submit_answer
+  S->>S: Validate message
+  S->>R: Command over the room's channel
+  R->>G: State + event + time and randomness
+  G-->>R: New state + next deadline
+  R->>O: game_state, filtered per player
+```
+
+### Design choices
+
+- **The server is the authority.** Clients never compute scores or decide phases, and
+  they are never sent information they should not see, such as who wrote an answer
+  during voting.
+- **One goroutine owns each room.** All changes arrive through its channel, so room state
+  needs no locks.
+- **Game rules are pure.** Time and randomness are passed in, which makes games
+  deterministic and easy to test. A game plugs in through the module interface, although
+  the room runtime still refers to Zinger types directly, so a second game will need
+  changes there too.
+- **Live games are held in memory.** A backend restart or deploy ends active rooms, and
+  only one backend process can run. PostgreSQL does not restore them.
+- **One typed protocol.** Messages are defined in Go and mirrored in TypeScript; see
+  [docs/PROTOCOL.md](docs/PROTOCOL.md).
+
+In production the frontend runs on Vercel, the backend on Render and the database on Neon
+(see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Deeper design notes are in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Quickstart — Docker only
 
 Install Docker Desktop (or Docker Engine + Compose **2.24.4+**). Clone your copy of this
@@ -68,7 +157,7 @@ first after a clean checkout if using checks before `up`.
 Run the production frontend compile with `docker compose run --rm --no-deps frontend pnpm build`.
 CI also runs integration tests, frontend build, and Docker smoke. See
 [verification evidence](docs/VERIFICATION.md) for actual bootstrap results.
-Every push (including to main) and pull request runs these checks. Both smoke modes
+Every push (including to `master`) and pull request runs these checks. Both smoke modes
 start disposable stacks on the GitHub runner; `prod` means production images, not a
 deployment. No cloud infrastructure or deployment secrets are required.
 
@@ -99,10 +188,8 @@ and provisioning remain pending. No IaC exists.
 
 ## Contributing
 
-Read [AGENTS.md](AGENTS.md), [plan](docs/PLAN.md), [architecture](docs/ARCHITECTURE.md),
-and [decisions](docs/DECISIONS.md). Work one task at a time. M2 is implemented. SQL
-lives in queries/; migrations are the schema authority and generated store changes
-are committed. See `docs/games/zinger.md` for exact rules.
+Start with [AGENTS.md](AGENTS.md): it covers the repository layout, workflow, rules
+and which doc to read for what. Current tasks are in the [plan](docs/PLAN.md).
 
 ## Databases and lobby API
 

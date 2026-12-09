@@ -1,60 +1,133 @@
-# Agent instructions
+# Agent and contributor guide
 
-## Scope
-Browser multiplayer party games; each player uses their own device, rooms shared by
-code/link, no host screen. First game: **Zinger** (working title). Original content only.
-M0 through M2 are verified; M3 content retrieval was incorporated into M2.
-The 2026-11-14 request authorizes M4 ad-free playtest deployment preparation.
-Follow the ordered M4 tasks in docs/PLAN.md, keeping the current game as MVP scope.
-The current deployment is a free Vercel + Render + Neon test environment for demos
-and feedback, with sonk.party registered and served through Cloudflare DNS (see
-docs/DEPLOYMENT.md). The AWS Lightsail plan (one Linux Compose host, Caddy, one
-backend, GitHub Actions releases) is deferred until after that phase; its sizing,
-budget and provisioning remain pending. No Route 53 is required.
-Accounts, ads, community content and additional games remain deferred. Prepare and
-verify deployment artifacts locally before provisioning or publishing.
-Frontend branding is **sonk.party** (planned domain: `sonk.party`); see `frontend/AGENTS.md` for naming
-and browser-storage compatibility guidance.
+Conventions for anyone changing this repository, human or AI agent. For setup and a tour
+of how the system works, start with [README.md](README.md).
 
-## Workflow
-- Read the plan's current milestone and applicable `backend/AGENTS.md` or
-  `frontend/AGENTS.md`. Unless directed otherwise, take its first unchecked task
-  within the authorized scope; stop if none remain. Keep one focused task per diff.
-- Read supporting docs only as needed: `docs/ARCHITECTURE.md` for boundaries,
-  `docs/DECISIONS.md` for rationale/dependencies, `docs/DEPLOYMENT.md` for deployment,
-  `docs/VERIFICATION.md` for acceptance evidence. Commands/setup: `README.md`, `Makefile`.
-- Search with `rg`; read relevant sections rather than whole trees. Exclude generated
-  output, lockfiles, dependencies and build artifacts from broad reads unless relevant.
-- Commit with Conventional Commits (`type(scope): summary`, e.g. `feat(frontend): ...`,
-  `fix(seed): ...`, `docs(deploy): ...`, `refactor(brand): ...`); one focused change per commit.
-- Add meaningful tests alongside behavior changes; fixes need regression coverage.
-  Never weaken/delete tests to pass, silently add dependencies, or refactor unrelated code.
-- Run `make check` (format/lint, types, race/unit tests, sqlc drift); also run
-  `make integration` for schema/store changes. Report blocked checks honestly.
-- Tick verified tasks; log discoveries in the plan's Backlog, non-trivial decisions
-  and dependency reasons in Decisions. Keep docs accurate; leave no unlogged TODOs,
-  secrets, generated junk, or unrelated changes. Never skip milestones.
+## The project
 
-## Branching and releases
-Branch from `master` as `type/short-description` (feat/, fix/, docs/, chore/, refactor/),
-open a PR, pass CI, squash-merge. Merging to `master` is the release (GitHub Actions
-deploys it; see docs/DEPLOYMENT.md). Never push directly to `master`.
+Browser multiplayer party games. Each player uses their own device, joins a room by code
+or link, and there is no host screen. The first game is **Zinger** (working title). All
+game content must be original.
 
-## Shared invariants
-- Separate platform services from game modules. Server owns state, scores, timers
-  and phases; clients send intents and render per-player authorized projections.
-  Never send secrets to unauthorized clients and rely on UI hiding.
-- Each room has one goroutine/channel owning its state; only the registry is shared.
-- Modules register by ID via a Go interface: deterministic state + event -> state +
-  effects, injected clock/RNG, no I/O.
-- Goose migrations define schema; SQL lives only in `backend/queries/{platform,game}/*.sql` and runs
-  through committed sqlc output. Never hand-edit generated Go.
-- Protocol authority: `backend/internal/protocol`, mirrored in
-  `frontend/src/lib/protocol.ts`; `{type, id?, payload}`, snake_case types,
-  camelCase payload fields. M1 message types must be mirrored.
-- Validate input/size limits; WebSockets require origin checks; room codes use CSPRNG.
-  Never commit secrets or inject user content with `dangerouslySetInnerHTML`.
+The product is branded **sonk.party** in the frontend; the repository, backend and Go
+module are named `soc-party`. See [frontend/AGENTS.md](frontend/AGENTS.md) for naming and
+browser-storage rules.
+
+## Current status and scope
+
+| Area | Status |
+| --- | --- |
+| M0 bootstrap, M1 rooms and lobby, M2 Zinger gameplay | Done and verified (M2 includes M3's content retrieval) |
+| M4 ad-free playtest deployment preparation | **Current milestone** (authorized 2026-11-14) |
+| Accounts, ads, community content, additional games | Deferred; do not start |
+| Hosting | Free Vercel + Render + Neon test environment, DNS on Cloudflare |
+| AWS Lightsail production host | Deferred until after demo/feedback sessions; size and budget undecided |
+
+- Follow the ordered M4 tasks in [docs/PLAN.md](docs/PLAN.md). The current game is the
+  whole MVP scope.
+- Prepare and verify deployment artifacts locally before provisioning or publishing
+  anything. Details: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Repository map
+
+| Path | Contents |
+| --- | --- |
+| `backend/cmd/` | Entry points: `server`, `migrate`, `seed` |
+| `backend/internal/httpapi/` | HTTP routes and WebSocket handling |
+| `backend/internal/platform/` | Rooms, sessions and presence (game-independent services) |
+| `backend/internal/games/` | Game module interface; `zinger/` holds the rules engine |
+| `backend/internal/protocol/` | Wire message types (authoritative) |
+| `backend/internal/{store,gamestore}/` | Generated sqlc code; never edit by hand |
+| `backend/{migrations,game_migrations}/` | Goose schema for the platform and game databases |
+| `backend/queries/{platform,game}/` | All SQL queries |
+| `backend/data/` | Seed prompt packs |
+| `frontend/src/app/` | Next.js routes and layout |
+| `frontend/src/platform/` | Room entry and lobby UI |
+| `frontend/src/games/` | Game UI, animation and audio mapping |
+| `frontend/src/components/`, `frontend/src/lib/` | Shared UI; utilities and protocol mirror |
+| `docs/` | Plan, architecture, decisions, protocol, deployment, verification, game rules |
+
+## Which doc to read
+
+| When you need | Read |
+| --- | --- |
+| Your next task | [docs/PLAN.md](docs/PLAN.md) |
+| Go or TypeScript conventions | [backend/AGENTS.md](backend/AGENTS.md), [frontend/AGENTS.md](frontend/AGENTS.md) |
+| System boundaries | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| WebSocket messages | [docs/PROTOCOL.md](docs/PROTOCOL.md) |
+| Game rules | [docs/games/zinger.md](docs/games/zinger.md) |
+| Why something is the way it is, or why a dependency exists | [docs/DECISIONS.md](docs/DECISIONS.md) |
+| Deploying and rolling back | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Acceptance evidence | [docs/VERIFICATION.md](docs/VERIFICATION.md) |
 
 ## Commands
-Docker only: copy `.env.example` to `.env` if absent, then `make up`.
-Use `make fmt` to format and `make check` to verify. `make reset-db` destroys dev data.
+
+Everything runs in Docker. Copy `.env.example` to `.env` if it is absent.
+
+| Command | Purpose |
+| --- | --- |
+| `make up` / `make down` | Start or stop the stack |
+| `make fmt` | Format source |
+| `make check` | Format/lint, type check, race and unit tests, sqlc drift |
+| `make integration` | Migrations and queries against real Postgres |
+| `make sqlc` | Regenerate the store after changing SQL |
+| `make reset-db` | **Destroys** local dev data |
+
+The full list is in the [Makefile](Makefile).
+
+## Workflow
+
+1. **Pick a task.** Unless told otherwise, take the first unchecked task in the current
+   milestone. Stop if none remain in the authorized scope. Never skip milestones.
+2. **Branch** from `master` as `type/short-description` (`feat/`, `fix/`, `docs/`,
+   `chore/`, `refactor/`).
+3. **Change one thing.** One focused task per diff; no unrelated refactoring.
+4. **Test.** Add meaningful tests with behavior changes, and a regression test with every
+   fix. Never weaken or delete a test to make it pass.
+5. **Verify.** Run `make check`, plus `make integration` for schema or store changes.
+   Report any check you could not run.
+6. **Update docs.** Tick verified tasks, log discoveries in the plan's Backlog, and record
+   non-trivial decisions and new dependencies in Decisions.
+7. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/):
+   `type(scope): summary`, for example `feat(frontend): ...` or `fix(seed): ...`.
+8. **Open a PR**, wait for CI to pass, then squash-merge.
+
+**Merging to `master` deploys to production.** Never push to `master` directly, and keep
+migrations backward compatible with the backend that is still running.
+
+## Rules that must not break
+
+**Authority and privacy**
+
+- The server owns state, scores, timers and phases. Clients send intents and render what
+  they are sent.
+- Each player receives only what they are authorized to see. Never send secrets to a
+  client and rely on the UI to hide them.
+
+**Architecture**
+
+- Keep platform services separate from game modules.
+- One goroutine per room owns that room's state, reached through a channel. Only the room
+  registry is shared.
+- Game modules implement the Go module interface and register by ID. They are
+  deterministic (state + event -> state + effects), take the clock and RNG as inputs, and
+  do no I/O.
+
+**Data and protocol**
+
+- Goose migrations define the schema. SQL lives only in
+  `backend/queries/{platform,game}/*.sql` and runs through committed sqlc output.
+- `backend/internal/protocol` is the protocol authority; mirror every message type in
+  `frontend/src/lib/protocol.ts`. Envelopes are `{type, id?, payload}`, with snake_case
+  types and camelCase payload fields.
+
+**Security**
+
+- Validate input and enforce size limits. WebSockets require origin checks. Room codes
+  come from a CSPRNG.
+- Never inject user content with `dangerouslySetInnerHTML`.
+
+**Hygiene**
+
+- No secrets, generated junk, unrelated changes or unlogged TODOs in a commit.
+- Do not add dependencies without recording why.
