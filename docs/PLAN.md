@@ -271,6 +271,12 @@ alone do not constitute a deployment or a completed playtest.
   costs about 118 px on phones); options were posted in PR #5. The 8-player final reveal on a
   390x844 phone is about 100 px too tall until it is slimmed; 375x667 phones still scroll in
   several scenes (2026-12-08).
+- [ ] After the metadata deploys, verify sonk.party in Google Search Console and submit
+  `/sitemap.xml` (2026-12-11).
+- [ ] The home page deliberately has no links, so `/games/zinger` is reachable only through the
+  sitemap. A visible "How to play" link would help search ranking; needs a design choice (2026-12-11).
+- [ ] The `prod` stage of `frontend/Dockerfile` does not copy `public/`, so logos and audio are
+  missing from that image. Vercel is unaffected; fix before Lightsail (found 2026-12-11).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect
@@ -370,6 +376,14 @@ alone do not constitute a deployment or a completed playtest.
 
 - [x] Fix production mount resets on the GitHub runner's Compose version; verify
   configuration regression, dev/prod smoke and `make check` without deployment.
+
+## Requested search and share metadata
+
+- [x] Add canonical, Open Graph, Twitter and robots metadata, a sitemap, manifest and
+  JSON-LD; a public page and share image per game from `frontend/src/games/catalog.ts`;
+  invite-link previews; and live tab titles for the lobby and game phases (2026-12-11).
+- [x] Document the metadata design in docs/ARCHITECTURE.md and add a branded 404 page
+  (2026-12-11).
 
 ## Parking lot (ideas explicitly not scheduled)
 
