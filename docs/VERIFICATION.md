@@ -739,3 +739,13 @@ optional `RENDER_API_KEY` path, and a rollback.
   not re-measured). 375x667 still scrolls in voting, scoreboard, final voting and final scores
   (up to about 180 px). Desktop at 1280x800 with 8 players scrolls vertically in several scenes
   (not a goal here). Not verified: real devices.
+
+## Search and share metadata (2026-12-11)
+
+- Ran the production build locally and fetched `/`, `/games/zinger`, `/lobby?room=abcdef`, `/health`,
+  `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, `/og` and `/og/zinger` as Googlebot: titles,
+  canonicals, robots rules and images were correct. Unknown games and images returned 404.
+- Viewed the game page in desktop Chrome and both share images. Live tab titles are covered by tests.
+- Custom 404 page: unknown routes and unknown games return status 404 with its content, its
+  title and `noindex`; viewed in Chrome at desktop and narrow widths.
+- Not verified: the deployed site, Google indexing, and previews in real chat apps.

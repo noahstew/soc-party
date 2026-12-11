@@ -55,6 +55,7 @@ browser-storage rules.
 | Go or TypeScript conventions | [backend/AGENTS.md](backend/AGENTS.md), [frontend/AGENTS.md](frontend/AGENTS.md) |
 | System boundaries | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | WebSocket messages | [docs/PROTOCOL.md](docs/PROTOCOL.md) |
+| Page metadata, search and share previews | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#page-metadata-and-search) |
 | Game rules | [docs/games/zinger.md](docs/games/zinger.md) |
 | Why something is the way it is, or why a dependency exists | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Deploying and rolling back | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |

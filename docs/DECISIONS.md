@@ -493,3 +493,16 @@ Design choices:
 - The prompt still switches from large to normal size by a class swap (instantly, replacing the
   old CSS size transition, which animated layout) with a transform bump.
 
+
+## 2026-12-11 - Search and share metadata
+
+- Each game has one indexable page, `/games/<id>`, generated from `frontend/src/games/catalog.ts`.
+  The copy is static in the frontend, not fetched from the API, so crawlers never wait for a
+  sleeping Render backend. A new game needs an entry there as well as its backend module.
+- `/lobby` and `/health` are `noindex` but not disallowed in `robots.txt`, because a crawler
+  must fetch a page to see `noindex`. Invite previews name only the room code already in the link.
+- Share images use `next/og` (part of Next, no new dependency) and are rendered at build time.
+- The canonical origin is the constant `siteURL` in `frontend/src/lib/site.ts`, so another host
+  serving the app still points search engines at sonk.party.
+- JSON-LD uses `dangerouslySetInnerHTML` because React would escape the JSON. It accepts
+  first-party constants only, and `<` is escaped.

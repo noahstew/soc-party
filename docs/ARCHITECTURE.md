@@ -134,6 +134,47 @@ erDiagram
   backend process.
 - IDs that cross the two databases have no foreign keys, so Go code must validate them.
 
+## Page metadata and search
+
+Metadata is owned by the Next.js frontend and needs no backend call, so crawlers and
+link previews work even while the API is asleep.
+
+```mermaid
+flowchart LR
+  Site["lib/site.ts<br/>origin, defaults, pageMetadata()"] --> Pages[Page metadata]
+  Catalog["games/catalog.ts<br/>one entry per game"] --> GamePage["/games/ID + JSON-LD"]
+  Catalog --> Images["/og/ID share image"]
+  Catalog --> Sitemap["/sitemap.xml"]
+  Site --> GamePage
+  State[Live lobby and game state] --> Tab[Browser tab title]
+```
+
+Paths above are relative to [frontend/src](../frontend/src/).
+
+| Route | Title | Indexed | Share image |
+| --- | --- | --- | --- |
+| `/` | Site title | Yes | `/og` |
+| `/games/<id>` | Game title and tagline | Yes | `/og/<id>` |
+| `/lobby?room=CODE` | "Join room CODE on sonk.party" | No, rooms are temporary | `/og` |
+| `/health` | "System health" | No | None |
+| Anything else | "Page not found" (404, `app/not-found.tsx`) | No | None |
+
+- **Page metadata** is rendered on the server. `pageMetadata()` builds the title,
+  description, canonical URL, robots rule, Open Graph and Twitter tags together, because
+  Next replaces a layout's `openGraph` and `twitter` objects instead of merging them.
+- **Live tab titles** are set in the browser by `useDocumentTitle`, called from
+  `platform/room-lobby.tsx`. The lobby shows the selected game and player count;
+  `games/zinger-title.ts` maps each Zinger phase to a title. Leaving a room restores the
+  page's own title. Crawlers never see these.
+- **Share images** are rendered to PNG at build time from the logos in `public/`.
+- **`robots.txt`** allows everything: a crawler must be able to fetch a page to see its
+  `noindex`.
+
+To add a game, add its entry to `games/catalog.ts` (`id` must match the backend module ID)
+and its logo to `public/`. The page, share image, sitemap URL and structured data follow.
+Live phase titles need their own mapping beside the game's UI. The reasons behind these
+choices are in [DECISIONS.md](DECISIONS.md) (2026-12-11).
+
 ## Planned: accounts and content reports
 
 None of this exists yet. Account sessions will be separate from room reconnect tokens.
