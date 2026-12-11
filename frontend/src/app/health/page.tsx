@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -6,6 +7,11 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { fetchHealth, fetchPacks } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "System health",
+  robots: { index: false, follow: true },
+};
 
 export default async function HealthPage() {
   const [health, packs] = await Promise.all([fetchHealth(), fetchPacks()]);

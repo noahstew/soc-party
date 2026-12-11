@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ServerWakeup } from "@/components/server-wakeup";
 import { ToastProvider } from "@/components/ui/toast";
+import { siteDescription, siteName, siteTitle, siteURL } from "@/lib/site";
 
 // The public API URL is read per request, not baked in at build time.
 export const dynamic = "force-dynamic";
@@ -12,9 +13,14 @@ export const metadata: Metadata = {
     shortcut: "/favicon.png",
     apple: "/favicon.png",
   },
-  title: "sonk.party — bring your friends",
-  description:
-    "Your home for original party games. Create a room, invite friends, and choose a game together.",
+  metadataBase: new URL(siteURL),
+  applicationName: siteName,
+  title: { default: siteTitle, template: `%s | ${siteName}` },
+  description: siteDescription,
+  category: "games",
+  // Stops iOS from turning room codes and scores into phone links.
+  formatDetection: { telephone: false, address: false, email: false },
+  appleWebApp: { title: siteName },
 };
 export const viewport: Viewport = {
   colorScheme: "light",
