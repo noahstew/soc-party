@@ -128,6 +128,42 @@ describe("room lobby", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps the tab title in step with the lobby, game phase and leaving", async () => {
+    document.title = "Home title";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response({ token, lobby })),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    expect(document.title).toBe("Home title");
+    const socket = await createRoom();
+    expect(document.title).toBe("Zinger lobby (1/8) · sonk.party");
+    const phase = (phase: string, round: number) =>
+      act(() =>
+        socket.onmessage?.({
+          data: JSON.stringify({
+            type: "game_state",
+            payload: {
+              phase,
+              round,
+              multiplierPermille: 1000,
+              serverNowMs: Date.now(),
+              players: [],
+              prompts: [],
+            },
+          }),
+        }),
+      );
+    phase("answering", 2);
+    expect(document.title).toBe("Write your answers · Round 2 · Zinger");
+    phase("final_answering", 3);
+    expect(document.title).toBe("Write your answer · Final round · Zinger");
+    act(() => socket.update(lobby));
+    expect(document.title).toBe("Zinger lobby (1/8) · sonk.party");
+    fireEvent.click(screen.getByRole("button", { name: "Leave room" }));
+    expect(document.title).toBe("Home title");
+  });
+
   it("copies the room URL beside the code and shows a success toast", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });

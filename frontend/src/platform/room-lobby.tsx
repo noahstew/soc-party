@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RoomEntry } from "./room-entry";
+import { siteName } from "@/lib/site";
 import { useToast } from "@/lib/use-toast";
 import { LobbyView } from "./lobby-view";
 import { AudioController } from "@/components/audio-controller";
@@ -15,6 +16,8 @@ import {
   type Session,
 } from "@/lib/protocol";
 import { ZingerGame } from "@/games/zinger-game";
+import { zingerTitle } from "@/games/zinger-title";
+import { useDocumentTitle } from "@/lib/use-document-title";
 
 const storageKey = "sonk-party.guest";
 const nameStorageKey = "sonk-party.name";
@@ -82,6 +85,16 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
   const socket = useRef<WebSocket | null>(null);
   const restored = useRef(false);
   const previousPlayers = useRef(new Set<string>());
+
+  const gameTitle =
+    lobby?.games.find((choice) => choice.id === lobby.gameId)?.title ?? "Game";
+  useDocumentTitle(
+    !lobby
+      ? null
+      : game
+        ? zingerTitle(game)
+        : `${gameTitle} lobby (${lobby.players.length}/${lobby.maxPlayers}) · ${siteName}`,
+  );
 
   function accept(session: Session) {
     const next = { code: session.lobby.code, token: session.token };
