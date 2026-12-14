@@ -50,6 +50,21 @@ const state: GameState = {
   players: [],
 };
 
+// fireEvent.click does not move focus. Browsers do it on press: to the nearest
+// element that takes mouse focus, or to nothing. Safari skips buttons and sliders.
+function press(target: Element, focusable = "button, input, [tabindex]") {
+  fireEvent.pointerDown(target);
+  fireEvent.mouseDown(target);
+  const next = target.closest<HTMLElement>(focusable);
+  act(() => {
+    if (next) next.focus();
+    else (document.activeElement as HTMLElement | null)?.blur();
+  });
+  fireEvent.pointerUp(target);
+  fireEvent.mouseUp(target);
+  fireEvent.click(target);
+}
+
 beforeEach(() => {
   localStorage.clear();
   audio = new FakeAudio();
@@ -264,5 +279,68 @@ describe("audio controller", () => {
     expect(screen.getByRole("slider", { name: "Audio volume" })).toBeVisible();
     rerender(<AudioController track={zingerAudio(state)} />);
     await waitFor(() => expect(audio.sources).toHaveLength(1));
+  });
+
+  it.each([
+    ["Chromium and Firefox", undefined],
+    ["Safari", "[tabindex]:not(button, input)"],
+  ])(
+    "stays open for presses inside and closes outside with %s focus rules",
+    (_, focusable) => {
+      render(
+        <>
+          <AudioController track={null} />
+          <p>Outside</p>
+        </>,
+      );
+      const gear = screen.getByRole("button", { name: "Audio settings" });
+      press(gear, focusable);
+      const menu = screen.getByRole("group", { name: "Audio controls" });
+      const label = screen.getByText("Sound effects");
+      for (const target of [
+        ...screen.getAllByRole("slider"),
+        label,
+        label.parentElement!.querySelector("svg")!,
+        menu,
+      ]) {
+        press(target, focusable);
+        expect(menu).toBeInTheDocument();
+      }
+      press(screen.getByText("Outside"), focusable);
+      expect(menu).not.toBeInTheDocument();
+
+      press(gear, focusable);
+      expect(screen.getAllByRole("slider")).toHaveLength(2);
+      press(gear, focusable);
+      expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+
+      press(gear, focusable);
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+    },
+  );
+
+  it("closes on an outside touch that does not move focus", () => {
+    render(<AudioController track={null} />);
+    press(screen.getByRole("button", { name: "Audio settings" }));
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+  });
+
+  it("closes when focus tabs to the page or out of it", () => {
+    render(
+      <>
+        <AudioController track={null} />
+        <button>Next</button>
+      </>,
+    );
+    const gear = screen.getByRole("button", { name: "Audio settings" });
+    press(gear);
+    act(() => screen.getAllByRole("slider")[1].focus());
+    act(() => screen.getByRole("button", { name: "Next" }).focus());
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+    press(gear);
+    act(() => gear.blur());
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   });
 });

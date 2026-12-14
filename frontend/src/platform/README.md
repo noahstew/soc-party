@@ -97,6 +97,9 @@ context, gain and decoded-buffer cache for each room visit; tracks specify URL,
 loop and playback key. Stable keys prevent snapshot updates from restarting music.
 Phase changes stop the old source and discard late starts; leaving closes the
 context. Volume and mute survive phase changes without restarting playback.
+The menu closes on an outside press, Escape, the gear or focus leaving it. Its
+wrapper is focusable (`tabIndex={-1}`) so that pressing a label, padding or, in
+Safari, a slider does not count as focus leaving.
 
 The lobby loops `public/audio/songs/waiting.mp3`. `games/zinger-audio.ts` maps
 normal/final answering to looping `songs/zinger/gameplay.mp3` and each normal/final
