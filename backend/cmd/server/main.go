@@ -117,7 +117,12 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer rooms.Close()
-	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: httpapi.New(httpapi.NewCachedHealth(databaseHealth{pool, gamePool}, time.Now), officialPacks, log, httpapi.RoomOptions{Registry: rooms, Origins: cfg.AllowedOrigins}), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
+	if cfg.ClientIPHeader == "" {
+		log.Warn("per-client limits are off: CLIENT_IP_HEADER is not set")
+	} else {
+		log.Info("per-client limits are on", "client_ip_header", cfg.ClientIPHeader)
+	}
+	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: httpapi.New(httpapi.NewCachedHealth(databaseHealth{pool, gamePool}, time.Now), officialPacks, log, httpapi.RoomOptions{Registry: rooms, Origins: cfg.AllowedOrigins, ClientIPHeader: cfg.ClientIPHeader}), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
 	errCh := make(chan error, 1)
 	go func() { log.Info("HTTP server starting", "addr", cfg.HTTPAddr); errCh <- srv.ListenAndServe() }()
 	select {

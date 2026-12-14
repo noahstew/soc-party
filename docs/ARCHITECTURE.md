@@ -66,6 +66,27 @@ flowchart LR
 If the owner leaves, ownership passes to another member. Players who leave mid-game stay
 on the game roster with the points they earned.
 
+### Limits per client
+
+A client is one public IPv4 address or one IPv6 /64, read from the header named by
+`CLIENT_IP_HEADER`. It can be a home, a school or part of a mobile network.
+
+| Limit | Burst | Refill |
+| --- | --- | --- |
+| Create a room | 20 | One every 10 seconds |
+| Join a room | 64 | One a second |
+| Reconnect over HTTP | 128 | Two a second |
+| Live rooms | 32 | When a room closes |
+
+- A refused request gets 429 with `Retry-After`, which CORS exposes to the browser.
+  Preflights are not limited.
+- If the header is not configured, missing, or not one public address, the client is
+  unknown and these limits do not apply. The 256-room cap always does.
+- Request counters cover at most 10,000 clients. Idle ones are removed every minute; when
+  the table is full, a new client replaces an arbitrary one.
+- The registry counts live rooms under its own lock, with the capacity slots, using an
+  opaque key. Client keys stay in memory and are never saved, logged or sent to players.
+
 ## Game module
 
 ```mermaid

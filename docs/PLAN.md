@@ -277,6 +277,10 @@ alone do not constitute a deployment or a completed playtest.
   sitemap. A visible "How to play" link would help search ranking; needs a design choice (2026-12-11).
 - [ ] The `prod` stage of `frontend/Dockerfile` does not copy `public/`, so logos and audio are
   missing from that image. Vercel is unaffected; fix before Lightsail (found 2026-12-11).
+- [ ] Set `CLIENT_IP_HEADER` on Render and run the live check in
+  [DEPLOYMENT.md](DEPLOYMENT.md#client-addresses); per-client limits are off until then (2026-12-14).
+- [ ] An automatic reconnect that fails with 503 or a network error still clears the saved
+  session, as if the room had expired. Only 429 keeps it (found 2026-12-14).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect

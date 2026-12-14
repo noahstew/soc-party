@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,6 +18,9 @@ import (
 type RoomOptions struct {
 	Registry *platform.Registry
 	Origins  []string
+	// ClientIPHeader names the header in which a trusted proxy puts the client address.
+	// Without it, forwarded headers are ignored and per-client limits are off.
+	ClientIPHeader string
 }
 
 func (a api) origin(w http.ResponseWriter, r *http.Request) bool {
@@ -35,9 +39,23 @@ func (a api) origin(w http.ResponseWriter, r *http.Request) bool {
 	w.Header().Set("Vary", "Origin")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 	w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+	// Browsers hide this header from other origins unless it is listed.
+	w.Header().Set("Access-Control-Expose-Headers", "Retry-After")
 	return true
 }
+
+// tooMany refuses a request that a client may repeat after wait.
+func tooMany(w http.ResponseWriter, message string, wait time.Duration) {
+	seconds := max(1, int64((wait+time.Second-1)/time.Second)) // Round up.
+	w.Header().Set("Retry-After", strconv.FormatInt(seconds, 10))
+	respond(w, http.StatusTooManyRequests, map[string]string{"error": message})
+}
 func (a api) roomError(w http.ResponseWriter, err error) {
+	if errors.Is(err, platform.ErrTooManyRooms) {
+		// An abandoned room closes after Grace, so that is when a slot is likely.
+		tooMany(w, err.Error(), platform.Grace)
+		return
+	}
 	status := http.StatusBadRequest
 	switch {
 	case errors.Is(err, platform.ErrNotFound):
@@ -59,6 +77,18 @@ func (a api) roomIntent(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	kind := joinIntent
+	switch {
+	case r.URL.Path == "/api/rooms":
+		kind = createIntent
+	case strings.HasSuffix(r.URL.Path, "/reconnect"):
+		kind = reconnectIntent
+	}
+	client := a.clients.resolve(r)
+	if wait := a.intents.take(client, kind, time.Now()); wait > 0 {
+		tooMany(w, "too many attempts from your network", wait)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, protocol.MaxMessageBytes)
@@ -83,10 +113,10 @@ func (a api) roomIntent(w http.ResponseWriter, r *http.Request) {
 		a.roomError(w, platform.ErrNotFound)
 		return
 	}
-	switch {
-	case r.URL.Path == "/api/rooms":
-		session, err = a.rooms.Registry.Create(ctx, input.Name)
-	case strings.HasSuffix(r.URL.Path, "/reconnect"):
+	switch kind {
+	case createIntent:
+		session, err = a.rooms.Registry.Create(ctx, input.Name, client)
+	case reconnectIntent:
 		session, err = a.rooms.Registry.Reconnect(ctx, code, input.Token)
 	default:
 		session, err = a.rooms.Registry.Join(ctx, code, input.Name)

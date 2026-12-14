@@ -545,3 +545,21 @@ Design choices:
   authentication and pings, so it cannot loop without more input.
 - The limit is per connection and resets on reconnect. Limits per client address are
   separate work.
+
+## 2026-12-14 - Limits per client address
+
+- One setting, `CLIENT_IP_HEADER`, names the header that the proxy sets. Render does not
+  publish its proxies' address ranges, so a list of trusted proxy addresses was not possible.
+  `X-Forwarded-For` is refused because callers can write its first entries.
+- An unknown client is not limited. The alternative, the connection's address, belongs to
+  the proxy on Render, so one busy player would lock out the whole site. The cost is that
+  abuse is limited only by the room cap until the setting is added. Private addresses also
+  count as unknown, since they can only be an internal proxy.
+- The numbers suit shared addresses: eight full parties can join at once and sixteen can
+  reload at once. A client may hold 32 rooms, an eighth of the server. They are estimates,
+  not measurements, and are constants until a playtest shows a need to tune them.
+- Refused requests cost nothing, so retrying early never extends the wait.
+- The frontend keeps the saved session after a 429 and does not retry by itself. It asks the
+  player to reload after the wait.
+- The limiter is about 60 lines of standard library; `golang.org/x/time/rate` has no
+  per-client expiry or size limit, so it was not added.
