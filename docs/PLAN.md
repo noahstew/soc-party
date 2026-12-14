@@ -267,10 +267,12 @@ alone do not constitute a deployment or a completed playtest.
   swapping content, not from the new transform-only motion (found 2026-12-08).
 - [ ] `room-lobby.test.tsx` "automatically joins a lobby URL with a remembered name"
   failed once under load and passed in nine later runs; watch for a timing flake (2026-12-08).
-- [ ] Decide the in-game header (logo plus "Round N" inside every card feels out of place and
-  costs about 118 px on phones); options were posted in PR #5. The 8-player final reveal on a
-  390x844 phone is about 100 px too tall until it is slimmed; 375x667 phones still scroll in
-  several scenes (2026-12-08).
+- [x] Slim the in-game header to one line with a small logo and the round number (#36, decided
+  2026-12-14). With phone gutters and final-reveal spacing also tightened, the 8-player final
+  reveal fits 390x844 with typical 45-character answers.
+- [ ] Remaining phone scrolling with 8 players: final voting, the final reveal and final scores at
+  375x667, and the final reveal at 390x844 (about 48 px) when every row has a four-line answer
+  (measured 2026-12-14).
 - [ ] After the metadata deploys, verify sonk.party in Google Search Console and submit
   `/sitemap.xml` (2026-12-11).
 - [ ] The home page deliberately has no links, so `/games/zinger` is reachable only through the

@@ -196,6 +196,63 @@ describe("Zinger answering", () => {
   });
 });
 
+describe("Zinger header", () => {
+  const view = (next: Partial<GameState>) => (
+    <ZingerGame
+      state={{ ...state, ...next }}
+      youId="p1"
+      ownerId="p1"
+      onSend={() => {}}
+    />
+  );
+  it("keeps the named logo, round and clock together in one header row", () => {
+    render(view({ phase: "final_answering", round: 3 }));
+    const header = screen.getByRole("heading", {
+      level: 1,
+      name: "Zinger",
+    }).parentElement!;
+    expect(header).toContainElement(
+      screen.getByRole("img", { name: "Zinger" }),
+    );
+    expect(header).toContainElement(screen.getByText("Round 3"));
+    expect(header.closest("header")).toContainElement(
+      screen.getByLabelText(/seconds remaining/),
+    );
+  });
+  it("announces each round change once, and nothing on other updates", async () => {
+    const { rerender } = render(view({ phase: "round_scoreboard", round: 1 }));
+    const round = screen.getByText("Round 1");
+    expect(round).toHaveAttribute("aria-live", "polite");
+    const changes: (string | null)[] = [];
+    const observer = new MutationObserver((records) =>
+      records.forEach(() => changes.push(round.textContent)),
+    );
+    observer.observe(round, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    for (const next of [
+      { phase: "round_intro", round: 2 },
+      { phase: "round_intro", round: 2, serverNowMs: state.serverNowMs + 1 },
+      { phase: "answering", round: 2 },
+    ] as const) {
+      rerender(view(next));
+      await act(async () => {});
+    }
+    observer.disconnect();
+    expect(round).toBeInTheDocument();
+    expect(changes).toEqual(["Round 2"]);
+    // The intro stamp shows the round too, but must not be a second live region.
+    rerender(view({ phase: "round_intro", round: 2 }));
+    expect(
+      screen
+        .getAllByText("Round 2")
+        .filter((node) => node.closest("[aria-live],[role=status]")),
+    ).toEqual([round]);
+  });
+});
+
 describe("Zinger head-to-head views", () => {
   it("shows the prompt and locked answers to matchup authors during voting", () => {
     const send = vi.fn();

@@ -749,3 +749,15 @@ optional `RENDER_API_KEY` path, and a rollback.
 - Custom 404 page: unknown routes and unknown games return status 404 with its content, its
   title and `noindex`; viewed in Chrome at desktop and narrow widths.
 - Not verified: the deployed site, Google indexing, and previews in real chat apps.
+
+## Slim in-game header (2026-12-14, #36)
+
+- Rendered the real lobby and game UI in headless Chromium with a mocked socket and fixtures (8
+  players, 12-character names, 45-character answers, a 77-character prompt); no real game was played.
+- Header space above the content on phones: 136 px before, 44 px after. The final reveal at 390x844
+  overflowed by 280 px before and 0 after. If every row has a four-line answer it still overflows
+  by 48 px.
+- At 375x667 final voting (109 px), the final reveal (172 px) and final scores (133 px) still
+  scroll; Submit votes and Return to lobby were reachable. All other phases fit.
+- The round text changed once per round change, entrances still moved, and nothing moved with
+  reduced motion. Not verified: real devices, mobile browser toolbars, screen-reader speech.

@@ -103,9 +103,9 @@ spatial motion, timelines or confetti. Leaving a scene kills its timelines, time
 
 ## Phone layout
 
-Mobile first: on a 390x844 phone every scene fits without vertical scrolling for up to 6 players
-(8 players: the final reveal is still about 100 px taller than the screen, pending the header
-decision in docs/PLAN.md Backlog). Matchup and final-reveal rows (author, points) are reserved
+Mobile first: on a 390x844 phone every scene fits without vertical scrolling for up to 8 players,
+unless long words wrap an answer in every final-reveal row onto four lines. The header is one line
+(small logo, round, clock) that leaves room for the fixed audio button. Matchup and final-reveal rows (author, points) are reserved
 from the first stage so cards never grow, and the final-voting controls live in a reserved slot
 instead of a fixed bar. Final voting and the final reveal use two columns on phones once there are
 many answers. When all final votes are in, the clock is replaced by "All votes are in!".
