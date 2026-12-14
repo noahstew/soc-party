@@ -92,7 +92,10 @@ Reduced-motion preferences disable the entrance; the badge remains stationary.
 ## Room audio
 
 `AudioController` stays mounted across lobby and gameplay and provides a gear
-menu with a volume slider and mute toggle. `useAudio` owns a single Web Audio
+menu with matching Music and Sound effects rows, each with an icon button that
+mutes only that row, a label and a volume slider. Volumes are saved under
+`sonk-party.music-volume` and `sonk-party.effects-volume`; mutes last for the room
+visit. `useAudio` owns a single Web Audio
 context, gain and decoded-buffer cache for each room visit; tracks specify URL,
 loop and playback key. Stable keys prevent snapshot updates from restarting music.
 Phase changes stop the old source and discard late starts; leaving closes the
@@ -115,6 +118,4 @@ Sound effects use the shared Web Audio context with a separate gain channel.
 `playSoundEffect` and the named `zingerEffects` catalog provide reusable one-shot
 playback. Zinger selections and answer/vote submission clicks play `select.mp3`;
 round 1, 2 and 3 intros play `round-start.mp3` once, without snapshot replays;
-other effects are catalogued for future use. Settings include a Sound effects
-slider saved under `sonk-party.effects-volume`; the mute button covers both
-channels. Failed downloads never block game intents.
+other effects are catalogued for future use. Failed downloads never block game intents.
