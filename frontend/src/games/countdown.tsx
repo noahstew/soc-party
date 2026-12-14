@@ -5,9 +5,12 @@ import { useEffect, useState } from "react";
 export function Countdown({
   deadlineMs,
   serverNowMs,
+  compact = false,
 }: {
   deadlineMs?: number;
   serverNowMs: number;
+  /** Smaller on phones, to sit in the slim game header. */
+  compact?: boolean;
 }) {
   const [now, setNow] = useState(() => Date.now());
   const [serverOffset] = useState(() => serverNowMs - Date.now());
@@ -24,7 +27,7 @@ export function Countdown({
   return (
     <span
       aria-label={`${seconds} seconds remaining`}
-      className="relative inline-flex size-20 shrink-0 items-center justify-center font-heading tabular-nums"
+      className={`relative inline-flex shrink-0 items-center justify-center font-heading tabular-nums ${compact ? "-my-2 size-12 sm:my-0 sm:size-20" : "size-20"}`}
     >
       <svg
         aria-hidden="true"
@@ -40,7 +43,11 @@ export function Countdown({
         <circle cx="40" cy="44" r="30" className="fill-secondary-background" />
         <path d="M40 19v4M40 65v4M15 44h4M61 44h4" />
       </svg>
-      <span className="relative mt-2 text-2xl">{seconds}</span>
+      <span
+        className={`relative ${compact ? "mt-1 text-base sm:mt-2 sm:text-2xl" : "mt-2 text-2xl"}`}
+      >
+        {seconds}
+      </span>
     </span>
   );
 }

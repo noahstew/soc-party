@@ -239,11 +239,13 @@ export function RevealScene({
   return (
     <section ref={root} data-scene="reveal">
       {confetti.element}
-      <h2 className="text-center text-lg font-heading sm:text-xl">
+      <h2
+        className={`text-center text-lg font-heading sm:text-xl ${finalReveal ? "max-sm:leading-tight" : ""}`}
+      >
         {state.prompt?.text ?? "Final favorites"}
       </h2>
       <div
-        className={`mt-3 grid gap-2 sm:mt-5 sm:grid-cols-2 sm:gap-4 ${finalReveal ? "grid-cols-2" : ""}`}
+        className={`grid gap-2 sm:mt-5 sm:grid-cols-2 sm:gap-4 ${finalReveal ? "mt-2 grid-cols-2" : "mt-3"}`}
       >
         {answers.map((answer: GameAnswer, index) => {
           const player = players.find((p) => p.id === answer.authorId);
@@ -256,13 +258,13 @@ export function RevealScene({
               className="h-full"
             >
               <article
-                className={`relative flex h-full flex-col items-center justify-center overflow-hidden rounded-base border-2 border-border bg-secondary-background text-center sm:min-h-64 sm:px-5 sm:pt-14 sm:pb-5 ${finalReveal ? "gap-1 p-2 pt-2" : "min-h-40 px-3 pt-11 pb-3"}`}
+                className={`relative flex h-full flex-col items-center justify-center overflow-hidden rounded-base border-2 border-border bg-secondary-background text-center sm:min-h-64 sm:px-5 sm:pt-14 sm:pb-5 ${finalReveal ? "gap-0.5 px-1 py-1 sm:gap-1" : "min-h-40 px-3 pt-11 pb-3"}`}
               >
                 {/* Phones: rank and votes share one row; desktop keeps the corner sticker. */}
                 <div
                   className={
                     finalReveal
-                      ? "flex min-h-8 items-center justify-center gap-2 sm:contents"
+                      ? "mb-1 flex min-h-7 items-center justify-center gap-2 sm:contents"
                       : "contents"
                   }
                 >

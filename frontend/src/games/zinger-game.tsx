@@ -70,21 +70,29 @@ export function ZingerGame({
     waiting === 0 && state.players.some((player) => player.connected);
   return (
     // Slam-ins start off-screen; clipping keeps them from creating horizontal scroll.
-    <div className="overflow-x-clip">
-      <main className="mx-auto w-full max-w-3xl p-2 sm:p-8">
+    // Phones take back page gutter for height; the side padding keeps the card shadow unclipped.
+    <div className="-mx-2 -my-6 overflow-x-clip px-2 sm:m-0 sm:p-0">
+      <main className="mx-auto w-full max-w-3xl sm:p-8">
         <Card className="p-3 sm:p-8">
-          <header className="mb-3 flex sm:mb-6 items-center justify-between gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground">
-                Round {state.round}
-              </p>
+          {/* One line. On phones the height is fixed, so the clock and the logo's
+              transparent edges overhang it, and the right edge clears the audio button. */}
+          <header className="-mb-3 flex h-8 items-center justify-between gap-4 pr-9 sm:mb-0 sm:h-20 sm:pr-0">
+            <div className="flex items-center gap-2 sm:gap-4">
               <h1>
-                <ZingerLogo />
+                <ZingerLogo compact />
               </h1>
+              {/* One text node that outlives phases: announced once per round change. */}
+              <p
+                aria-live="polite"
+                className="text-sm whitespace-nowrap text-muted-foreground sm:text-lg"
+              >
+                {`Round ${state.round}`}
+              </p>
             </div>
             {(["answering", "final_answering"].includes(state.phase) ||
               (state.phase === "final_voting" && !allIn)) && (
               <Countdown
+                compact
                 deadlineMs={state.deadlineMs}
                 serverNowMs={state.serverNowMs}
               />

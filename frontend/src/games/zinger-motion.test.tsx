@@ -508,7 +508,7 @@ it("grows the waiting line in without moving content, and bumps it as the count 
   );
   const { rerender, unmount } = render(view(waitingState(0)));
   // The slot exists while nobody is awaited, so the line arriving shifts nothing.
-  const slot = document.querySelector("[aria-live=polite]");
+  const slot = document.querySelector("[aria-live=polite]:not(header *)");
   expect(slot).toBeEmptyDOMElement();
   expect(slot).toHaveClass("min-h-5");
   for (const timeline of roots()) timeline.progress(1);

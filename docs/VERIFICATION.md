@@ -785,3 +785,15 @@ optional `RENDER_API_KEY` path, and a rollback.
   near-black fade. Rechecked in Chromium at 320x568, 390x844 and 1280x800 with motion on: the
   backdrop fades in and out, the modal fits without scrolling, Tab stays on Close, and Escape
   returns focus to the icon. Reduced motion was not rechecked.
+
+## Slim in-game header (2026-12-14, #36)
+
+- Rendered the real lobby and game UI in headless Chromium with a mocked socket and fixtures (8
+  players, 12-character names, 45-character answers, a 77-character prompt); no real game was played.
+- Header space above the content on phones: 136 px before, 44 px after. The final reveal at 390x844
+  overflowed by 280 px before and 0 after. If every row has a four-line answer it still overflows
+  by 48 px.
+- At 375x667 final voting (109 px), the final reveal (172 px) and final scores (133 px) still
+  scroll; Submit votes and Return to lobby were reachable. All other phases fit.
+- The round text changed once per round change, entrances still moved, and nothing moved with
+  reduced motion. Not verified: real devices, mobile browser toolbars, screen-reader speech.
