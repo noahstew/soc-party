@@ -23,9 +23,7 @@ describe("home", () => {
     expect(
       screen.queryByRole("button", { name: "Create Room" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "How to play" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Help" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(

@@ -32,8 +32,8 @@ function renderEntry() {
 }
 
 function openHelp() {
-  fireEvent.click(screen.getByRole("button", { name: "How to play" }));
-  return screen.getByRole("dialog", { name: "How to play" });
+  fireEvent.click(screen.getByRole("button", { name: "Help" }));
+  return screen.getByRole("dialog", { name: "Help" });
 }
 
 describe("home help", () => {
@@ -55,7 +55,7 @@ describe("home help", () => {
     const help = openHelp();
     fireEvent.click(within(help).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "How to play" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Help" })).toHaveFocus();
   });
 
   it("keeps Tab on the close button", () => {
@@ -106,7 +106,7 @@ describe("home help", () => {
       screen.getByRole("textbox", { name: "Player Name" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "How to play" }),
+      screen.queryByRole("button", { name: "Help" }),
     ).not.toBeInTheDocument();
   });
 });

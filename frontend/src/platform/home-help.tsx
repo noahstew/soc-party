@@ -24,7 +24,7 @@ export function HomeHelp() {
         ref={trigger}
         variant="neutral"
         size="icon-lg"
-        aria-label="How to play"
+        aria-label="Help"
         aria-haspopup="dialog"
         className="absolute top-4 right-4 z-40 text-xl"
         onClick={() => dialog.current?.showModal()}
@@ -42,7 +42,7 @@ export function HomeHelp() {
       >
         <header className="sticky top-0 flex items-center justify-between gap-4 border-b-2 border-border bg-secondary-background px-5 py-3 sm:px-6">
           <h2 id="home-help-title" className="text-2xl font-heading">
-            How to play
+            Help
           </h2>
           <Button
             ref={closeButton}
