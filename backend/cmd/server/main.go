@@ -86,10 +86,11 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	officialPacks := httpapi.NewCachedPacks(gamestore.New(gamePool), log, time.Now)
 	rooms := platform.NewRegistry(repo, func(ctx context.Context) ([]protocol.Game, error) {
 		// Register each future game with its own content source here. Lobby UI and
 		// room selection use this catalog rather than branching on game IDs.
-		rows, err := gamestore.New(gamePool).ListOfficialPacks(ctx)
+		rows, err := officialPacks.ListOfficialPacks(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -116,7 +117,7 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer rooms.Close()
-	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: httpapi.New(databaseHealth{pool, gamePool}, gamestore.New(gamePool), log, httpapi.RoomOptions{Registry: rooms, Origins: cfg.AllowedOrigins}), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
+	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: httpapi.New(httpapi.NewCachedHealth(databaseHealth{pool, gamePool}, time.Now), officialPacks, log, httpapi.RoomOptions{Registry: rooms, Origins: cfg.AllowedOrigins}), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
 	errCh := make(chan error, 1)
 	go func() { log.Info("HTTP server starting", "addr", cfg.HTTPAddr); errCh <- srv.ListenAndServe() }()
 	select {
