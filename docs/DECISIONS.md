@@ -583,3 +583,12 @@ Design choices:
 - It uses the native `<dialog>` with `showModal()` instead of the installed Base UI dialog, because
   the browser already provides inertness, Escape and the backdrop. A small key handler holds Tab,
   because a native modal lets focus leave for the browser's own controls. No dependency was added.
+
+## 2026-12-14 - Batch changes on dev and release versions to master
+
+- Feature PRs now merge into a long-lived `dev` branch, and one versioned PR moves them to
+  `master`. Before, every PR had to be updated to the latest `master`, checked again and
+  deployed separately, and each deploy ended live rooms.
+- Release PRs use a merge commit, not a squash, so `dev` can fast-forward to `master`
+  afterwards. Branch protection and the deploy workflow are unchanged; checks still gate
+  every release. Steps are in [DEPLOYMENT.md](DEPLOYMENT.md#releasing-a-version).

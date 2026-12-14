@@ -33,10 +33,32 @@ sessions**; nothing in it is provisioned.
 
 ### Branching and releases
 
-Branch from `master` as `type/short-description` (`feat/`, `fix/`, `docs/`, `chore/`,
-`refactor/`), use Conventional Commits, open a PR and wait for CI (`backend`,
-`frontend`, `docker-smoke`) to pass, then squash-merge. **Merging to `master` is the
-release.** Nobody, agents included, pushes directly to `master`.
+| Branch | Purpose | How changes arrive |
+| --- | --- | --- |
+| `type/short-description` | One focused change, branched from `dev` | Conventional Commits |
+| `dev` | Finished work waiting for a release; never deploys | Squash-merged PRs, after CI passes |
+| `master` | What is in production | One release PR from `dev`, merged with a merge commit |
+
+**Merging to `master` is the release.** Batching work on `dev` means one production deploy
+and one round of `master` checks per version, not per change. Nobody, agents included,
+pushes directly to `master`. Do not delete `dev`.
+
+#### Releasing a version
+
+1. Choose the next version: `v0.MINOR.0` for features, `v0.MINOR.PATCH` for fixes only.
+   The version is recorded in the release PR title and its merge commit.
+2. Open the PR with `gh pr create --base master --head dev --title "release: vX.Y.Z"`.
+   List the included PRs. Repeat `Closes #N` for each finished issue, because GitHub
+   ignores closing keywords in PRs that merge into `dev`.
+3. Wait for the required checks, then run
+   `gh pr merge <number> --merge --subject "release: vX.Y.Z (#<number>)"`. Do not squash:
+   that gives `dev` and `master` different histories and causes conflicts next time.
+4. Watch the "Deploy production" run until its smoke job passes.
+5. Bring `dev` up to date, since `master` requires release branches to contain its latest
+   commit: `git fetch origin && git push origin origin/master:dev`. If `dev` has moved on
+   and the push is rejected, merge `master` into `dev` with a merge commit instead.
+
+#### What a release runs
 
 Flow: push to `master` -> CI -> `deploy.yml` (triggered by `workflow_run` so it deploys
 exactly the commit that passed CI and `ci.yml` stays untouched) -> `migrate` ->

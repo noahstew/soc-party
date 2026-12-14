@@ -80,7 +80,7 @@ The full list is in the [Makefile](Makefile).
 
 1. **Pick a task.** Unless told otherwise, take the first unchecked task in the current
    milestone. Stop if none remain in the authorized scope. Never skip milestones.
-2. **Branch** from `master` as `type/short-description` (`feat/`, `fix/`, `docs/`,
+2. **Branch** from `dev` as `type/short-description` (`feat/`, `fix/`, `docs/`,
    `chore/`, `refactor/`).
 3. **Change one thing.** One focused task per diff; no unrelated refactoring.
 4. **Test.** Add meaningful tests with behavior changes, and a regression test with every
@@ -91,9 +91,14 @@ The full list is in the [Makefile](Makefile).
    non-trivial decisions and new dependencies in Decisions.
 7. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/):
    `type(scope): summary`, for example `feat(frontend): ...` or `fix(seed): ...`.
-8. **Open a PR**, wait for CI to pass, then squash-merge.
+8. **Open a PR into `dev`** (`gh pr create --base dev`), wait for CI to pass, then
+   squash-merge. This does not deploy.
+9. **Release only when the owner asks.** Batch the work on `dev` into one versioned
+   `dev` -> `master` PR and merge it with a merge commit. Steps:
+   [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#releasing-a-version).
 
-**Merging to `master` deploys to production.** Never push to `master` directly, and keep
+**Merging to `master` deploys to production.** Only release PRs from `dev` target
+`master`. Never push to `master` directly, never delete `dev`, and keep
 migrations backward compatible with the backend that is still running.
 
 ## Rules that must not break
