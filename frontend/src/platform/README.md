@@ -5,7 +5,9 @@ The Go protocol is mirrored in `src/lib/protocol.ts`. Public room views contain
 player IDs/names/connection state; bearer tokens stay in tab sessionStorage.
 
 Admission errors are visible. Reload uses HTTP reconnect and rotates the token;
-transient socket disconnects retry the existing token up to three times. An
+transient socket disconnects retry the existing token up to three times in a row; any
+lobby or game update resets the count. While disconnected, the lobby and the game both
+show a Reconnect button. An
 invalid/revoked session returns to admission. Storage-disabled browsers can play,
 but cannot recover their credential after a reload. New tabs should join with a
 fresh name; duplicating a tab may copy sessionStorage and replace its socket.

@@ -5,6 +5,7 @@ import { RoomEntry } from "./room-entry";
 import { siteName } from "@/lib/site";
 import { useToast } from "@/lib/use-toast";
 import { LobbyView } from "./lobby-view";
+import { Button } from "@/components/ui/button";
 import { AudioController } from "@/components/audio-controller";
 import { zingerAudio } from "@/games/zinger-audio";
 import {
@@ -274,6 +275,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
             message.type === "game_state" &&
             isGameState(message.payload)
           ) {
+            retries = 0;
             setGame(message.payload);
             setConnection("connected");
           } else if (
@@ -395,6 +397,10 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
     window.history.replaceState(null, "", "/");
     dismiss();
   }
+  function reconnect() {
+    dismiss();
+    setRetry((v) => v + 1);
+  }
   async function copyRoomLink() {
     try {
       await navigator.clipboard.writeText(shareURL);
@@ -431,13 +437,21 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
         }
       />
       {game ? (
-        <ZingerGame
-          state={game}
-          players={lobby.players}
-          youId={lobby.youId}
-          ownerId={lobby.ownerId}
-          onSend={send}
-        />
+        <>
+          {connection === "disconnected" && (
+            // Fixed, so that a brief drop does not shift the game.
+            <Button className="fixed top-4 left-4 z-40" onClick={reconnect}>
+              Reconnect
+            </Button>
+          )}
+          <ZingerGame
+            state={game}
+            players={lobby.players}
+            youId={lobby.youId}
+            ownerId={lobby.ownerId}
+            onSend={send}
+          />
+        </>
       ) : (
         <LobbyView
           lobby={lobby}
@@ -446,10 +460,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
           onCopyLink={() => void copyRoomLink()}
           onSend={send}
           onLeave={leave}
-          onReconnect={() => {
-            dismiss();
-            setRetry((v) => v + 1);
-          }}
+          onReconnect={reconnect}
         />
       )}
     </>

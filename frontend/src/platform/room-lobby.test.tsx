@@ -578,6 +578,74 @@ describe("room lobby", () => {
     expect(sessionStorage.getItem("sonk-party.guest")).not.toBeNull();
   });
 
+  describe("connection loss during a game", () => {
+    const gameState = (socket: FakeSocket) =>
+      socket.onmessage?.({
+        data: JSON.stringify({
+          type: "game_state",
+          payload: {
+            phase: "answering",
+            round: 1,
+            multiplierPermille: 1000,
+            serverNowMs: Date.now(),
+            players: [],
+            prompts: [],
+          },
+        }),
+      });
+    async function startGame() {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(response({ token, lobby })),
+      );
+      render(<RoomLobby apiURL="http://localhost:8080" />);
+      const socket = await createRoom();
+      vi.useFakeTimers();
+      act(() => gameState(socket));
+      return socket;
+    }
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("keeps retrying after any number of recovered drops", async () => {
+      let socket = await startGame();
+      for (let drop = 1; drop <= 5; drop += 1) {
+        act(() => socket.onclose?.({ code: 1006 }));
+        act(() => vi.advanceTimersByTime(1000));
+        expect(FakeSocket.instances).toHaveLength(drop + 1);
+        socket = FakeSocket.instances.at(-1)!;
+        act(() => {
+          socket.open();
+          gameState(socket);
+        });
+      }
+    });
+    it("offers Reconnect once automatic retries run out", async () => {
+      const first = await startGame();
+      expect(
+        screen.queryByRole("button", { name: "Reconnect" }),
+      ).not.toBeInTheDocument();
+      act(() => first.onclose?.({ code: 1006 }));
+      for (const delay of [1000, 2000, 3000]) {
+        act(() => vi.advanceTimersByTime(delay));
+        act(() => FakeSocket.instances.at(-1)!.onclose?.({ code: 1006 }));
+      }
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(FakeSocket.instances).toHaveLength(4);
+
+      fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+      expect(FakeSocket.instances).toHaveLength(5);
+      const next = FakeSocket.instances.at(-1)!;
+      act(() => {
+        next.open();
+        gameState(next);
+      });
+      expect(
+        screen.queryByRole("button", { name: "Reconnect" }),
+      ).not.toBeInTheDocument();
+    });
+  });
   it("creates a room, authenticates one socket, and renders live arrivals", async () => {
     const fetch = vi.fn().mockResolvedValue(response({ token, lobby }));
     vi.stubGlobal("fetch", fetch);
