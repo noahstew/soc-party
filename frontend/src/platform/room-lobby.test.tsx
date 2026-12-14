@@ -888,6 +888,31 @@ describe("room lobby", () => {
     ).toBeInTheDocument();
     expect(sessionStorage.getItem("sonk-party.guest")).toBeNull();
   });
+  it("keeps the session and waits before reconnecting after a rate limit close", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response({ token, lobby })),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    const socket = await createRoom();
+    vi.useFakeTimers();
+    try {
+      act(() => socket.onclose?.({ code: 1013 }));
+      expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+      expect(sessionStorage.getItem("sonk-party.guest")).not.toBeNull();
+      act(() => vi.advanceTimersByTime(999));
+      expect(FakeSocket.instances).toHaveLength(1);
+      act(() => vi.advanceTimersByTime(1));
+      expect(FakeSocket.instances).toHaveLength(2);
+      const next = FakeSocket.instances[1];
+      act(() => next.open());
+      expect(next.send.mock.calls.map(([data]) => JSON.parse(data))).toEqual([
+        { type: "session_auth", payload: { token } },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("leaves and closes the socket on cleanup", async () => {
     vi.stubGlobal(
       "fetch",

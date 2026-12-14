@@ -160,6 +160,7 @@ func (a api) socket(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 	defer func() { cancel(); _ = conn.CloseNow(); <-done }()
+	var limiter messageLimiter
 	for {
 		readCtx, stop := context.WithTimeout(ctx, 45*time.Second)
 		kind, data, err = conn.Read(readCtx)
@@ -176,7 +177,21 @@ func (a api) socket(w http.ResponseWriter, r *http.Request) {
 			_ = conn.Close(websocket.StatusPolicyViolation, "invalid message")
 			return
 		}
-		if err = a.rooms.Registry.Command(ctx, code, token, envelope.Type, payload); err != nil {
+		verdict := allowMessage
+		if envelope.Type != "leave_room" { // Leaving ends the connection, so it always works.
+			verdict = limiter.take(time.Now())
+		}
+		if verdict == closeSocket {
+			// Not a policy violation: clients treat that status as a revoked session.
+			_ = conn.Close(websocket.StatusTryAgainLater, "too many messages")
+			return
+		}
+		if verdict == rejectMessage {
+			err = zinger.Code("rate_limited")
+		} else {
+			err = a.rooms.Registry.Command(ctx, code, token, envelope.Type, payload)
+		}
+		if err != nil {
 			code := "invalid_action"
 			var gameCode zinger.Code
 			if errors.As(err, &gameCode) {
@@ -192,12 +207,18 @@ func (a api) socket(w http.ResponseWriter, r *http.Request) {
 			if code == "not_enough_prompts" {
 				message = "The selected packs do not have enough unique prompts. Select more packs and try again."
 			}
+			if code == "rate_limited" {
+				message = "You're doing that too quickly. Wait a moment and try again."
+			}
 			select {
 			case outgoing <- protocol.Message("error", envelope.ID, protocol.Error{Code: code, Message: message}):
 			case <-ctx.Done():
 				return
 			default:
-				return
+				// The limiter closes a sustained flood; a short one only loses replies.
+				if code != "rate_limited" {
+					return
+				}
 			}
 			if errors.Is(err, platform.ErrUnauthorized) {
 				return

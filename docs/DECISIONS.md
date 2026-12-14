@@ -531,3 +531,17 @@ Design choices:
   Every failed refresh is logged, and `/healthz` never serves an earlier success instead.
 - `internal/cache` is about 60 lines of standard library. `golang.org/x/sync/singleflight`
   was not added: it merges calls but has no expiry, detached context or stale value.
+
+## 2026-12-14 - WebSocket message limits and in-memory pings
+
+- A ping updates activity in the room actor only. The database does not store activity, so
+  saving it was only an audit timestamp refresh. `room_players.last_seen_at` now moves on
+  real room changes, not every 20 seconds.
+- Each connection may send five messages a second with a burst of 20. The client's fastest
+  steady traffic is four drafts a second plus pings; taps on votes, avatars and packs are
+  short bursts. Five a second also limits the transactions one flooding socket can cause.
+- Excess closes with 1013, not 1008, because the client ends the session on 1008. On 1013
+  it keeps the session and reconnects after a second, and sends nothing by itself except
+  authentication and pings, so it cannot loop without more input.
+- The limit is per connection and resets on reconnect. Limits per client address are
+  separate work.
