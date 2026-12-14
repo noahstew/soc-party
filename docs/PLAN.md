@@ -265,8 +265,10 @@ alone do not constitute a deployment or a completed playtest.
 - [ ] Investigate layout shift during phase changes: a three-player phone run measured
   cumulative layout shift of about 2.5 to 3.3 on both master and this branch, from scenes
   swapping content, not from the new transform-only motion (found 2026-12-08).
-- [ ] `room-lobby.test.tsx` "automatically joins a lobby URL with a remembered name"
-  failed once under load and passed in nine later runs; watch for a timing flake (2026-12-08).
+- [x] `room-lobby.test.tsx` "automatically joins a lobby URL with a remembered name"
+  failed once under load (found 2026-12-08). Fixed 2026-12-14: the test checked for the socket
+  before the effect that opens it had run. Under CPU load, three of three batches of 1,500
+  repeats failed before the fix and none after.
 - [ ] Decide the in-game header (logo plus "Round N" inside every card feels out of place and
   costs about 118 px on phones); options were posted in PR #5. The 8-player final reveal on a
   390x844 phone is about 100 px too tall until it is slimmed; 375x667 phones still scroll in

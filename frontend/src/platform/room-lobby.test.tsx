@@ -759,7 +759,8 @@ describe("room lobby", () => {
     expect(window.location.pathname + window.location.search).toBe(
       "/lobby?room=ABCDEF",
     );
-    expect(FakeSocket.instances).toHaveLength(1);
+    // The socket opens in an effect that can run after the lobby appears.
+    await waitFor(() => expect(FakeSocket.instances).toHaveLength(1));
   });
 
   it("honors a shared room instead of reconnecting to a different saved room", async () => {
