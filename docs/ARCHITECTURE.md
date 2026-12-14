@@ -43,7 +43,9 @@ flowchart LR
   Actor -->|room and membership records| DB[(party database)]
 ```
 
-- The registry is the only mutable state shared between rooms.
+- The registry is the only mutable state shared between rooms. Its lock is never held
+  during I/O: creating a room reserves a capacity slot and a code, saves without the lock,
+  then publishes the room. A reserved code is "not found" until then.
 - The actor applies each request to a copy of the room and commits it only if the change
   is saved to the database.
 - Each player's update channel holds only the newest view, so a slow connection cannot

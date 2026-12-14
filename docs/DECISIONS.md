@@ -506,3 +506,14 @@ Design choices:
   serving the app still points search engines at sonk.party.
 - JSON-LD uses `dangerouslySetInnerHTML` because React would escape the JSON. It accepts
   first-party constants only, and `<` is escaped.
+
+## 2026-12-14 - Room creation saves outside the registry lock
+
+- A creation counts toward the 256-room cap from before its catalog load until it fails or
+  its room closes, so a full server does no database work.
+- The creation save ignores client cancellation and has its own three-second limit across
+  all code retries. Canceling a commit leaves its outcome unknown and could leave an open
+  row with no live room. An abandoned room instead closes after the reconnect grace.
+- Shutdown waits for a creation save already in progress, then starts the room's actor,
+  which saves it as closed. If that save times out, its outcome is unknown; the reset at
+  the next startup closes any row it left open.
