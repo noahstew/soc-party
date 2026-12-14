@@ -283,9 +283,9 @@ alone do not constitute a deployment or a completed playtest.
   session, as if the room had expired. Only 429 keeps it (found 2026-12-14).
 - [ ] Rehearse capacity on the Render free plan and adjust `MAX_SOCKETS`; its default is
   calculated, not measured (2026-12-14).
-- [ ] During a game, `game_state` does not reset the client's reconnect count, so a fourth
-  dropped connection is not retried, and the game screen has no Reconnect button
-  (found 2026-12-14).
+- [x] During a game, `game_state` did not reset the client's reconnect count, so a fourth
+  dropped connection was not retried, and the game screen had no Reconnect button
+  (found and fixed 2026-12-14).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect

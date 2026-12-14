@@ -51,7 +51,7 @@ The server limits open sockets in total, for each client address and before
 authentication. It refuses an upgrade over a limit with 429 (this client's address) or 503
 (the server), and `Retry-After`. Browsers do not show that status: scripts see only close
 code 1006, like any network failure. The web client retries after 1, 2 and 3 seconds, then
-stops until the player selects Reconnect; a lobby update resets the count.
+stops until the player selects Reconnect; a lobby or game update resets the count.
 
 ## Server messages
 
