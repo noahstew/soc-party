@@ -5,6 +5,28 @@ import (
 	"time"
 )
 
+func TestClientIPHeader(t *testing.T) {
+	for _, tc := range []struct {
+		value, want string
+		ok          bool
+	}{
+		{"", "", true},
+		{"cf-connecting-ip", "Cf-Connecting-Ip", true},
+		{"X-Real-IP", "X-Real-Ip", true},
+		{"X-Forwarded-For", "", false}, // A client can write the first entries.
+		{"forwarded", "", false},
+		{"X-Real-IP, CF-Connecting-IP", "", false},
+		{"CF-Connecting-IP:", "", false},
+		{" ", "", false},
+	} {
+		env := map[string]string{"DATABASE_URL": "postgres://db/party", "CLIENT_IP_HEADER": tc.value}
+		cfg, err := Load(func(k string) string { return env[k] })
+		if (err == nil) != tc.ok || cfg.ClientIPHeader != tc.want {
+			t.Errorf("%q: header=%q err=%v", tc.value, cfg.ClientIPHeader, err)
+		}
+	}
+}
+
 func TestLoad(t *testing.T) {
 	tests := []struct {
 		name, addr, url, timeout string

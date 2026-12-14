@@ -59,6 +59,12 @@ class FakeSocket {
 function response(payload: unknown, status = 201) {
   return new Response(JSON.stringify(payload), { status });
 }
+function limited(error: string, retryAfter: string) {
+  return new Response(JSON.stringify({ error }), {
+    status: 429,
+    headers: { "Retry-After": retryAfter },
+  });
+}
 async function createRoom() {
   fireEvent.change(screen.getByLabelText("Player Name"), {
     target: { value: "Alex" },
@@ -872,6 +878,58 @@ describe("room lobby", () => {
     );
     expect(JSON.parse(sessionStorage.getItem("sonk-party.guest")!).token).toBe(
       token,
+    );
+  });
+  it("keeps the saved session when an automatic reconnect is rate limited", async () => {
+    const saved = JSON.stringify({ code: "ABCDEF", token });
+    sessionStorage.setItem("sonk-party.guest", saved);
+    const fetch = vi.fn().mockResolvedValue(limited("too many attempts", "3"));
+    vi.stubGlobal("fetch", fetch);
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Reload this page in 3 seconds to return to your room.",
+      ),
+    );
+    expect(sessionStorage.getItem("sonk-party.guest")).toBe(saved);
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it("does not repeat an automatic join that is rate limited", async () => {
+    window.history.replaceState(null, "", "/lobby?room=ABCDEF");
+    localStorage.setItem("sonk-party.name", "Alex");
+    // A hosting proxy may answer with HTML and without the header.
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(new Response("<html></html>", { status: 429 }));
+    vi.stubGlobal("fetch", fetch);
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Too many attempts from your network. Try again in a minute.",
+      ),
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it("explains the limit on open rooms", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          limited("too many rooms are open on your network", "60"),
+        ),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    fireEvent.change(screen.getByLabelText("Player Name"), {
+      target: { value: "Alex" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create Room" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Too many rooms are open on your network. Try again in 60 seconds.",
+      ),
     );
   });
   it("clears revoked sessions and allows joining again", async () => {

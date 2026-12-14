@@ -21,6 +21,9 @@ type api struct {
 	packs PackStore
 	log   *slog.Logger
 	rooms *RoomOptions
+
+	clients *clientResolver
+	intents *intentLimiter
 }
 
 func New(db Pinger, packs PackStore, log *slog.Logger, options ...RoomOptions) http.Handler {
@@ -30,6 +33,8 @@ func New(db Pinger, packs PackStore, log *slog.Logger, options ...RoomOptions) h
 	mux.HandleFunc("GET /api/packs", a.listPacks)
 	if len(options) > 0 {
 		a.rooms = &options[0]
+		a.clients = &clientResolver{header: a.rooms.ClientIPHeader, log: log}
+		a.intents = newIntentLimiter(maxTrackedClients)
 		for _, path := range []string{"/api/rooms", "/api/rooms/{code}/join", "/api/rooms/{code}/reconnect"} {
 			mux.HandleFunc("POST "+path, a.roomIntent)
 			mux.HandleFunc("OPTIONS "+path, a.roomIntent)

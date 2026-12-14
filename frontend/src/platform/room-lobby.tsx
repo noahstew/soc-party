@@ -34,6 +34,20 @@ function remember(credential: Credential | null) {
   }
 }
 
+/** The server limits requests per network. It says when to try again. */
+class TooManyRequestsError extends Error {
+  readonly wait: string;
+  constructor(reason: string, retryAfter: string | null) {
+    const seconds = Number(retryAfter);
+    const wait =
+      Number.isInteger(seconds) && seconds > 0
+        ? `in ${seconds} ${seconds === 1 ? "second" : "seconds"}`
+        : "in a minute";
+    super(`${reason} Try again ${wait}.`);
+    this.wait = wait;
+  }
+}
+
 async function intent(
   apiURL: string,
   path: string,
@@ -45,6 +59,21 @@ async function intent(
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(8000),
   });
+  if (response.status === 429) {
+    // A hosting proxy can also send this status, with a body that is not JSON.
+    const body: unknown = await response.json().catch(() => null);
+    const openRooms =
+      typeof body === "object" &&
+      body !== null &&
+      "error" in body &&
+      body.error === "too many rooms are open on your network";
+    throw new TooManyRequestsError(
+      openRooms
+        ? "Too many rooms are open on your network."
+        : "Too many attempts from your network.",
+      response.headers.get("Retry-After"),
+    );
+  }
   const data: unknown = await response.json();
   if (!response.ok) {
     const message =
@@ -181,8 +210,16 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
           if (!recover) notify("Room joined!", "info");
         }
       } catch (err) {
-        if (recover) remember(null);
-        if (!cancelled) {
+        const limited = err instanceof TooManyRequestsError;
+        // A limited reconnect says nothing about the session, so a reload can use it.
+        if (recover && !limited) remember(null);
+        if (!cancelled && recover && limited) {
+          notify(
+            `Too many attempts from your network. Reload this page ${err.wait} to return to your room.`,
+            "error",
+            { persistent: true },
+          );
+        } else if (!cancelled) {
           setSharedCode(null);
           notify(
             recover

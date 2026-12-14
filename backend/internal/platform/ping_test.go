@@ -30,7 +30,7 @@ func TestPingKeepsRoomAliveWithoutSaveOrBroadcast(t *testing.T) {
 	var offset atomic.Int64
 	start := time.Now()
 	r.now = func() time.Time { return start.Add(time.Duration(offset.Load())) }
-	owner, err := r.Create(ctx, "Owner")
+	owner, err := r.Create(ctx, "Owner", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestDraftLimitAllowsFastTyping(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	owner, err := r.Create(ctx, "Owner")
+	owner, err := r.Create(ctx, "Owner", "")
 	if err != nil {
 		t.Fatal(err)
 	}

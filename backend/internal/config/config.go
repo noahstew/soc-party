@@ -5,6 +5,7 @@ import (
 	"example.com/soc-party/backend/internal/database"
 	"fmt"
 	"net"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -16,6 +17,9 @@ type Config struct {
 	GameDatabaseURL string
 	AllowedOrigins  []string
 	ShutdownTimeout time.Duration
+	// ClientIPHeader is set by a trusted proxy on every request. Empty means no proxy is
+	// trusted, so client addresses are unknown.
+	ClientIPHeader string
 }
 
 // Load receives environment lookup explicitly so tests never mutate process state.
@@ -58,5 +62,26 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 		cfg.ShutdownTimeout = d
 	}
+	if cfg.ClientIPHeader, err = clientIPHeader(getenv("CLIENT_IP_HEADER")); err != nil {
+		return Config{}, err
+	}
 	return cfg, nil
+}
+
+// clientIPHeader accepts a header that holds one address. Lists are refused because a
+// client can usually write the first entries itself.
+func clientIPHeader(name string) (string, error) {
+	if name == "" {
+		return "", nil
+	}
+	for _, c := range name {
+		if c != '-' && (c < '0' || c > '9') && (c < 'A' || c > 'Z') && (c < 'a' || c > 'z') {
+			return "", fmt.Errorf("CLIENT_IP_HEADER must be one HTTP header name")
+		}
+	}
+	name = http.CanonicalHeaderKey(name)
+	if name == "X-Forwarded-For" || name == "Forwarded" {
+		return "", fmt.Errorf("CLIENT_IP_HEADER must name a header with a single address set by the proxy, not %s", name)
+	}
+	return name, nil
 }

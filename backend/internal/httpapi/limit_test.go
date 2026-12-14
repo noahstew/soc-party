@@ -95,7 +95,7 @@ func TestSocketMessageLimit(t *testing.T) {
 	defer server.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	owner, err := rooms.Create(ctx, "Owner")
+	owner, err := rooms.Create(ctx, "Owner", "")
 	if err != nil {
 		t.Fatal(err)
 	}

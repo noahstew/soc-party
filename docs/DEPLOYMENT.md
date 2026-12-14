@@ -11,7 +11,7 @@ sessions**; nothing in it is provisioned.
 | --- | --- | --- |
 | Domain + DNS | Cloudflare (registrar and DNS) | sonk.party. All records are DNS-only (grey cloud, not proxied): `@` and `www` CNAME to Vercel (`20e5cf98f148ac41.vercel-dns-017.com`); `api` CNAME to `soc-party-api.onrender.com` |
 | Frontend | Vercel Hobby, project `soc-party` (`prj_VPilN8UEHYSUwEHohkdohM1C5B7A`) | Root dir `frontend`, Next.js, Node 24.x, functions in `pdx1`. `sonk.party` is primary; `www.sonk.party` redirects with 308. Env: `API_PUBLIC_URL` and `API_INTERNAL_URL` are both `https://api.sonk.party`. `*.vercel.app` URLs require a Vercel login; the custom domain is public |
-| Backend | Render free web service `soc-party-api` (`srv-dcbilf67bikc73cpi99g`), Oregon | Docker, context `backend`, `backend/Dockerfile` (final `prod` stage). Custom domain `api.sonk.party`. Env: `DATABASE_URL`, `ALLOWED_ORIGINS=https://sonk.party`, `HTTP_ADDR=:10000`, `PORT=10000` (`PORT` is Render's own; the backend reads `HTTP_ADDR`) |
+| Backend | Render free web service `soc-party-api` (`srv-dcbilf67bikc73cpi99g`), Oregon | Docker, context `backend`, `backend/Dockerfile` (final `prod` stage). Custom domain `api.sonk.party`. Env: `DATABASE_URL`, `ALLOWED_ORIGINS=https://sonk.party`, `HTTP_ADDR=:10000`, `PORT=10000` (`PORT` is Render's own; the backend reads `HTTP_ADDR`). `CLIENT_IP_HEADER` must be added: see "Client addresses" |
 | Database | Neon free, project `soc-party` (`cool-wind-89214505`), `aws-us-west-2` | Postgres 17, role `party`, databases `party` and `zinger` (the migrator creates or renames `zinger`). Uses the direct (non-pooler) host with `sslmode=require` |
 
 ### How it works now
@@ -74,6 +74,59 @@ a fixed time. Never print or commit them.
   `frontend`, `docker-smoke (dev)` and `docker-smoke (prod)`, branch must be up to
   date, force pushes and deletion blocked, no admin bypass (so even the owner cannot
   push directly). Rotate the Vercel token before it expires.
+
+### Client addresses
+
+The [limits per client](ARCHITECTURE.md#limits-per-client) need each player's address, and
+behind Render the connection itself comes from a proxy. Set on the Render service:
+
+```
+CLIENT_IP_HEADER=CF-Connecting-IP
+```
+
+| Setting | Result |
+| --- | --- |
+| Not set | Forwarded headers are ignored and per-client limits are off. The server logs a warning at startup |
+| Header missing, or not one public address | That request is not limited; a warning is logged at most once a minute |
+| Invalid name, `X-Forwarded-For` or `Forwarded` | The server refuses to start |
+| A header that clients can write | Limits can be evaded by inventing addresses |
+| A header with the same public address for everyone | All players share one limit. **This locks people out**: remove the setting |
+
+Use only a header that the proxy sets itself on every request. The last two mistakes cannot
+be detected by the server, so run the check below after any change of host or proxy.
+
+What Render documents (read 2026-12-14):
+
+- All inbound traffic to web services passes through Cloudflare
+  ([DDoS article](https://render.com/articles/how-render-handles-ddos-attacks)).
+- Cloudflare adds `CF-Connecting-IP`, and rejects a public request that brings its own with
+  403. Callers on Render's private network could forge it
+  ([PocketBase article](https://render.com/articles/host-pocketbase-on-render)), but free web
+  services cannot receive private traffic ([free plan](https://render.com/docs/free)).
+  Review this before moving to a paid plan.
+- The first `X-Forwarded-For` entry can be written by the caller (same PocketBase article),
+  although the DDoS article uses it in an example.
+
+These are articles on Render's site, not a guarantee in its reference documentation.
+
+**Check on the live host**, outside a playtest. From a computer on Wi-Fi:
+
+```sh
+for i in $(seq 1 150); do curl -s -o /dev/null -w '%{http_code}\n' -X POST \
+  -H 'Origin: https://sonk.party' -d '{"name":"Test"}' \
+  https://api.sonk.party/api/rooms/ABCDEF/join; done | sort | uniq -c
+```
+
+1. Expect about 64 or more `404`, then `429`. No `429` means the limits are off: look for a
+   `per-client limits` line in the Render logs.
+2. While the loop still runs, try to join room `ABCDEF` at sonk.party from a phone on mobile
+   data. Expect "room not found". "Too many attempts" means that all players look like one
+   client: **remove `CLIENT_IP_HEADER` and redeploy at once**.
+3. Repeat the loop with `-H "CF-Connecting-IP: 198.51.100.$i"` added. Expect `403` from
+   Cloudflare. Only `404` means the header can be forged: remove the setting.
+4. Repeat the loop with `-H "X-Forwarded-For: 198.51.100.$i"` instead. Expect `429` as in
+   step 1.
+5. Repeat steps 1 and 3 against `https://soc-party-api.onrender.com`.
 
 ### Free-tier limits
 

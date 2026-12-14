@@ -30,12 +30,22 @@ var (
 	ErrConflict     = errors.New("name already in use or room full")
 	ErrForbidden    = errors.New("only the room owner can do that")
 	ErrUnavailable  = errors.New("rooms temporarily unavailable")
+	ErrTooManyRooms = errors.New("too many rooms are open on your network")
 )
 
 const Grace = time.Minute
 const Lifetime = 2 * time.Hour
 const Idle = 30 * time.Minute
 const maxRooms = 256
+
+// One client may hold an eighth of the capacity. A client can be a whole school or
+// mobile network, so this still allows 32 parties at once.
+const maxClientRooms = maxRooms / 8
+
+// Client groups room creations for a limit on live rooms. It is an opaque key kept only
+// in the registry's memory: it is never saved, logged or sent to players. The empty
+// client is unknown and not limited.
+type Client string
 
 // Records never enter JSON responses. Raw bearer tokens exist only in session replies.
 type Member struct {
@@ -71,12 +81,14 @@ type result struct {
 type actor struct {
 	requests chan request
 	done     chan struct{}
+	client   Client // holds this room's slot
 }
 type Registry struct {
-	mu       sync.Mutex // guards rooms, reserved and creating; never held during I/O
+	mu       sync.Mutex // guards rooms, reserved, creating and clients; never held during I/O
 	rooms    map[string]*actor
 	reserved map[string]struct{} // codes being saved, not yet in rooms
 	creating int                 // capacity slots held by unfinished Create calls
+	clients  map[Client]int      // slots held by each known client, for rooms and unfinished calls
 	repo     Repository
 	catalog  CatalogSource
 	now      func() time.Time
@@ -92,7 +104,7 @@ type PromptSource func(context.Context, []string) ([]zinger.Prompt, error)
 
 func NewRegistry(repo Repository, catalog CatalogSource) *Registry {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Registry{rooms: make(map[string]*actor), reserved: make(map[string]struct{}), repo: repo, catalog: catalog, now: time.Now, code: NewCode, ctx: ctx, cancel: cancel, modules: games.NewModules()}
+	return &Registry{rooms: make(map[string]*actor), reserved: make(map[string]struct{}), clients: make(map[Client]int), repo: repo, catalog: catalog, now: time.Now, code: NewCode, ctx: ctx, cancel: cancel, modules: games.NewModules()}
 }
 func (r *Registry) RegisterGame(module games.Module, prompts PromptSource) error {
 	if prompts == nil {
@@ -170,20 +182,39 @@ func newMember(name string, now time.Time) (Member, string, error) {
 	token, err := randomHex(32)
 	return Member{AvatarID: int(avatar.Int64()) + 1, ID: id, Name: name, Status: "active", Hash: sha256.Sum256([]byte(token)), Seen: now}, token, err
 }
-func (r *Registry) Create(ctx context.Context, name string) (protocol.Session, error) {
-	// Hold a capacity slot before any database work.
+
+// releaseClient gives back one of the client's slots. The caller must hold mu.
+func (r *Registry) releaseClient(client Client) {
+	if r.clients[client] > 1 {
+		r.clients[client]--
+	} else {
+		delete(r.clients, client)
+	}
+}
+
+// Create opens a room owned by a new player called name, counted against client.
+func (r *Registry) Create(ctx context.Context, name string, client Client) (protocol.Session, error) {
+	// Hold a capacity slot, and one of the client's, before any database work.
 	r.mu.Lock()
 	if r.ctx.Err() != nil || len(r.rooms)+r.creating >= maxRooms {
 		r.mu.Unlock()
 		return protocol.Session{}, ErrUnavailable
 	}
+	if client != "" {
+		if r.clients[client] >= maxClientRooms {
+			r.mu.Unlock()
+			return protocol.Session{}, ErrTooManyRooms
+		}
+		r.clients[client]++
+	}
 	r.creating++
 	r.mu.Unlock()
 	opened := false
 	defer func() {
-		if !opened { // open hands the slot over to the room it publishes
+		if !opened { // open hands both slots over to the room it publishes
 			r.mu.Lock()
 			r.creating--
+			r.releaseClient(client)
 			r.mu.Unlock()
 		}
 	}()
@@ -214,7 +245,7 @@ func (r *Registry) Create(ctx context.Context, name string) (protocol.Session, e
 		if ctx.Err() != nil {
 			return protocol.Session{}, ErrUnavailable
 		}
-		s.Code, err = r.open(saveCtx, s)
+		s.Code, err = r.open(saveCtx, s, client)
 		if errors.Is(err, ErrConflict) {
 			continue
 		}
@@ -228,9 +259,9 @@ func (r *Registry) Create(ctx context.Context, name string) (protocol.Session, e
 }
 
 // open makes one attempt to save s under a new code and start its actor. ErrConflict
-// means the code is taken. The caller must hold a capacity slot, which passes to the
-// room on success. The code is reserved, but not visible to call, during the save.
-func (r *Registry) open(ctx context.Context, s Record) (string, error) {
+// means the code is taken. The caller must hold a capacity slot and one of the client's,
+// which pass to the room on success. The code is reserved, but not visible to call, during the save.
+func (r *Registry) open(ctx context.Context, s Record, client Client) (string, error) {
 	r.mu.Lock()
 	if r.ctx.Err() != nil {
 		r.mu.Unlock()
@@ -265,7 +296,7 @@ func (r *Registry) open(ctx context.Context, s Record) (string, error) {
 		return "", ErrUnavailable
 	}
 	// Publish even if Close began during the save: the actor then saves the room as closed.
-	a := &actor{requests: make(chan request, 32), done: make(chan struct{})}
+	a := &actor{requests: make(chan request, 32), done: make(chan struct{}), client: client}
 	r.mu.Lock()
 	r.rooms[code] = a
 	r.creating--
@@ -726,6 +757,7 @@ func (r *Registry) run(a *actor, s Record) {
 		r.mu.Lock()
 		if r.rooms[s.Code] == a {
 			delete(r.rooms, s.Code)
+			r.releaseClient(a.client)
 		}
 		r.mu.Unlock()
 		close(a.done)

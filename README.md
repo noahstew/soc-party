@@ -135,6 +135,7 @@ Postgres is reachable by services at `db:5432`; it has no published host port.
 `API_INTERNAL_URL=http://backend:8080` is used by the Next server. Browsers cannot resolve
 `backend` or `db`; browser API URLs use `http://localhost:8080` and WebSockets
 use `ws://localhost:8080`. `ALLOWED_ORIGINS` lists exact browser origins.
+`CLIENT_IP_HEADER` is only for hosting behind a proxy; see [DEPLOYMENT.md](docs/DEPLOYMENT.md#client-addresses).
 
 ## Commands
 

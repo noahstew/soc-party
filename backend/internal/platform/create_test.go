@@ -71,7 +71,7 @@ type created struct {
 func createAsync(ctx context.Context, r *Registry, name string) <-chan created {
 	ch := make(chan created, 1)
 	go func() {
-		s, err := r.Create(ctx, name)
+		s, err := r.Create(ctx, name, "")
 		ch <- created{s, err}
 	}()
 	return ch
@@ -101,7 +101,7 @@ func assertNoReservations(t *testing.T, r *Registry, rooms int) {
 func fill(t *testing.T, r *Registry, n int) {
 	t.Helper()
 	for range n {
-		if _, err := r.Create(context.Background(), "Owner"); err != nil {
+		if _, err := r.Create(context.Background(), "Owner", ""); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -113,7 +113,7 @@ func TestBlockedCreateSaveDoesNotDelayExistingRooms(t *testing.T) {
 	r := NewRegistry(repo, testCatalog)
 	t.Cleanup(r.Close)
 	r.code = sequence("AAAAAA", "BBBBBB")
-	owner, err := r.Create(ctx, "Owner")
+	owner, err := r.Create(ctx, "Owner", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ func TestConcurrentCreatesRespectRoomCap(t *testing.T) {
 	repo.hook = func(context.Context, Record) error { g.wait(); return nil }
 	results := make(chan error, 4*free)
 	for range cap(results) {
-		go func() { _, err := r.Create(ctx, "Owner"); results <- err }()
+		go func() { _, err := r.Create(ctx, "Owner", ""); results <- err }()
 	}
 	// Every free slot is held by a blocked save, so the other calls must be rejected.
 	for range cap(results) - free {
@@ -166,7 +166,7 @@ func TestConcurrentCreatesRespectRoomCap(t *testing.T) {
 			t.Fatalf("within the cap: %v", err)
 		}
 	}
-	if _, err := r.Create(ctx, "Owner"); !errors.Is(err, ErrUnavailable) {
+	if _, err := r.Create(ctx, "Owner", ""); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("full registry: err=%v", err)
 	}
 	assertNoReservations(t, r, maxRooms)
@@ -239,7 +239,7 @@ func TestCreateRetriesCodeCollisions(t *testing.T) {
 			}
 			r := NewRegistry(repo, testCatalog)
 			t.Cleanup(r.Close)
-			_, err := r.Create(ctx, "Owner")
+			_, err := r.Create(ctx, "Owner", "")
 			if attempts != tc.attempts || (err == nil) != tc.ok || (!tc.ok && !errors.Is(err, ErrUnavailable)) {
 				t.Fatalf("attempts=%d err=%v", attempts, err)
 			}
@@ -302,7 +302,7 @@ func TestFailedCreateReleasesReservation(t *testing.T) {
 						t.Errorf("panicked=%v, want %v", got, tc.panic)
 					}
 				}()
-				if _, err := r.Create(ctx, owner); err == nil {
+				if _, err := r.Create(ctx, owner, ""); err == nil {
 					t.Error("creation succeeded")
 				}
 			}()
@@ -362,7 +362,7 @@ func TestCloseDuringCreateSave(t *testing.T) {
 			closed := make(chan struct{})
 			go func() { r.Close(); close(closed) }()
 			receive(t, r.ctx.Done(), "shutdown to start")
-			if _, err := r.Create(ctx, "Late"); !errors.Is(err, ErrUnavailable) {
+			if _, err := r.Create(ctx, "Late", ""); !errors.Is(err, ErrUnavailable) {
 				t.Fatalf("creation during shutdown: err=%v", err)
 			}
 			select {
@@ -415,7 +415,7 @@ func TestConcurrentCreatesAndClose(t *testing.T) {
 	repo.hook = func(context.Context, Record) error { saving <- struct{}{}; return nil }
 	var wg sync.WaitGroup
 	for range cap(saving) {
-		wg.Go(func() { _, _ = r.Create(context.Background(), "Owner") })
+		wg.Go(func() { _, _ = r.Create(context.Background(), "Owner", "") })
 	}
 	receive(t, saving, "a save")
 	r.Close()
