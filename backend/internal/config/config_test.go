@@ -27,6 +27,33 @@ func TestClientIPHeader(t *testing.T) {
 	}
 }
 
+func TestSocketLimits(t *testing.T) {
+	for _, tc := range []struct {
+		name, total, client, pending string
+		want                         [3]int
+		ok                           bool
+	}{
+		{"defaults", "", "", "", [3]int{2560, 320, 512}, true},
+		{"explicit", "100", "20", "30", [3]int{100, 20, 30}, true},
+		{"equal", "20", "20", "20", [3]int{20, 20, 20}, true},
+		{"zero", "0", "", "", [3]int{}, false},
+		{"negative", "", "-1", "", [3]int{}, false},
+		{"not a number", "", "", "many", [3]int{}, false},
+		{"fraction", "", "1.5", "", [3]int{}, false},
+		{"too large", "100001", "", "", [3]int{}, false},
+		{"client above total", "600", "601", "", [3]int{}, false},
+		{"pending above total", "400", "", "", [3]int{}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := map[string]string{"DATABASE_URL": "postgres://db/party", "MAX_SOCKETS": tc.total, "MAX_SOCKETS_PER_CLIENT": tc.client, "MAX_SOCKETS_PENDING": tc.pending}
+			cfg, err := Load(func(k string) string { return env[k] })
+			if got := [3]int{cfg.MaxSockets, cfg.MaxSocketsPerClient, cfg.MaxSocketsPending}; (err == nil) != tc.ok || got != tc.want {
+				t.Fatalf("limits=%v err=%v", got, err)
+			}
+		})
+	}
+}
+
 func TestLoad(t *testing.T) {
 	tests := []struct {
 		name, addr, url, timeout string

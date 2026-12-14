@@ -128,6 +128,25 @@ for i in $(seq 1 150); do curl -s -o /dev/null -w '%{http_code}\n' -X POST \
    step 1.
 5. Repeat steps 1 and 3 against `https://soc-party-api.onrender.com`.
 
+### Connection limits
+
+Optional settings on the backend, read at startup. A value that is not a whole number from 1
+to 100,000, or a cap above `MAX_SOCKETS`, stops the server from starting.
+
+| Setting | Default | Reason |
+| --- | --- | --- |
+| `MAX_SOCKETS` | 2560 | 256 rooms of 8 players (2048), plus a quarter for old connections that overlap while players reconnect |
+| `MAX_SOCKETS_PER_CLIENT` | 320 | The same calculation for the 32 rooms one client may hold |
+| `MAX_SOCKETS_PENDING` | 512 | Sockets that have not authenticated, for at most about ten seconds. Above the per-client cap, so one address cannot block everyone |
+
+**These are calculated, not measured.** At an assumed 50 KB for each connection, 2560 use
+about 125 MB of the 512 MB on Render's free plan. Its 0.1 CPU will probably be the limit
+first. The capacity rehearsal that would measure this is separate work; lower `MAX_SOCKETS`
+if it finds a smaller number.
+
+The per-client cap needs `CLIENT_IP_HEADER` (above). Without it, one computer can use up the
+other two.
+
 ### Free-tier limits
 
 - Render free sleeps after about 15 minutes without traffic; the next request takes

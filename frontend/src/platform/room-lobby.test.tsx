@@ -971,6 +971,36 @@ describe("room lobby", () => {
       vi.useRealTimers();
     }
   });
+  it("backs off and then stops when the server refuses every connection", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response({ token, lobby })),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    const first = await createRoom();
+    vi.useFakeTimers();
+    try {
+      // A refused upgrade never opens; browsers report it only as close code 1006.
+      act(() => first.onclose?.({ code: 1006 }));
+      for (const [attempt, delay] of [1000, 2000, 3000].entries()) {
+        act(() => vi.advanceTimersByTime(delay - 1));
+        expect(FakeSocket.instances).toHaveLength(attempt + 1);
+        act(() => vi.advanceTimersByTime(1));
+        expect(FakeSocket.instances).toHaveLength(attempt + 2);
+        const refused = FakeSocket.instances.at(-1)!;
+        act(() => {
+          refused.onerror?.();
+          refused.onclose?.({ code: 1006 });
+        });
+      }
+      act(() => vi.advanceTimersByTime(600_000));
+      expect(FakeSocket.instances).toHaveLength(4);
+      expect(sessionStorage.getItem("sonk-party.guest")).not.toBeNull();
+      expect(screen.getByRole("button", { name: "Reconnect" })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("leaves and closes the socket on cleanup", async () => {
     vi.stubGlobal(
       "fetch",

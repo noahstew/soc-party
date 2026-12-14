@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -20,7 +21,20 @@ type Config struct {
 	// ClientIPHeader is set by a trusted proxy on every request. Empty means no proxy is
 	// trusted, so client addresses are unknown.
 	ClientIPHeader string
+	// Caps on concurrent WebSocket connections.
+	MaxSockets, MaxSocketsPerClient, MaxSocketsPending int
 }
+
+// Socket defaults fit the room cap: 256 rooms of 8 players, plus a quarter for old
+// connections that overlap with their replacements. One client gets the same for its 32
+// rooms. The pending cap is higher than that, so one client cannot use it up. See
+// docs/DEPLOYMENT.md.
+const (
+	defaultMaxSockets          = 2560
+	defaultMaxSocketsPerClient = 320
+	defaultMaxSocketsPending   = 512
+	highestMaxSockets          = 100_000
+)
 
 // Load receives environment lookup explicitly so tests never mutate process state.
 func Load(getenv func(string) string) (Config, error) {
@@ -64,6 +78,27 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if cfg.ClientIPHeader, err = clientIPHeader(getenv("CLIENT_IP_HEADER")); err != nil {
 		return Config{}, err
+	}
+	for _, limit := range []struct {
+		name     string
+		value    *int
+		fallback int
+	}{
+		{"MAX_SOCKETS", &cfg.MaxSockets, defaultMaxSockets},
+		{"MAX_SOCKETS_PER_CLIENT", &cfg.MaxSocketsPerClient, defaultMaxSocketsPerClient},
+		{"MAX_SOCKETS_PENDING", &cfg.MaxSocketsPending, defaultMaxSocketsPending},
+	} {
+		*limit.value = limit.fallback
+		if v := getenv(limit.name); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 || n > highestMaxSockets {
+				return Config{}, fmt.Errorf("%s must be a whole number from 1 to %d", limit.name, highestMaxSockets)
+			}
+			*limit.value = n
+		}
+	}
+	if cfg.MaxSocketsPerClient > cfg.MaxSockets || cfg.MaxSocketsPending > cfg.MaxSockets {
+		return Config{}, fmt.Errorf("MAX_SOCKETS_PER_CLIENT (%d) and MAX_SOCKETS_PENDING (%d) must not exceed MAX_SOCKETS (%d)", cfg.MaxSocketsPerClient, cfg.MaxSocketsPending, cfg.MaxSockets)
 	}
 	return cfg, nil
 }
