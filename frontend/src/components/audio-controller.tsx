@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useAudio, type AudioTrack } from "@/lib/use-audio";
 
-export function AudioController({ track }: { track: AudioTrack | null }) {
-  const [open, setOpen] = useState(false);
-  const [volume, setVolume] = useState(1);
-  const [muted, setMuted] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const [effectsVolume, setEffectsVolume] = useState(() => {
+function useSavedVolume(key: string) {
+  const [volume, setVolume] = useState(() => {
     try {
-      const saved = localStorage.getItem("sonk-party.effects-volume");
+      const saved = localStorage.getItem(key);
       if (saved !== null && Number.isFinite(Number(saved)))
         return Math.max(0, Math.min(1, Number(saved)));
     } catch {
@@ -20,7 +15,86 @@ export function AudioController({ track }: { track: AudioTrack | null }) {
     }
     return 1;
   });
-  useAudio(track, volume, muted, effectsVolume);
+  const save = (value: number) => {
+    setVolume(value);
+    try {
+      localStorage.setItem(key, String(value));
+    } catch {
+      /* Storage is optional. */
+    }
+  };
+  return [volume, save] as const;
+}
+
+/** One row of the settings grid: mute button, label and slider. */
+function VolumeRow({
+  label,
+  icon,
+  volume,
+  muted,
+  onVolumeChange,
+  onMutedChange,
+}: {
+  label: string;
+  icon: ReactNode;
+  volume: number;
+  muted: boolean;
+  onVolumeChange: (volume: number) => void;
+  onMutedChange: (muted: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <>
+      <Button
+        variant="neutral"
+        size="icon"
+        aria-label={`${muted ? "Unmute" : "Mute"} ${label.toLowerCase()}`}
+        onClick={() => onMutedChange(!muted)}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          {icon}
+          {muted && <path d="m3 3 18 18" />}
+        </svg>
+      </Button>
+      <label htmlFor={id} className="text-sm">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="range"
+        min="0"
+        max="100"
+        value={volume * 100}
+        className="w-full min-w-0 accent-main"
+        onChange={(event) => onVolumeChange(Number(event.target.value) / 100)}
+      />
+    </>
+  );
+}
+
+export function AudioController({ track }: { track: AudioTrack | null }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [musicVolume, setMusicVolume] = useSavedVolume(
+    "sonk-party.music-volume",
+  );
+  const [musicMuted, setMusicMuted] = useState(false);
+  const [effectsVolume, setEffectsVolume] = useSavedVolume(
+    "sonk-party.effects-volume",
+  );
+  const [effectsMuted, setEffectsMuted] = useState(false);
+  useAudio(
+    track,
+    { volume: musicVolume, muted: musicMuted },
+    { volume: effectsVolume, muted: effectsMuted },
+  );
 
   // Touch presses outside do not always move focus, so blur alone misses them.
   useEffect(() => {
@@ -75,72 +149,37 @@ export function AudioController({ track }: { track: AudioTrack | null }) {
           id="audio-settings"
           role="group"
           aria-label="Audio controls"
-          className="absolute top-full right-0 mt-2 flex flex-wrap items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow"
+          className="absolute top-full right-0 mt-2 grid w-max max-w-[calc(100vw-2rem)] grid-cols-[auto_auto_minmax(0,7rem)] items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow"
         >
-          <Button
-            variant="neutral"
-            size="icon"
-            aria-label={muted ? "Unmute audio" : "Mute audio"}
-            aria-pressed={muted}
-            onClick={() => setMuted(!muted)}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M11 5 6 9H3v6h3l5 4Z" />
-              {muted ? (
-                <path d="m16 9 6 6m0-6-6 6" />
-              ) : (
-                <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
-              )}
-            </svg>
-          </Button>
-          <input
-            aria-label="Audio volume"
-            type="range"
-            min="0"
-            max="100"
-            value={volume * 100}
-            className="w-28 accent-main"
-            onChange={(event) => setVolume(Number(event.target.value) / 100)}
+          <VolumeRow
+            label="Music"
+            icon={
+              <>
+                <path d="M9 18V6l11-2v12" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="17" cy="16" r="3" />
+              </>
+            }
+            volume={musicVolume}
+            muted={musicMuted}
+            onVolumeChange={setMusicVolume}
+            onMutedChange={setMusicMuted}
           />
-          <label className="flex w-full items-center gap-3 text-sm">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              className="size-6 shrink-0"
-            >
-              <path d="m13 2-3 8H5l6 12 3-8h5Z" />
-            </svg>
-            <span>Sound effects</span>
-            <input
-              aria-label="Sound effects volume"
-              type="range"
-              min="0"
-              max="100"
-              value={effectsVolume * 100}
-              className="w-28 accent-main"
-              onChange={(event) => {
-                const value = Number(event.target.value) / 100;
-                setEffectsVolume(value);
-                try {
-                  localStorage.setItem(
-                    "sonk-party.effects-volume",
-                    String(value),
-                  );
-                } catch {
-                  /* Storage is optional. */
-                }
-              }}
-            />
-          </label>
+          <VolumeRow
+            label="Sound effects"
+            icon={
+              <>
+                <path d="M11 5 6 9H3v6h3l5 4Z" />
+                {!effectsMuted && (
+                  <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+                )}
+              </>
+            }
+            volume={effectsVolume}
+            muted={effectsMuted}
+            onVolumeChange={setEffectsVolume}
+            onMutedChange={setEffectsMuted}
+          />
         </div>
       )}
     </div>

@@ -760,3 +760,12 @@ optional `RENDER_API_KEY` path, and a rollback.
   press, the gear and Escape close it, and so does tabbing out on desktop.
 - Not verified: Safari (its slider behavior is simulated in a unit test only), Firefox and real
   touch devices.
+
+## Matching music and sound effects rows (2026-12-14, #13)
+
+- `make check` exit 0 with 151 frontend tests, covering separate muting, the saved music volume,
+  invalid saved values and unavailable storage.
+- Scripted the lobby menu in Chromium at 1280x800, Chromium with emulated touch at 320x640 and
+  desktop Chrome: icons, labels and sliders share columns, the menu stays within a 320 px
+  viewport, and the music volume survives a reload. The #10 open/close checks still pass.
+- Not verified: Safari, Firefox, real touch devices, screen-reader output and listening.

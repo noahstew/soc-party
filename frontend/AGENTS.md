@@ -9,8 +9,8 @@ Use one socket per tab; future countdowns derive from server deadlines.
 Frontend branding is **sonk.party** (planned frontend domain: `sonk.party`).
 Use it in UI copy, metadata and frontend package naming. Backend/module/repository
 names remain `soc-party`. Browser storage keys use the `sonk-party.` prefix
-(`guest`, `name`, `effects-volume`); renaming them again drops saved names, volume and
-room recovery, so add a migration if one is ever needed after launch.
+(`guest`, `name`, `music-volume`, `effects-volume`); renaming them again drops saved names,
+volumes and room recovery, so add a migration if one is ever needed after launch.
 
 Page metadata comes from `pageMetadata` in `src/lib/site.ts`. Public game copy lives in
 `src/games/catalog.ts`, which drives `/games/<id>`, share images, the sitemap and JSON-LD; keep it
