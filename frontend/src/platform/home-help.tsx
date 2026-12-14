@@ -1,31 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { games } from "@/games/catalog";
 import { siteDescription, siteName } from "@/lib/site";
 
 /** The home page's "?" button and the help modal it opens. */
 export function HomeHelp() {
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
 
   // showModal makes the page inert, but Tab can still reach the browser's own controls.
+  // Close is the only control, so Tab always lands on it.
   function keepFocusInside(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.key !== "Tab") return;
-    const controls =
-      event.currentTarget.querySelectorAll<HTMLElement>("button, a[href]");
-    const first = controls[0];
-    const last = controls[controls.length - 1];
-    const active = document.activeElement;
-    // Clicking the text focuses the dialog itself, so treat that as an edge too.
-    const atEdge =
-      active === event.currentTarget ||
-      active === (event.shiftKey ? first : last);
-    if (!atEdge) return;
     event.preventDefault();
-    (event.shiftKey ? last : first)?.focus();
+    closeButton.current?.focus();
   }
 
   return (
@@ -45,7 +35,7 @@ export function HomeHelp() {
         ref={dialog}
         tabIndex={-1}
         aria-labelledby="home-help-title"
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-base border-2 border-border bg-secondary-background text-foreground shadow-shadow outline-none backdrop:bg-overlay"
+        className="home-help m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-base border-2 border-border bg-secondary-background text-foreground shadow-shadow outline-none"
         onKeyDown={keepFocusInside}
         // Safari does not focus clicked buttons, so it cannot restore focus by itself.
         onClose={() => trigger.current?.focus()}
@@ -55,6 +45,7 @@ export function HomeHelp() {
             How to play
           </h2>
           <Button
+            ref={closeButton}
             variant="noShadow"
             size="icon-lg"
             aria-label="Close"
@@ -90,45 +81,6 @@ export function HomeHelp() {
               name if asked, and you are in.
             </p>
           </section>
-          {games.map((game) => (
-            <section key={game.id} aria-labelledby={`home-help-${game.id}`}>
-              <h3 id={`home-help-${game.id}`} className="text-lg font-heading">
-                {game.title}: {game.tagline.toLowerCase()}
-              </h3>
-              <ol className="mt-3 space-y-3">
-                {game.steps.map((step, index) => (
-                  <li key={step.title} className="flex gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="flex size-8 shrink-0 items-center justify-center rounded-base border-2 border-border bg-main font-heading"
-                    >
-                      {index + 1}
-                    </span>
-                    <div>
-                      <h4 className="font-heading">{step.title}</h4>
-                      <p>{step.text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <dl className="mt-5 space-y-3">
-                {game.faq.map(({ question, answer }) => (
-                  <div key={question}>
-                    <dt className="font-heading">{question}</dt>
-                    <dd>{answer}</dd>
-                  </div>
-                ))}
-              </dl>
-              {/* A new tab keeps the name and code already typed on this page. */}
-              <Link
-                href={`/games/${game.id}`}
-                target="_blank"
-                className="mt-5 inline-block font-heading text-main-ink underline"
-              >
-                More about {game.title} (opens in a new tab)
-              </Link>
-            </section>
-          ))}
         </div>
       </dialog>
     </>

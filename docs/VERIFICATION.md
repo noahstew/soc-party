@@ -761,3 +761,7 @@ optional `RENDER_API_KEY` path, and a rollback.
 - On the room-code step at 375x667 and smaller, the icon overlaps the card's empty top-right corner
   by about 10 to 30 px and covers no control.
 - Not verified: Safari, Firefox, real phones and screen-reader output.
+- Later the same day the Zinger section and link were removed and the backdrop changed to a
+  near-black fade. Rechecked in Chromium at 320x568, 390x844 and 1280x800 with motion on: the
+  backdrop fades in and out, the modal fits without scrolling, Tab stays on Close, and Escape
+  returns focus to the icon. Reduced motion was not rechecked.

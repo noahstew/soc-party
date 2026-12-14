@@ -30,10 +30,10 @@ owned by `room-lobby.tsx`; no additional icon or animation dependency is needed.
 
 `home-help.tsx` is the "?" icon and its native `<dialog>` help modal. `room-lobby.tsx`
 renders it outside the flipping card, and only while the path is `/`, so invite links and
-rooms never show it. Game steps and FAQ come from `games/catalog.ts` and the introduction
-from `lib/site.ts`; only the joining text is written there. Links open in a new tab so a
-typed name is not lost. Tab wraps inside the modal because `showModal()` alone lets focus
-move to the browser's own controls.
+rooms never show it. It covers only the site, using the introduction from `lib/site.ts`,
+and joining friends; game rules stay on `/games/<id>`. The page fades to near-black behind it
+(`.home-help` in `globals.css`). Tab stays on the close button because `showModal()` alone
+lets focus move to the browser's own controls.
 
 The badge retains its slight tilt. The room face has a Back control above the
 room-code field. Each face keeps its natural height; a ResizeObserver tracks the

@@ -37,25 +37,17 @@ function openHelp() {
 }
 
 describe("home help", () => {
-  it("opens a labelled modal explaining the site, joining and each game", () => {
+  it("opens a labelled modal covering only the site and joining friends", () => {
     renderEntry();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     const help = openHelp();
     expect(help).toHaveTextContent(/each on your own device/);
     expect(help).toHaveTextContent(/no account, no host screen/i);
-    expect(help).toHaveTextContent(/create a room and send the link/);
+    expect(help).toHaveTextContent(/Create a room, share the link/);
     expect(help).toHaveTextContent(/type the six-character code/);
     expect(help).toHaveTextContent(/Got a link\? Open it/);
-    expect(help).toHaveTextContent(/3 to 8 players/);
-    for (const game of games) {
-      for (const step of game.steps) expect(help).toHaveTextContent(step.text);
-      for (const { answer } of game.faq) expect(help).toHaveTextContent(answer);
-      expect(
-        within(help).getByRole("link", {
-          name: new RegExp(`More about ${game.title}`),
-        }),
-      ).toHaveAttribute("href", `/games/${game.id}`);
-    }
+    for (const game of games) expect(help).not.toHaveTextContent(game.title);
+    expect(within(help).queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("closes with the close button and returns focus to the icon", () => {
@@ -66,20 +58,18 @@ describe("home help", () => {
     expect(screen.getByRole("button", { name: "How to play" })).toHaveFocus();
   });
 
-  it("wraps Tab between the first and last controls", () => {
+  it("keeps Tab on the close button", () => {
     renderEntry();
     const help = openHelp();
     const close = within(help).getByRole("button", { name: "Close" });
-    const links = within(help).getAllByRole("link");
-    const last = links[links.length - 1]!;
-    expect(close).toHaveFocus();
-    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
-    expect(last).toHaveFocus();
-    fireEvent.keyDown(last, { key: "Tab" });
-    expect(close).toHaveFocus();
-    help.focus();
-    fireEvent.keyDown(help, { key: "Tab" });
-    expect(close).toHaveFocus();
+    for (const shiftKey of [false, true]) {
+      help.focus();
+      expect(help).toHaveFocus();
+      fireEvent.keyDown(help, { key: "Tab", shiftKey });
+      expect(close).toHaveFocus();
+      expect(fireEvent.keyDown(close, { key: "Tab", shiftKey })).toBe(false);
+      expect(close).toHaveFocus();
+    }
   });
 
   it("keeps the typed name, code and current step", () => {
