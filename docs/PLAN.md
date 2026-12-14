@@ -281,6 +281,11 @@ alone do not constitute a deployment or a completed playtest.
   [DEPLOYMENT.md](DEPLOYMENT.md#client-addresses); per-client limits are off until then (2026-12-14).
 - [ ] An automatic reconnect that fails with 503 or a network error still clears the saved
   session, as if the room had expired. Only 429 keeps it (found 2026-12-14).
+- [ ] Rehearse capacity on the Render free plan and adjust `MAX_SOCKETS`; its default is
+  calculated, not measured (2026-12-14).
+- [ ] During a game, `game_state` does not reset the client's reconnect count, so a fourth
+  dropped connection is not retried, and the game screen has no Reconnect button
+  (found 2026-12-14).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect

@@ -78,6 +78,10 @@ A client is one public IPv4 address or one IPv6 /64, read from the header named 
 | Reconnect over HTTP | 128 | Two a second |
 | Live rooms | 32 | When a room closes |
 
+Open WebSockets are capped too, per client and for the whole server. Those caps are
+configurable: see [DEPLOYMENT.md](DEPLOYMENT.md#connection-limits). A socket holds its slot
+from before the upgrade until its handler ends, however it ends.
+
 - A refused request gets 429 with `Retry-After`, which CORS exposes to the browser.
   Preflights are not limited.
 - If the header is not configured, missing, or not one public address, the client is

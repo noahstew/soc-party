@@ -563,3 +563,14 @@ Design choices:
   player to reload after the wait.
 - The limiter is about 60 lines of standard library; `golang.org/x/time/rate` has no
   per-client expiry or size limit, so it was not added.
+
+## 2026-12-14 - Caps on open WebSockets
+
+- Three caps: total, per client and not yet authenticated. Defaults and reasons are in
+  [DEPLOYMENT.md](DEPLOYMENT.md#connection-limits). They are configurable, unlike the request
+  limits, because the right total depends on the host's memory and CPU.
+- Over a cap, the server refuses before the upgrade instead of closing an accepted socket,
+  which would cost the memory the cap protects. The browser then sees only close code 1006;
+  the client already backs off and stops after three retries, so it was not changed.
+- The existing socket of a player who reconnects is not evicted early. The room actor
+  closes it when the new one authenticates, and the caps leave room for the overlap.

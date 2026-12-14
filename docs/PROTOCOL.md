@@ -45,6 +45,14 @@ The web client sends at most four drafts a second, so normal play stays under th
 The ping interval must stay below the server's 45-second read timeout and the idle
 timeouts of hosting proxies, which count traffic in either direction.
 
+### Connection limits
+
+The server limits open sockets in total, for each client address and before
+authentication. It refuses an upgrade over a limit with 429 (this client's address) or 503
+(the server), and `Retry-After`. Browsers do not show that status: scripts see only close
+code 1006, like any network failure. The web client retries after 1, 2 and 3 seconds, then
+stops until the player selects Reconnect; a lobby update resets the count.
+
 ## Server messages
 
 `lobby_state` carries the per-player lobby projection. Each member includes `avatarId` (1–8), assigned randomly on create/join and preserved on reconnect. Avatar changes persist before broadcasting to all room subscribers. `game_state` carries
