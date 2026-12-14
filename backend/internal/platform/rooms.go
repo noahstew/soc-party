@@ -418,6 +418,10 @@ type subscription struct {
 }
 type unsubscription struct{ id string }
 
+// touch marks a request that only refreshed in-memory activity, so run neither saves
+// nor broadcasts it.
+type touch struct{}
+
 func (r *Registry) Subscribe(ctx context.Context, code, token string) (string, <-chan []byte, error) {
 	games, err := r.loadCatalog(ctx)
 	if err != nil {
@@ -524,7 +528,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			}
 			p.AvatarID = selection.AvatarID
 		case "ping":
-			return nil, nil
+			return touch{}, nil
 		case "leave_room":
 			if s.Status == "playing" {
 				if err := r.applyGame(s, zinger.Presence{PlayerID: p.ID, Left: true}); err != nil {
@@ -799,6 +803,11 @@ func (r *Registry) run(a *actor, s Record) {
 			next.Members = append([]Member(nil), s.Members...)
 			next.SelectedPackSlugs = append([]string{}, s.SelectedPackSlugs...)
 			value, err := req.run(&next, subs)
+			if _, ok := value.(touch); ok && err == nil {
+				s = next
+				req.reply <- result{}
+				continue
+			}
 			if err == nil {
 				err = r.persist(next)
 			}

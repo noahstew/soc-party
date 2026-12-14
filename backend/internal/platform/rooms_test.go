@@ -526,7 +526,7 @@ func TestPackSelectionAuthorizationEligibilityAndRollback(t *testing.T) {
 	repo.mu.Lock()
 	repo.fail = false
 	repo.mu.Unlock()
-	if err := r.Command(ctx, code, owner.Token, "ping", &protocol.Empty{}); err != nil {
+	if err := r.Command(ctx, code, owner.Token, "update_settings", &protocol.Settings{MaxPlayers: 8}); err != nil {
 		t.Fatal(err)
 	}
 	if got := readLobby(t, ownerCh); len(got.SelectedPackSlugs) == 0 || !got.CanStart {
