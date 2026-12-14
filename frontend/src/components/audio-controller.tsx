@@ -59,7 +59,6 @@ function VolumeRow({
           strokeWidth="2"
         >
           {icon}
-          {muted && <path d="m3 3 18 18" />}
         </svg>
       </Button>
       <label htmlFor={id} className="text-sm">
@@ -158,6 +157,7 @@ export function AudioController({ track }: { track: AudioTrack | null }) {
                 <path d="M9 18V6l11-2v12" />
                 <circle cx="6" cy="18" r="3" />
                 <circle cx="17" cy="16" r="3" />
+                {musicMuted && <path d="m3 3 18 18" />}
               </>
             }
             volume={musicVolume}
@@ -170,9 +170,13 @@ export function AudioController({ track }: { track: AudioTrack | null }) {
             icon={
               <>
                 <path d="M11 5 6 9H3v6h3l5 4Z" />
-                {!effectsMuted && (
-                  <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
-                )}
+                <path
+                  d={
+                    effectsMuted
+                      ? "m16 9 6 6m0-6-6 6"
+                      : "M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"
+                  }
+                />
               </>
             }
             volume={effectsVolume}
