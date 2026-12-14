@@ -112,6 +112,23 @@ games and packs in every lobby view. Only the owner can send `select_game` or
 registered game; the UI shows a disabled "Coming soon" tile beside it. The catalog is
 registered in `backend/cmd/server/main.go`.
 
+### Cached packs and health
+
+Each result below is cached in the backend process. Requests that arrive during a refresh
+share it, and a caller that gives up does not cancel it for the others. HTTP responses
+stay `no-store`.
+
+| Result | Used by | Reused for | Refresh limit | When a refresh fails |
+| --- | --- | --- | --- | --- |
+| Official packs | `/api/packs`, room catalogs | 1 minute | 3 seconds | Last good list, or an error if there is none; retried after 2 seconds |
+| Database check | `/healthz` | 5 seconds | 2 seconds | 503; checked again after 2 seconds |
+
+- `make seed` against a running backend can take up to one minute to appear.
+- `/healthz` reports a database outage within 7 seconds (5 seconds of reuse plus a
+  2-second check). `/api/packs` does not report one once it has a list.
+- The deploy workflow seeds before it starts the new backend, whose cache begins empty, so
+  its pack check sees the seeded packs.
+
 ## Data
 
 One PostgreSQL instance holds two databases, each with its own goose migrations and sqlc

@@ -517,3 +517,17 @@ Design choices:
 - Shutdown waits for a creation save already in progress, then starts the room's actor,
   which saves it as closed. If that save times out, its outcome is unknown; the reset at
   the next startup closes any row it left open.
+
+## 2026-12-14 - Cache packs and health checks
+
+- `/healthz`, `/api/packs` and room catalogs each did database work per request. Packs are
+  now reused for one minute and health for five seconds; values are in
+  [ARCHITECTURE.md](ARCHITECTURE.md#cached-packs-and-health). Loading is on demand, with no
+  background timer, so an idle server still lets Neon suspend.
+- A failed pack refresh keeps serving the last good list, without an age limit. Packs change
+  only when seeded, and seeding needs the same database, so the list cannot go out of date
+  during an outage. Reconnects and socket authentication need the catalog, so an error would
+  lock players out of live rooms. Starting a game still reads prompts from the database.
+  Every failed refresh is logged, and `/healthz` never serves an earlier success instead.
+- `internal/cache` is about 60 lines of standard library. `golang.org/x/sync/singleflight`
+  was not added: it merges calls but has no expiry, detached context or stale value.

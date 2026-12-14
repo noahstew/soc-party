@@ -40,7 +40,7 @@ func New(db Pinger, packs PackStore, log *slog.Logger, options ...RoomOptions) h
 }
 
 func (a api) health(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), healthTimeout+time.Second)
 	defer cancel()
 	if err := a.db.Ping(ctx); err != nil {
 		a.log.Error("database health check failed", "error", err)
@@ -51,7 +51,7 @@ func (a api) health(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a api) listPacks(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), packsTimeout+time.Second)
 	defer cancel()
 	packs, err := a.packs.ListOfficialPacks(ctx)
 	if err != nil {

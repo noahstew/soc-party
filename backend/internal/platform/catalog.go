@@ -27,7 +27,9 @@ func validCatalogID(id string) bool {
 }
 
 func (r *Registry) loadCatalog(ctx context.Context) ([]protocol.Game, error) {
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	// Longer than the source's own three-second refresh limit, so that its fallback to
+	// the last good catalog arrives before this deadline.
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 	games, err := r.catalog(ctx)
 	if err != nil {
