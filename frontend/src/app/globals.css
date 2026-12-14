@@ -28,7 +28,7 @@
   --muted-foreground: #665f6c;
   --main-foreground: #302c35;
   --border: #504958;
-  --overlay: rgb(48 44 53 / 45%);
+  --overlay: rgb(0 0 0 / 85%);
   --shadow: 5px 5px 0 0 #504958;
   --danger: #fce5e9;
   --danger-foreground: #8c3047;
@@ -196,6 +196,39 @@
 
   [data-slot="toast"][data-state="closing"] {
     opacity: 0;
+  }
+}
+
+/* The page fades to near-black behind the help modal, and back when it closes. */
+.home-help,
+.home-help::backdrop {
+  opacity: 0;
+  transition:
+    opacity 300ms ease-out,
+    display 300ms allow-discrete,
+    overlay 300ms allow-discrete;
+}
+
+.home-help::backdrop {
+  background: var(--overlay);
+}
+
+.home-help[open],
+.home-help[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .home-help[open],
+  .home-help[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-help,
+  .home-help::backdrop {
+    transition: none;
   }
 }
 

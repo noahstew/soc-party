@@ -4,8 +4,10 @@ import { render as rtlRender, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import Home from "./page";
 
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+
 describe("home", () => {
-  it("shows only the branded player-name card without diagnostic fetches", () => {
+  it("shows only the branded player-name card and help icon without diagnostic fetches", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     render(<Home />);
@@ -21,6 +23,8 @@ describe("home", () => {
     expect(
       screen.queryByRole("button", { name: "Create Room" }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Help" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(
       "sonk.party",

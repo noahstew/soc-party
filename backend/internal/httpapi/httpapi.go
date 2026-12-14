@@ -21,6 +21,10 @@ type api struct {
 	packs PackStore
 	log   *slog.Logger
 	rooms *RoomOptions
+
+	clients *clientResolver
+	intents *intentLimiter
+	sockets *socketSlots
 }
 
 func New(db Pinger, packs PackStore, log *slog.Logger, options ...RoomOptions) http.Handler {
@@ -30,6 +34,9 @@ func New(db Pinger, packs PackStore, log *slog.Logger, options ...RoomOptions) h
 	mux.HandleFunc("GET /api/packs", a.listPacks)
 	if len(options) > 0 {
 		a.rooms = &options[0]
+		a.clients = &clientResolver{header: a.rooms.ClientIPHeader, log: log}
+		a.intents = newIntentLimiter(maxTrackedClients)
+		a.sockets = newSocketSlots(a.rooms.Sockets)
 		for _, path := range []string{"/api/rooms", "/api/rooms/{code}/join", "/api/rooms/{code}/reconnect"} {
 			mux.HandleFunc("POST "+path, a.roomIntent)
 			mux.HandleFunc("OPTIONS "+path, a.roomIntent)
@@ -40,7 +47,7 @@ func New(db Pinger, packs PackStore, log *slog.Logger, options ...RoomOptions) h
 }
 
 func (a api) health(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), healthTimeout+time.Second)
 	defer cancel()
 	if err := a.db.Ping(ctx); err != nil {
 		a.log.Error("database health check failed", "error", err)
@@ -51,7 +58,7 @@ func (a api) health(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a api) listPacks(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), packsTimeout+time.Second)
 	defer cancel()
 	packs, err := a.packs.ListOfficialPacks(ctx)
 	if err != nil {

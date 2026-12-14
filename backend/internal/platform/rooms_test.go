@@ -262,7 +262,7 @@ func fixture(t *testing.T) (*Registry, *memoryRepo, protocol.Session) {
 	repo := &memoryRepo{}
 	r := NewRegistry(repo, testCatalog)
 	t.Cleanup(r.Close)
-	owner, err := r.Create(context.Background(), "Owner")
+	owner, err := r.Create(context.Background(), "Owner", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -399,7 +399,7 @@ func TestCodesCollisionAndExpiryPolicies(t *testing.T) {
 	r.mu.Lock()
 	r.code = func() (string, error) { return owner.Lobby.Code, nil }
 	r.mu.Unlock()
-	if _, err := r.Create(context.Background(), "Other"); !errors.Is(err, ErrUnavailable) {
+	if _, err := r.Create(context.Background(), "Other", ""); !errors.Is(err, ErrUnavailable) {
 		t.Fatal("code collision overwrote room")
 	}
 	now := time.Now()
@@ -526,7 +526,7 @@ func TestPackSelectionAuthorizationEligibilityAndRollback(t *testing.T) {
 	repo.mu.Lock()
 	repo.fail = false
 	repo.mu.Unlock()
-	if err := r.Command(ctx, code, owner.Token, "ping", &protocol.Empty{}); err != nil {
+	if err := r.Command(ctx, code, owner.Token, "update_settings", &protocol.Settings{MaxPlayers: 8}); err != nil {
 		t.Fatal(err)
 	}
 	if got := readLobby(t, ownerCh); len(got.SelectedPackSlugs) == 0 || !got.CanStart {

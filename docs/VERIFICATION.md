@@ -749,3 +749,51 @@ optional `RENDER_API_KEY` path, and a rollback.
 - Custom 404 page: unknown routes and unknown games return status 404 with its content, its
   title and `noindex`; viewed in Chrome at desktop and narrow widths.
 - Not verified: the deployed site, Google indexing, and previews in real chat apps.
+
+## Audio settings menu stays open (2026-12-14, #10)
+
+- `make check` exit 0 with 145 frontend tests. The new tests move focus the way browsers do on
+  press; the press-inside and outside-touch cases fail on the previous component.
+- Scripted the lobby menu in Chromium at 1280x800, Chromium with emulated touch at 320x640 and
+  desktop Chrome, before and after. Before, pressing the label, icon or padding closed it; after,
+  it stays open. Slider presses (and mouse drags) change the value and keep it open. Outside
+  press, the gear and Escape close it, and so does tabbing out on desktop.
+- Not verified: Safari (its slider behavior is simulated in a unit test only), Firefox and real
+  touch devices.
+
+## Matching music and sound effects rows (2026-12-14, #13)
+
+- `make check` exit 0 with 151 frontend tests, covering separate muting, the saved music volume,
+  invalid saved values and unavailable storage.
+- Scripted the lobby menu in Chromium at 1280x800, Chromium with emulated touch at 320x640 and
+  desktop Chrome: icons, labels and sliders share columns, the menu stays within a 320 px
+  viewport, and the music volume survives a reload. The #10 open/close checks still pass.
+- Not verified: Safari, Firefox, real touch devices, screen-reader output and listening.
+
+## Home help modal (2026-12-14)
+
+- Local Docker stack with scripted Chromium (reduced motion) at 390x844, 375x667, 320x568, 667x375
+  and 1280x800: the "?" icon opened the modal by keyboard, Tab and Shift+Tab stayed inside, arrow
+  keys scrolled it, Escape and the close button returned focus to the icon, and the typed name and
+  room code survived on both entry steps. No horizontal overflow.
+- The icon was absent on `/lobby?room=CODE`, after `/?room=CODE` redirected, and inside a room; it
+  returned after leaving the room.
+- On the room-code step at 375x667 and smaller, the icon overlaps the card's empty top-right corner
+  by about 10 to 30 px and covers no control.
+- Not verified: Safari, Firefox, real phones and screen-reader output.
+- Later the same day the Zinger section and link were removed and the backdrop changed to a
+  near-black fade. Rechecked in Chromium at 320x568, 390x844 and 1280x800 with motion on: the
+  backdrop fades in and out, the modal fits without scrolling, Tab stays on Close, and Escape
+  returns focus to the icon. Reduced motion was not rechecked.
+
+## Slim in-game header (2026-12-14, #36)
+
+- Rendered the real lobby and game UI in headless Chromium with a mocked socket and fixtures (8
+  players, 12-character names, 45-character answers, a 77-character prompt); no real game was played.
+- Header space above the content on phones: 136 px before, 44 px after. The final reveal at 390x844
+  overflowed by 280 px before and 0 after. If every row has a four-line answer it still overflows
+  by 48 px.
+- At 375x667 final voting (109 px), the final reveal (172 px) and final scores (133 px) still
+  scroll; Submit votes and Return to lobby were reachable. All other phases fit.
+- The round text changed once per round change, entrances still moved, and nothing moved with
+  reduced motion. Not verified: real devices, mobile browser toolbars, screen-reader speech.

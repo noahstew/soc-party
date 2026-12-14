@@ -21,12 +21,19 @@ registered catalog. Zinger is currently registered with published packs loaded
 from the game database, currently Original and NSFW. New game registrations supply
 their own catalog source; frontend rendering and room storage accept their IDs.
 
-Home shows only the `room-entry.tsx` admission card. Continue validates the player
+Home shows the `room-entry.tsx` admission card and the `home-help.tsx` icon. Continue validates the player
 name and flips to Connect/Create Room; editing the name preserves both fields.
 Inactive faces are inert and hidden from assistive technology, focus follows the
 active step, and reduced motion disables the flip transition. Admission success
 uses the global success toast. Shared-link admission and session recovery remain
 owned by `room-lobby.tsx`; no additional icon or animation dependency is needed.
+
+`home-help.tsx` is the "?" icon and its native `<dialog>` help modal. `room-lobby.tsx`
+renders it outside the flipping card, and only while the path is `/`, so invite links and
+rooms never show it. It covers only the site, using the introduction from `lib/site.ts`,
+and joining friends; game rules stay on `/games/<id>`. The page fades to near-black behind it
+(`.home-help` in `globals.css`). Tab stays on the close button because `showModal()` alone
+lets focus move to the browser's own controls.
 
 The badge retains its slight tilt. The room face has a Back control above the
 room-code field. Each face keeps its natural height; a ResizeObserver tracks the
@@ -92,11 +99,17 @@ Reduced-motion preferences disable the entrance; the badge remains stationary.
 ## Room audio
 
 `AudioController` stays mounted across lobby and gameplay and provides a gear
-menu with a volume slider and mute toggle. `useAudio` owns a single Web Audio
+menu with matching Music and Sound effects rows, each with an icon button that
+mutes only that row, a label and a volume slider. Volumes are saved under
+`sonk-party.music-volume` and `sonk-party.effects-volume`; mutes last for the room
+visit. `useAudio` owns a single Web Audio
 context, gain and decoded-buffer cache for each room visit; tracks specify URL,
 loop and playback key. Stable keys prevent snapshot updates from restarting music.
 Phase changes stop the old source and discard late starts; leaving closes the
 context. Volume and mute survive phase changes without restarting playback.
+The menu closes on an outside press, Escape, the gear or focus leaving it. Its
+wrapper is focusable (`tabIndex={-1}`) so that pressing a label, padding or, in
+Safari, a slider does not count as focus leaving.
 
 The lobby loops `public/audio/songs/waiting.mp3`. `games/zinger-audio.ts` maps
 normal/final answering to looping `songs/zinger/gameplay.mp3` and each normal/final
@@ -112,6 +125,4 @@ Sound effects use the shared Web Audio context with a separate gain channel.
 `playSoundEffect` and the named `zingerEffects` catalog provide reusable one-shot
 playback. Zinger selections and answer/vote submission clicks play `select.mp3`;
 round 1, 2 and 3 intros play `round-start.mp3` once, without snapshot replays;
-other effects are catalogued for future use. Settings include a Sound effects
-slider saved under `sonk-party.effects-volume`; the mute button covers both
-channels. Failed downloads never block game intents.
+other effects are catalogued for future use. Failed downloads never block game intents.

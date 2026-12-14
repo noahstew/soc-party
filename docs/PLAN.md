@@ -265,18 +265,32 @@ alone do not constitute a deployment or a completed playtest.
 - [ ] Investigate layout shift during phase changes: a three-player phone run measured
   cumulative layout shift of about 2.5 to 3.3 on both master and this branch, from scenes
   swapping content, not from the new transform-only motion (found 2026-12-08).
-- [ ] `room-lobby.test.tsx` "automatically joins a lobby URL with a remembered name"
-  failed once under load and passed in nine later runs; watch for a timing flake (2026-12-08).
-- [ ] Decide the in-game header (logo plus "Round N" inside every card feels out of place and
-  costs about 118 px on phones); options were posted in PR #5. The 8-player final reveal on a
-  390x844 phone is about 100 px too tall until it is slimmed; 375x667 phones still scroll in
-  several scenes (2026-12-08).
+- [x] `room-lobby.test.tsx` "automatically joins a lobby URL with a remembered name"
+  failed once under load (found 2026-12-08). Fixed 2026-12-14: the test checked for the socket
+  before the effect that opens it had run. Under CPU load, three of three batches of 1,500
+  repeats failed before the fix and none after.
+- [x] Slim the in-game header to one line with a small logo and the round number (#36, decided
+  2026-12-14). With phone gutters and final-reveal spacing also tightened, the 8-player final
+  reveal fits 390x844 with typical 45-character answers.
+- [ ] Remaining phone scrolling with 8 players: final voting, the final reveal and final scores at
+  375x667, and the final reveal at 390x844 (about 48 px) when every row has a four-line answer
+  (measured 2026-12-14).
 - [ ] After the metadata deploys, verify sonk.party in Google Search Console and submit
   `/sitemap.xml` (2026-12-11).
+- [x] Add a "?" help modal to `/` covering the site and joining friends (2026-12-14).
 - [ ] The home page deliberately has no links, so `/games/zinger` is reachable only through the
-  sitemap. A visible "How to play" link would help search ranking; needs a design choice (2026-12-11).
+  sitemap. A visible link would help search ranking; needs a design choice (2026-12-11).
 - [ ] The `prod` stage of `frontend/Dockerfile` does not copy `public/`, so logos and audio are
   missing from that image. Vercel is unaffected; fix before Lightsail (found 2026-12-11).
+- [ ] Set `CLIENT_IP_HEADER` on Render and run the live check in
+  [DEPLOYMENT.md](DEPLOYMENT.md#client-addresses); per-client limits are off until then (2026-12-14).
+- [ ] An automatic reconnect that fails with 503 or a network error still clears the saved
+  session, as if the room had expired. Only 429 keeps it (found 2026-12-14).
+- [ ] Rehearse capacity on the Render free plan and adjust `MAX_SOCKETS`; its default is
+  calculated, not measured (2026-12-14).
+- [x] During a game, `game_state` did not reset the client's reconnect count, so a fourth
+  dropped connection was not retried, and the game screen had no Reconnect button
+  (found and fixed 2026-12-14).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect

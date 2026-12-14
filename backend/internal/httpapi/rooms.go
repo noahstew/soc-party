@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,9 +15,16 @@ import (
 	"github.com/coder/websocket"
 )
 
+// Browsers cannot see a refused upgrade, so this only informs other clients.
+const socketRetrySeconds = 5
+
 type RoomOptions struct {
 	Registry *platform.Registry
 	Origins  []string
+	// ClientIPHeader names the header in which a trusted proxy puts the client address.
+	// Without it, forwarded headers are ignored and per-client limits are off.
+	ClientIPHeader string
+	Sockets        SocketLimits
 }
 
 func (a api) origin(w http.ResponseWriter, r *http.Request) bool {
@@ -35,9 +43,26 @@ func (a api) origin(w http.ResponseWriter, r *http.Request) bool {
 	w.Header().Set("Vary", "Origin")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 	w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+	// Browsers hide this header from other origins unless it is listed.
+	w.Header().Set("Access-Control-Expose-Headers", "Retry-After")
 	return true
 }
+
+// tooMany refuses a request that a client may repeat after wait.
+func tooMany(w http.ResponseWriter, message string, wait time.Duration) {
+	seconds := max(1, int64((wait+time.Second-1)/time.Second)) // Round up.
+	refuse(w, http.StatusTooManyRequests, message, seconds)
+}
+func refuse(w http.ResponseWriter, status int, message string, retrySeconds int64) {
+	w.Header().Set("Retry-After", strconv.FormatInt(retrySeconds, 10))
+	respond(w, status, map[string]string{"error": message})
+}
 func (a api) roomError(w http.ResponseWriter, err error) {
+	if errors.Is(err, platform.ErrTooManyRooms) {
+		// An abandoned room closes after Grace, so that is when a slot is likely.
+		tooMany(w, err.Error(), platform.Grace)
+		return
+	}
 	status := http.StatusBadRequest
 	switch {
 	case errors.Is(err, platform.ErrNotFound):
@@ -59,6 +84,18 @@ func (a api) roomIntent(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	kind := joinIntent
+	switch {
+	case r.URL.Path == "/api/rooms":
+		kind = createIntent
+	case strings.HasSuffix(r.URL.Path, "/reconnect"):
+		kind = reconnectIntent
+	}
+	client := a.clients.resolve(r)
+	if wait := a.intents.take(client, kind, time.Now()); wait > 0 {
+		tooMany(w, "too many attempts from your network", wait)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, protocol.MaxMessageBytes)
@@ -83,10 +120,10 @@ func (a api) roomIntent(w http.ResponseWriter, r *http.Request) {
 		a.roomError(w, platform.ErrNotFound)
 		return
 	}
-	switch {
-	case r.URL.Path == "/api/rooms":
-		session, err = a.rooms.Registry.Create(ctx, input.Name)
-	case strings.HasSuffix(r.URL.Path, "/reconnect"):
+	switch kind {
+	case createIntent:
+		session, err = a.rooms.Registry.Create(ctx, input.Name, client)
+	case reconnectIntent:
 		session, err = a.rooms.Registry.Reconnect(ctx, code, input.Token)
 	default:
 		session, err = a.rooms.Registry.Join(ctx, code, input.Name)
@@ -106,6 +143,17 @@ func (a api) socket(w http.ResponseWriter, r *http.Request) {
 		a.roomError(w, platform.ErrNotFound)
 		return
 	}
+	// Refuse before the upgrade, while it costs only a small response.
+	slot, err := a.sockets.acquire(a.clients.resolve(r))
+	if err != nil {
+		status := http.StatusServiceUnavailable
+		if errors.Is(err, errClientSockets) {
+			status = http.StatusTooManyRequests
+		}
+		refuse(w, status, err.Error(), socketRetrySeconds)
+		return
+	}
+	defer slot.release() // Runs last, after the connection and its writer have ended.
 	// Exact origin equality is enforced above before the library's host-pattern checks.
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: a.rooms.Origins})
 	if err != nil {
@@ -133,6 +181,7 @@ func (a api) socket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer a.rooms.Registry.Disconnect(code, id, updates)
+	slot.authenticated()
 	outgoing := make(chan []byte, 8)
 	done := make(chan struct{})
 	go func() {
@@ -160,6 +209,7 @@ func (a api) socket(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 	defer func() { cancel(); _ = conn.CloseNow(); <-done }()
+	var limiter messageLimiter
 	for {
 		readCtx, stop := context.WithTimeout(ctx, 45*time.Second)
 		kind, data, err = conn.Read(readCtx)
@@ -176,7 +226,21 @@ func (a api) socket(w http.ResponseWriter, r *http.Request) {
 			_ = conn.Close(websocket.StatusPolicyViolation, "invalid message")
 			return
 		}
-		if err = a.rooms.Registry.Command(ctx, code, token, envelope.Type, payload); err != nil {
+		verdict := allowMessage
+		if envelope.Type != "leave_room" { // Leaving ends the connection, so it always works.
+			verdict = limiter.take(time.Now())
+		}
+		if verdict == closeSocket {
+			// Not a policy violation: clients treat that status as a revoked session.
+			_ = conn.Close(websocket.StatusTryAgainLater, "too many messages")
+			return
+		}
+		if verdict == rejectMessage {
+			err = zinger.Code("rate_limited")
+		} else {
+			err = a.rooms.Registry.Command(ctx, code, token, envelope.Type, payload)
+		}
+		if err != nil {
 			code := "invalid_action"
 			var gameCode zinger.Code
 			if errors.As(err, &gameCode) {
@@ -192,12 +256,18 @@ func (a api) socket(w http.ResponseWriter, r *http.Request) {
 			if code == "not_enough_prompts" {
 				message = "The selected packs do not have enough unique prompts. Select more packs and try again."
 			}
+			if code == "rate_limited" {
+				message = "You're doing that too quickly. Wait a moment and try again."
+			}
 			select {
 			case outgoing <- protocol.Message("error", envelope.ID, protocol.Error{Code: code, Message: message}):
 			case <-ctx.Done():
 				return
 			default:
-				return
+				// The limiter closes a sustained flood; a short one only loses replies.
+				if code != "rate_limited" {
+					return
+				}
 			}
 			if errors.Is(err, platform.ErrUnauthorized) {
 				return

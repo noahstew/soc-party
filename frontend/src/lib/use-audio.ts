@@ -4,13 +4,13 @@ import { useEffect, useRef } from "react";
 import { SOUND_EFFECT_EVENT } from "./sound-effects";
 
 export type AudioTrack = { url: string; loop: boolean; key: string };
+export type AudioLevel = { volume: number; muted: boolean };
 
 // One audio context and decoded-buffer cache per room visit, shared by all phases.
 export function useAudio(
   track: AudioTrack | null,
-  volume: number,
-  muted: boolean,
-  effectsVolume = 1,
+  music: AudioLevel,
+  effects: AudioLevel,
 ) {
   const engine = useRef<{
     context: AudioContext;
@@ -90,14 +90,15 @@ export function useAudio(
     };
   }, []);
 
+  const musicGain = music.muted ? 0 : music.volume;
   useEffect(() => {
-    if (engine.current) engine.current.gain.gain.value = muted ? 0 : volume;
-  }, [volume, muted]);
+    if (engine.current) engine.current.gain.gain.value = musicGain;
+  }, [musicGain]);
 
+  const effectsGain = effects.muted ? 0 : effects.volume;
   useEffect(() => {
-    if (engine.current)
-      engine.current.effectsGain.gain.value = muted ? 0 : effectsVolume;
-  }, [effectsVolume, muted]);
+    if (engine.current) engine.current.effectsGain.gain.value = effectsGain;
+  }, [effectsGain]);
 
   const url = track?.url;
   const loop = track?.loop;

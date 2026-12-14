@@ -113,7 +113,7 @@ API/DB status and **Original** and **NSFW** pack diagnostics are at http://local
 Backend: http://localhost:8080/healthz and http://localhost:8080/api/packs.
 First build downloads pinned tools/dependencies and can take several minutes.
 Postgres becomes healthy, one-shot migrate and seed succeed, then the backend and frontend start.
-The seed is idempotent. Source bind mounts + Air/Next dev provide hot reload.
+The seed is idempotent; a running backend shows reseeded packs within a minute. Source bind mounts + Air/Next dev provide hot reload.
 Air polls Go sources every second so Windows bind-mount edits rebuild the backend.
 After changing `backend/.air.toml`, run `docker compose restart backend` once;
 restarts and rebuilds close active development rooms.
@@ -135,6 +135,7 @@ Postgres is reachable by services at `db:5432`; it has no published host port.
 `API_INTERNAL_URL=http://backend:8080` is used by the Next server. Browsers cannot resolve
 `backend` or `db`; browser API URLs use `http://localhost:8080` and WebSockets
 use `ws://localhost:8080`. `ALLOWED_ORIGINS` lists exact browser origins.
+`CLIENT_IP_HEADER` is only for hosting behind a proxy; see [DEPLOYMENT.md](docs/DEPLOYMENT.md#client-addresses).
 
 ## Commands
 
@@ -175,8 +176,8 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
 
 This is a local rehearsal, not a public deployment.
 
-**Releases:** merging a PR to `master` deploys it to production through GitHub Actions
-(branching, manual redeploy and rollback are in the [deployment doc](docs/DEPLOYMENT.md)).
+**Releases:** feature PRs merge into `dev`, which does not deploy. One versioned PR from
+`dev` to `master` releases them together and deploys through GitHub Actions (branching, manual redeploy and rollback are in the [deployment doc](docs/DEPLOYMENT.md)).
 
 **Deployed test environment:** a free Vercel + Render + Neon setup with sonk.party on
 Cloudflare DNS serves demos and feedback sessions; see the

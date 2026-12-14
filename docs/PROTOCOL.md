@@ -17,19 +17,41 @@ deadlines, scores and authorized per-player projections.
 | Type | Payload | Rules |
 | --- | --- | --- |
 | `session_auth` | `{token}` | First socket message, within five seconds. |
-| `ping`, `leave_room` | `{}` | Existing room lifecycle. |
+| `ping` | `{}` | Every 20 seconds. Keeps the room from idling out; no reply or broadcast. |
+| `leave_room` | `{}` | Ends the membership and the connection; never rate limited. |
 | `kick_player` | `{playerId}` | Owner only. |
 | `update_settings` | `{maxPlayers}` | Owner/lobby only. |
 | `select_avatar` | `{avatarId}` | Lobby only; own avatar, integer 1–8. |
 | `select_game` | `{gameId}` | Owner/lobby only. |
 | `select_pack` | `{gameId, packSlug, selected}` | Owner/lobby only. |
 | `start_game` | `{}` | Connected owner, eligible lobby only. |
-| `update_draft` | `{promptId, text}` | Assigned prompt, answering phase; rate limited by room runtime. |
+| `update_draft` | `{promptId, text}` | Assigned prompt, answering phase; at most one per 100 ms for each player. |
 | `submit_answer` | `{promptId, text}` | Assigned prompt, answering phase; locks the answer. |
 | `update_vote` | `{matchupId, answerId}` | Replace the eligible non-author’s private selection; does not finish voting. |
 | `cast_vote` | `{matchupId, answerId}` | Submit and lock an eligible non-author’s vote during the active matchup. |
 | `submit_final_votes` | `{answerIds}` | Three opaque IDs, with repetitions allowed to stack votes; submits and locks the ballot. Zero picks only for players with no eligible answers. |
 | `return_to_lobby` | `{}` | Owner only, game-over only. |
+
+### Message limit
+
+Each connection may send 5 messages a second after `session_auth`, with a burst of 20.
+A message over the limit is not applied and gets a `rate_limited` error. Rejected messages
+still count, so a client must slow down to recover. After about 20 more messages than the
+limit allows, the server closes the socket with status 1013 (try again later). The session
+stays valid: wait at least one second, then reconnect with the same token. Replies to a
+flood may be dropped. Status 1008 is different: it means the session has ended.
+
+The web client sends at most four drafts a second, so normal play stays under the limit.
+The ping interval must stay below the server's 45-second read timeout and the idle
+timeouts of hosting proxies, which count traffic in either direction.
+
+### Connection limits
+
+The server limits open sockets in total, for each client address and before
+authentication. It refuses an upgrade over a limit with 429 (this client's address) or 503
+(the server), and `Retry-After`. Browsers do not show that status: scripts see only close
+code 1006, like any network failure. The web client retries after 1, 2 and 3 seconds, then
+stops until the player selects Reconnect; a lobby or game update resets the count.
 
 ## Server messages
 

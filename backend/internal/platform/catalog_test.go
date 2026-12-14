@@ -27,7 +27,7 @@ func TestCatalogGamesMultiPackSelectionAndRefresh(t *testing.T) {
 		return games, nil
 	})
 	t.Cleanup(r.Close)
-	owner, err := r.Create(ctx, "Owner")
+	owner, err := r.Create(ctx, "Owner", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestCatalogGamesMultiPackSelectionAndRefresh(t *testing.T) {
 	repo.mu.Lock()
 	repo.fail = false
 	repo.mu.Unlock()
-	if err := r.Command(ctx, code, owner.Token, "ping", &protocol.Empty{}); err != nil {
+	if err := r.Command(ctx, code, owner.Token, "update_settings", &protocol.Settings{MaxPlayers: 8}); err != nil {
 		t.Fatal(err)
 	}
 	if got := readLobby(t, updates); !reflect.DeepEqual(got.SelectedPackSlugs, []string{"extended"}) {
@@ -138,7 +138,7 @@ func TestCatalogValidationAndLargeCatalog(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := NewRegistry(&memoryRepo{}, func(context.Context) ([]protocol.Game, error) { return tc.games, nil })
 			defer r.Close()
-			owner, err := r.Create(context.Background(), "Owner")
+			owner, err := r.Create(context.Background(), "Owner", "")
 			if (err == nil) != tc.valid {
 				t.Fatalf("valid=%v err=%v", tc.valid, err)
 			}

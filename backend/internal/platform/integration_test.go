@@ -40,7 +40,7 @@ func TestPostgresStartPersistsPlayingStatus(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	owner, err := r.Create(ctx, "Owner")
+	owner, err := r.Create(ctx, "Owner", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestPostgresRoomMembershipAndRollback(t *testing.T) {
 		return append(games, protocol.Game{ID: "future_game", Title: "Future Game", Packs: []protocol.Pack{{Slug: "alternate", Title: "Alternate"}}}), err
 	})
 	defer r.Close()
-	owner, err := r.Create(ctx, "Owner")
+	owner, err := r.Create(ctx, "Owner", "")
 	if err != nil {
 		t.Fatal(err)
 	}

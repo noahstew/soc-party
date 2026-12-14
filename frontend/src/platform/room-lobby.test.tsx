@@ -59,6 +59,12 @@ class FakeSocket {
 function response(payload: unknown, status = 201) {
   return new Response(JSON.stringify(payload), { status });
 }
+function limited(error: string, retryAfter: string) {
+  return new Response(JSON.stringify({ error }), {
+    status: 429,
+    headers: { "Retry-After": retryAfter },
+  });
+}
 async function createRoom() {
   fireEvent.change(screen.getByLabelText("Player Name"), {
     target: { value: "Alex" },
@@ -753,7 +759,8 @@ describe("room lobby", () => {
     expect(window.location.pathname + window.location.search).toBe(
       "/lobby?room=ABCDEF",
     );
-    expect(FakeSocket.instances).toHaveLength(1);
+    // The socket opens in an effect that can run after the lobby appears.
+    await waitFor(() => expect(FakeSocket.instances).toHaveLength(1));
   });
 
   it("honors a shared room instead of reconnecting to a different saved room", async () => {
@@ -874,6 +881,58 @@ describe("room lobby", () => {
       token,
     );
   });
+  it("keeps the saved session when an automatic reconnect is rate limited", async () => {
+    const saved = JSON.stringify({ code: "ABCDEF", token });
+    sessionStorage.setItem("sonk-party.guest", saved);
+    const fetch = vi.fn().mockResolvedValue(limited("too many attempts", "3"));
+    vi.stubGlobal("fetch", fetch);
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Reload this page in 3 seconds to return to your room.",
+      ),
+    );
+    expect(sessionStorage.getItem("sonk-party.guest")).toBe(saved);
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it("does not repeat an automatic join that is rate limited", async () => {
+    window.history.replaceState(null, "", "/lobby?room=ABCDEF");
+    localStorage.setItem("sonk-party.name", "Alex");
+    // A hosting proxy may answer with HTML and without the header.
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(new Response("<html></html>", { status: 429 }));
+    vi.stubGlobal("fetch", fetch);
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Too many attempts from your network. Try again in a minute.",
+      ),
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it("explains the limit on open rooms", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          limited("too many rooms are open on your network", "60"),
+        ),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    fireEvent.change(screen.getByLabelText("Player Name"), {
+      target: { value: "Alex" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create Room" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Too many rooms are open on your network. Try again in 60 seconds.",
+      ),
+    );
+  });
   it("clears revoked sessions and allows joining again", async () => {
     vi.stubGlobal(
       "fetch",
@@ -887,6 +946,61 @@ describe("room lobby", () => {
       screen.getByRole("button", { name: "Continue" }),
     ).toBeInTheDocument();
     expect(sessionStorage.getItem("sonk-party.guest")).toBeNull();
+  });
+  it("keeps the session and waits before reconnecting after a rate limit close", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response({ token, lobby })),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    const socket = await createRoom();
+    vi.useFakeTimers();
+    try {
+      act(() => socket.onclose?.({ code: 1013 }));
+      expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+      expect(sessionStorage.getItem("sonk-party.guest")).not.toBeNull();
+      act(() => vi.advanceTimersByTime(999));
+      expect(FakeSocket.instances).toHaveLength(1);
+      act(() => vi.advanceTimersByTime(1));
+      expect(FakeSocket.instances).toHaveLength(2);
+      const next = FakeSocket.instances[1];
+      act(() => next.open());
+      expect(next.send.mock.calls.map(([data]) => JSON.parse(data))).toEqual([
+        { type: "session_auth", payload: { token } },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("backs off and then stops when the server refuses every connection", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response({ token, lobby })),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    const first = await createRoom();
+    vi.useFakeTimers();
+    try {
+      // A refused upgrade never opens; browsers report it only as close code 1006.
+      act(() => first.onclose?.({ code: 1006 }));
+      for (const [attempt, delay] of [1000, 2000, 3000].entries()) {
+        act(() => vi.advanceTimersByTime(delay - 1));
+        expect(FakeSocket.instances).toHaveLength(attempt + 1);
+        act(() => vi.advanceTimersByTime(1));
+        expect(FakeSocket.instances).toHaveLength(attempt + 2);
+        const refused = FakeSocket.instances.at(-1)!;
+        act(() => {
+          refused.onerror?.();
+          refused.onclose?.({ code: 1006 });
+        });
+      }
+      act(() => vi.advanceTimersByTime(600_000));
+      expect(FakeSocket.instances).toHaveLength(4);
+      expect(sessionStorage.getItem("sonk-party.guest")).not.toBeNull();
+      expect(screen.getByRole("button", { name: "Reconnect" })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("leaves and closes the socket on cleanup", async () => {
     vi.stubGlobal(

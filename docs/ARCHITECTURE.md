@@ -43,7 +43,9 @@ flowchart LR
   Actor -->|room and membership records| DB[(party database)]
 ```
 
-- The registry is the only mutable state shared between rooms.
+- The registry is the only mutable state shared between rooms. Its lock is never held
+  during I/O: creating a room reserves a capacity slot and a code, saves without the lock,
+  then publishes the room. A reserved code is "not found" until then.
 - The actor applies each request to a copy of the room and commits it only if the change
   is saved to the database.
 - Each player's update channel holds only the newest view, so a slow connection cannot
@@ -63,6 +65,31 @@ flowchart LR
 
 If the owner leaves, ownership passes to another member. Players who leave mid-game stay
 on the game roster with the points they earned.
+
+### Limits per client
+
+A client is one public IPv4 address or one IPv6 /64, read from the header named by
+`CLIENT_IP_HEADER`. It can be a home, a school or part of a mobile network.
+
+| Limit | Burst | Refill |
+| --- | --- | --- |
+| Create a room | 20 | One every 10 seconds |
+| Join a room | 64 | One a second |
+| Reconnect over HTTP | 128 | Two a second |
+| Live rooms | 32 | When a room closes |
+
+Open WebSockets are capped too, per client and for the whole server. Those caps are
+configurable: see [DEPLOYMENT.md](DEPLOYMENT.md#connection-limits). A socket holds its slot
+from before the upgrade until its handler ends, however it ends.
+
+- A refused request gets 429 with `Retry-After`, which CORS exposes to the browser.
+  Preflights are not limited.
+- If the header is not configured, missing, or not one public address, the client is
+  unknown and these limits do not apply. The 256-room cap always does.
+- Request counters cover at most 10,000 clients. Idle ones are removed every minute; when
+  the table is full, a new client replaces an arbitrary one.
+- The registry counts live rooms under its own lock, with the capacity slots, using an
+  opaque key. Client keys stay in memory and are never saved, logged or sent to players.
 
 ## Game module
 
@@ -109,6 +136,23 @@ games and packs in every lobby view. Only the owner can send `select_game` or
 `select_pack`, and the server rejects anything not in the catalog. Zinger is the only
 registered game; the UI shows a disabled "Coming soon" tile beside it. The catalog is
 registered in `backend/cmd/server/main.go`.
+
+### Cached packs and health
+
+Each result below is cached in the backend process. Requests that arrive during a refresh
+share it, and a caller that gives up does not cancel it for the others. HTTP responses
+stay `no-store`.
+
+| Result | Used by | Reused for | Refresh limit | When a refresh fails |
+| --- | --- | --- | --- | --- |
+| Official packs | `/api/packs`, room catalogs | 1 minute | 3 seconds | Last good list, or an error if there is none; retried after 2 seconds |
+| Database check | `/healthz` | 5 seconds | 2 seconds | 503; checked again after 2 seconds |
+
+- `make seed` against a running backend can take up to one minute to appear.
+- `/healthz` reports a database outage within 7 seconds (5 seconds of reuse plus a
+  2-second check). `/api/packs` does not report one once it has a list.
+- The deploy workflow seeds before it starts the new backend, whose cache begins empty, so
+  its pack check sees the seeded packs.
 
 ## Data
 

@@ -506,3 +506,89 @@ Design choices:
   serving the app still points search engines at sonk.party.
 - JSON-LD uses `dangerouslySetInnerHTML` because React would escape the JSON. It accepts
   first-party constants only, and `<` is escaped.
+
+## 2026-12-14 - Room creation saves outside the registry lock
+
+- A creation counts toward the 256-room cap from before its catalog load until it fails or
+  its room closes, so a full server does no database work.
+- The creation save ignores client cancellation and has its own three-second limit across
+  all code retries. Canceling a commit leaves its outcome unknown and could leave an open
+  row with no live room. An abandoned room instead closes after the reconnect grace.
+- Shutdown waits for a creation save already in progress, then starts the room's actor,
+  which saves it as closed. If that save times out, its outcome is unknown; the reset at
+  the next startup closes any row it left open.
+
+## 2026-12-14 - Cache packs and health checks
+
+- `/healthz`, `/api/packs` and room catalogs each did database work per request. Packs are
+  now reused for one minute and health for five seconds; values are in
+  [ARCHITECTURE.md](ARCHITECTURE.md#cached-packs-and-health). Loading is on demand, with no
+  background timer, so an idle server still lets Neon suspend.
+- A failed pack refresh keeps serving the last good list, without an age limit. Packs change
+  only when seeded, and seeding needs the same database, so the list cannot go out of date
+  during an outage. Reconnects and socket authentication need the catalog, so an error would
+  lock players out of live rooms. Starting a game still reads prompts from the database.
+  Every failed refresh is logged, and `/healthz` never serves an earlier success instead.
+- `internal/cache` is about 60 lines of standard library. `golang.org/x/sync/singleflight`
+  was not added: it merges calls but has no expiry, detached context or stale value.
+
+## 2026-12-14 - WebSocket message limits and in-memory pings
+
+- A ping updates activity in the room actor only. The database does not store activity, so
+  saving it was only an audit timestamp refresh. `room_players.last_seen_at` now moves on
+  real room changes, not every 20 seconds.
+- Each connection may send five messages a second with a burst of 20. The client's fastest
+  steady traffic is four drafts a second plus pings; taps on votes, avatars and packs are
+  short bursts. Five a second also limits the transactions one flooding socket can cause.
+- Excess closes with 1013, not 1008, because the client ends the session on 1008. On 1013
+  it keeps the session and reconnects after a second, and sends nothing by itself except
+  authentication and pings, so it cannot loop without more input.
+- The limit is per connection and resets on reconnect. Limits per client address are
+  separate work.
+
+## 2026-12-14 - Limits per client address
+
+- One setting, `CLIENT_IP_HEADER`, names the header that the proxy sets. Render does not
+  publish its proxies' address ranges, so a list of trusted proxy addresses was not possible.
+  `X-Forwarded-For` is refused because callers can write its first entries.
+- An unknown client is not limited. The alternative, the connection's address, belongs to
+  the proxy on Render, so one busy player would lock out the whole site. The cost is that
+  abuse is limited only by the room cap until the setting is added. Private addresses also
+  count as unknown, since they can only be an internal proxy.
+- The numbers suit shared addresses: eight full parties can join at once and sixteen can
+  reload at once. A client may hold 32 rooms, an eighth of the server. They are estimates,
+  not measurements, and are constants until a playtest shows a need to tune them.
+- Refused requests cost nothing, so retrying early never extends the wait.
+- The frontend keeps the saved session after a 429 and does not retry by itself. It asks the
+  player to reload after the wait.
+- The limiter is about 60 lines of standard library; `golang.org/x/time/rate` has no
+  per-client expiry or size limit, so it was not added.
+
+## 2026-12-14 - Caps on open WebSockets
+
+- Three caps: total, per client and not yet authenticated. Defaults and reasons are in
+  [DEPLOYMENT.md](DEPLOYMENT.md#connection-limits). They are configurable, unlike the request
+  limits, because the right total depends on the host's memory and CPU.
+- Over a cap, the server refuses before the upgrade instead of closing an accepted socket,
+  which would cost the memory the cap protects. The browser then sees only close code 1006;
+  the client already backs off and stops after three retries, so it was not changed.
+- The existing socket of a player who reconnects is not evicted early. The room actor
+  closes it when the new one authenticates, and the caps leave room for the overlap.
+
+## 2026-12-14 - Home help modal
+
+- The home "?" icon opens a modal rather than a `/help` page. It covers only what the site is
+  and how to join friends; game rules and links stay out of it.
+- The page fades to near-black behind the modal instead of showing a translucent grey tint.
+- It uses the native `<dialog>` with `showModal()` instead of the installed Base UI dialog, because
+  the browser already provides inertness, Escape and the backdrop. A small key handler holds Tab,
+  because a native modal lets focus leave for the browser's own controls. No dependency was added.
+
+## 2026-12-14 - Batch changes on dev and release versions to master
+
+- Feature PRs now merge into a long-lived `dev` branch, and one versioned PR moves them to
+  `master`. Before, every PR had to be updated to the latest `master`, checked again and
+  deployed separately, and each deploy ended live rooms.
+- Release PRs use a merge commit, not a squash, so `dev` can fast-forward to `master`
+  afterwards. Branch protection and the deploy workflow are unchanged; checks still gate
+  every release. Steps are in [DEPLOYMENT.md](DEPLOYMENT.md#releasing-a-version).
