@@ -273,8 +273,9 @@ alone do not constitute a deployment or a completed playtest.
   several scenes (2026-12-08).
 - [ ] After the metadata deploys, verify sonk.party in Google Search Console and submit
   `/sitemap.xml` (2026-12-11).
+- [x] Add a "?" help modal to `/` covering the site and joining friends (2026-12-14).
 - [ ] The home page deliberately has no links, so `/games/zinger` is reachable only through the
-  sitemap. A visible "How to play" link would help search ranking; needs a design choice (2026-12-11).
+  sitemap. A visible link would help search ranking; needs a design choice (2026-12-11).
 - [ ] The `prod` stage of `frontend/Dockerfile` does not copy `public/`, so logos and audio are
   missing from that image. Vercel is unaffected; fix before Lightsail (found 2026-12-11).
 - [ ] Set `CLIENT_IP_HEADER` on Render and run the live check in

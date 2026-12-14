@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { HomeHelp } from "./home-help";
 import { RoomEntry } from "./room-entry";
 import { siteName } from "@/lib/site";
 import { useToast } from "@/lib/use-toast";
@@ -100,6 +102,8 @@ async function intent(
 }
 
 export function RoomLobby({ apiURL }: { apiURL: string }) {
+  // Follows replaceState too, so it stays right after joining or leaving a room.
+  const onHome = usePathname() === "/";
   const [name, setName] = useState("");
   const [sharedCode, setSharedCode] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -442,15 +446,18 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
   }
   if (!lobby) {
     return (
-      <RoomEntry
-        name={name}
-        code={code}
-        busy={busy}
-        onNameChange={setName}
-        onCodeChange={setCode}
-        onContinue={sharedCode ? () => void enter("join") : undefined}
-        onEnter={(action) => void enter(action)}
-      />
+      <>
+        {onHome && <HomeHelp />}
+        <RoomEntry
+          name={name}
+          code={code}
+          busy={busy}
+          onNameChange={setName}
+          onCodeChange={setCode}
+          onContinue={sharedCode ? () => void enter("join") : undefined}
+          onEnter={(action) => void enter(action)}
+        />
+      </>
     );
   }
 

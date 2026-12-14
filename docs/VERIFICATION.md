@@ -769,3 +769,19 @@ optional `RENDER_API_KEY` path, and a rollback.
   desktop Chrome: icons, labels and sliders share columns, the menu stays within a 320 px
   viewport, and the music volume survives a reload. The #10 open/close checks still pass.
 - Not verified: Safari, Firefox, real touch devices, screen-reader output and listening.
+
+## Home help modal (2026-12-14)
+
+- Local Docker stack with scripted Chromium (reduced motion) at 390x844, 375x667, 320x568, 667x375
+  and 1280x800: the "?" icon opened the modal by keyboard, Tab and Shift+Tab stayed inside, arrow
+  keys scrolled it, Escape and the close button returned focus to the icon, and the typed name and
+  room code survived on both entry steps. No horizontal overflow.
+- The icon was absent on `/lobby?room=CODE`, after `/?room=CODE` redirected, and inside a room; it
+  returned after leaving the room.
+- On the room-code step at 375x667 and smaller, the icon overlaps the card's empty top-right corner
+  by about 10 to 30 px and covers no control.
+- Not verified: Safari, Firefox, real phones and screen-reader output.
+- Later the same day the Zinger section and link were removed and the backdrop changed to a
+  near-black fade. Rechecked in Chromium at 320x568, 390x844 and 1280x800 with motion on: the
+  backdrop fades in and out, the modal fits without scrolling, Tab stays on Close, and Escape
+  returns focus to the icon. Reduced motion was not rechecked.

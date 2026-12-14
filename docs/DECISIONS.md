@@ -574,3 +574,12 @@ Design choices:
   the client already backs off and stops after three retries, so it was not changed.
 - The existing socket of a player who reconnects is not evicted early. The room actor
   closes it when the new one authenticates, and the caps leave room for the overlap.
+
+## 2026-12-14 - Home help modal
+
+- The home "?" icon opens a modal rather than a `/help` page. It covers only what the site is
+  and how to join friends; game rules and links stay out of it.
+- The page fades to near-black behind the modal instead of showing a translucent grey tint.
+- It uses the native `<dialog>` with `showModal()` instead of the installed Base UI dialog, because
+  the browser already provides inertness, Escape and the backdrop. A small key handler holds Tab,
+  because a native modal lets focus leave for the browser's own controls. No dependency was added.
