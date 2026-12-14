@@ -13,8 +13,8 @@ names remain `soc-party`. Browser storage keys use the `sonk-party.` prefix
 room recovery, so add a migration if one is ever needed after launch.
 
 Page metadata comes from `pageMetadata` in `src/lib/site.ts`. Public game copy lives in
-`src/games/catalog.ts`, which drives `/games/<id>`, share images, the sitemap and JSON-LD; keep it
-in step with the game rules. Rooms and diagnostics stay `noindex`.
+`src/games/catalog.ts`, which drives `/games/<id>`, the home help modal, share images, the sitemap and JSON-LD;
+keep it in step with the game rules. Rooms and diagnostics stay `noindex`.
 
 Colocate meaningful `.test.tsx` tests; use Vitest + React Testing Library, mock fetch
 at the boundary and assert visible outcomes including failure states.

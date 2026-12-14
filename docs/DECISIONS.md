@@ -506,3 +506,13 @@ Design choices:
   serving the app still points search engines at sonk.party.
 - JSON-LD uses `dangerouslySetInnerHTML` because React would escape the JSON. It accepts
   first-party constants only, and `<` is escaped.
+
+## 2026-12-14 - Home help modal
+
+- The home "?" icon opens a modal rather than a `/help` page, reusing the copy in
+  `frontend/src/games/catalog.ts`. The copy itself is unchanged, so game pages, JSON-LD, the
+  sitemap and share images are unaffected.
+- It uses the native `<dialog>` with `showModal()` instead of the installed Base UI dialog, whose
+  content is mounted only in the browser, so the `/games/zinger` link is in the server-rendered
+  HTML. A small key handler wraps Tab, because a native modal lets focus leave for the browser's
+  own controls. No dependency was added.

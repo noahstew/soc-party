@@ -21,12 +21,19 @@ registered catalog. Zinger is currently registered with published packs loaded
 from the game database, currently Original and NSFW. New game registrations supply
 their own catalog source; frontend rendering and room storage accept their IDs.
 
-Home shows only the `room-entry.tsx` admission card. Continue validates the player
+Home shows the `room-entry.tsx` admission card and the `home-help.tsx` icon. Continue validates the player
 name and flips to Connect/Create Room; editing the name preserves both fields.
 Inactive faces are inert and hidden from assistive technology, focus follows the
 active step, and reduced motion disables the flip transition. Admission success
 uses the global success toast. Shared-link admission and session recovery remain
 owned by `room-lobby.tsx`; no additional icon or animation dependency is needed.
+
+`home-help.tsx` is the "?" icon and its native `<dialog>` help modal. `room-lobby.tsx`
+renders it outside the flipping card, and only while the path is `/`, so invite links and
+rooms never show it. Game steps and FAQ come from `games/catalog.ts` and the introduction
+from `lib/site.ts`; only the joining text is written there. Links open in a new tab so a
+typed name is not lost. Tab wraps inside the modal because `showModal()` alone lets focus
+move to the browser's own controls.
 
 The badge retains its slight tilt. The room face has a Back control above the
 room-code field. Each face keeps its natural height; a ResizeObserver tracks the
