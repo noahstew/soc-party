@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAudio, type AudioTrack } from "@/lib/use-audio";
 
@@ -8,6 +8,7 @@ export function AudioController({ track }: { track: AudioTrack | null }) {
   const [open, setOpen] = useState(false);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [effectsVolume, setEffectsVolume] = useState(() => {
     try {
@@ -21,9 +22,24 @@ export function AudioController({ track }: { track: AudioTrack | null }) {
   });
   useAudio(track, volume, muted, effectsVolume);
 
+  // Touch presses outside do not always move focus, so blur alone misses them.
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside, true);
+    return () =>
+      document.removeEventListener("pointerdown", closeOutside, true);
+  }, [open]);
+
   return (
     <div
-      className="fixed top-4 right-4 z-40"
+      ref={root}
+      // Focusable so presses on labels, padding and Safari's unfocusable controls
+      // keep focus in here instead of dropping it, which would close the menu.
+      tabIndex={-1}
+      className="fixed top-4 right-4 z-40 outline-none"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}

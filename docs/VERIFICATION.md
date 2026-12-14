@@ -749,3 +749,14 @@ optional `RENDER_API_KEY` path, and a rollback.
 - Custom 404 page: unknown routes and unknown games return status 404 with its content, its
   title and `noindex`; viewed in Chrome at desktop and narrow widths.
 - Not verified: the deployed site, Google indexing, and previews in real chat apps.
+
+## Audio settings menu stays open (2026-12-14, #10)
+
+- `make check` exit 0 with 145 frontend tests. The new tests move focus the way browsers do on
+  press; the press-inside and outside-touch cases fail on the previous component.
+- Scripted the lobby menu in Chromium at 1280x800, Chromium with emulated touch at 320x640 and
+  desktop Chrome, before and after. Before, pressing the label, icon or padding closed it; after,
+  it stays open. Slider presses (and mouse drags) change the value and keep it open. Outside
+  press, the gear and Escape close it, and so does tabbing out on desktop.
+- Not verified: Safari (its slider behavior is simulated in a unit test only), Firefox and real
+  touch devices.
