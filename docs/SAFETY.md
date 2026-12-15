@@ -29,7 +29,7 @@ rates the risk for this design. **Overall risk: low.**
 
 | Harm | Risk | Why | Controls |
 | --- | --- | --- | --- |
-| Child sexual exploitation and abuse: grooming | Low | No direct messages, profiles, images or contact details; a stranger needs the room code; everything is visible to the whole room; rooms end within 2 hours and names cannot be searched | Terms ban sharing personal information and sexual content involving minors; kick; report by email. The NSFW pack (below) is the main aggravating factor for a mixed-age room |
+| Child sexual exploitation and abuse: grooming | Low | No direct messages, profiles, images or contact details; a stranger needs the room code; everything is visible to the whole room; rooms end within 2 hours and names cannot be searched | Terms ban sharing personal information and sexual content involving minors; kick; report by email. The Mature (18+) pack (below) is the main aggravating factor for a mixed-age room |
 | Child sexual abuse material | Negligible | Text only, 45 characters, no uploads, and text is never turned into clickable links | Terms; report by email |
 | Terrorism, hate, harassment, threats | Low | Short text seen by a small private group that chose to play together; nothing is broadcast or kept | Terms; kick; report |
 | Fraud, scams, illegal goods | Negligible | No payments, links, profiles or reach beyond the room | Terms |
@@ -43,7 +43,7 @@ There is no in-game "report this answer" button (optional in #17; not built).
 
 **Residual risks to track.** A room code posted publicly lets strangers into a game with
 younger players. Display names cannot be filtered today (see the blocklist decision below).
-The NSFW pack can be picked by any room owner.
+The Mature (18+) pack can be picked by any room owner; its title carries the age label.
 
 ## Children's privacy: Children's Code self-assessment and light DPIA
 
@@ -99,33 +99,28 @@ job interviews). A few invite mild romantic or cheeky answers but are fine for t
 "Something you could say about your car but not your partner", "The most inappropriate thing
 to put on a company business card".
 
-**NSFW (50 prompts): not suitable for 13+.** It is an adult pack by design and its title says
-so. It contains strong profanity, sexual themes, death and crime jokes, and one prompt about a
-real person linked to child sexual abuse. Examples:
+**Mature (18+) (50 prompts, slug `nsfw`): not suitable for 13+.** It is an adult pack by
+design. It contains strong profanity, sexual themes, and death and crime jokes. Examples:
 
 - "The most fucked-up thing to find in your dead husband's will." (also prompts 13, 25, 31, 46)
-- "The one thing Epstein definitely didn't want released in the files." (real person; child
-  sexual abuse context)
 - "The worst possible thing to yell during sex."
 - "The real reason Grandma's OnlyFans account got suspended."
 - "A rejected slogan for a sperm bank."
 - "A deeply inappropriate new flavor of edible underwear."
 - "A name for a company selling used sex toys."
 
-Today any room owner can select it, with no warning or age statement, while the site admits
-players from 13. Options, **pending owner decision**:
+**Owner decision, 2026-12-14:** keep the pack, renamed from "NSFW" to **"Mature (18+)"** so its
+title is the age label wherever it is listed. A prompt that named a real person in a child
+sexual abuse context was replaced with "The one thing a billionaire definitely didn't want
+released in the files.", and a seed test keeps that name out. The slug stays `nsfw`, so
+existing selections keep working and re-running the seed updates the title and prompt in
+place. There is no age check: the label is a self-declared warning. Original is selected by
+default and stays the default.
 
-1. Remove the NSFW pack from the seed and catalog for launch.
-2. Keep it but label it "18+" in the lobby, show a short warning when the owner selects it,
-   and state in the Terms that 18+ packs are for adults only (self-declared; there is no age
-   check).
-3. Keep it, but remove the Epstein prompt and soften the strongest sexual prompts.
+Not done, possible follow-ups: a short warning when the room owner picks the pack, and a line
+in the Terms that 18+ packs are for adults only.
 
-Recommendation: option 2 at minimum, together with removing the Epstein prompt (option 3 for
-that one prompt), before marketing. Original is selected by default and should stay the
-default.
-
-## Display-name blocklist (#17): pending owner decision
+## Display-name blocklist (#17): decided, no filter
 
 Names appear in the lobby, during the game and on the podium for everyone in the room. They do
 not appear in invite links or share previews, which carry only the room code.
@@ -137,8 +132,8 @@ not appear in invite links or share previews, which carry only the room code.
 | C. Third-party word list package | Larger list maintained by others | New dependency and licence; lists are noisy and English-centric; still evadable |
 | D. Moderation API | Better accuracy | Sends player text to a third party (privacy and Children's Code cost), latency, cost and a new processor |
 
-Recommendation: **B**. Put a short, curated list (slurs and explicit sexual terms) in the
-platform's name validation on the server, match on a normalised form, reject with a neutral
-message ("Choose a different name"), and log only that a name was refused. Do not filter answers:
-they are short, ephemeral and comedic, and false positives would hurt the game. Keep kick and
-email reports as the main control. **Status: pending owner decision.**
+**Owner decision, 2026-12-14: A, no filter**, for names and answers. There are no public rooms
+or room browser: players can only join a room whose code or link someone shared with them, so
+everyone in a room was invited by someone they know. The room owner's kick and email reports to
+support@sonk.party are the controls. Revisit this if public rooms, matchmaking, accounts or
+community content are added.

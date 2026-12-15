@@ -177,7 +177,7 @@ erDiagram
   prompt_packs ||--o{ prompts : contains
 ```
 
-- The seed loads two official packs, **Original** and **NSFW**, with 50 prompts each.
+- The seed loads two official packs, **Original** and **Mature (18+)** (slug `nsfw`), with 50 prompts each.
 - Only published official packs and their approved prompts are served.
 - Game state, answers, votes and results are **not** persisted. Room and membership rows
   are audit records, not recovery data: a restart closes all rooms. Run exactly one

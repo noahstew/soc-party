@@ -697,9 +697,12 @@ earlier daily-only idea; this is not approval for third-party analytics or track
   deleted 24 hours after room creation. Kick, the Terms and reports to support@sonk.party
   are the controls. The illegal-content risk assessment and the Children's Code
   self-assessment are in [SAFETY.md](SAFETY.md); overall risk is low.
-- The NSFW pack and a display-name blocklist are open owner decisions, recorded in SAFETY.md
-  and the plan's Backlog. Ads, third-party analytics, identifiers in the usage totals, accounts
-  and community content each require SAFETY.md to be revisited first.
+- Owner decisions, same day: the NSFW pack is renamed **"Mature (18+)"** (slug `nsfw`
+  unchanged) and its prompt naming a real person in a child-abuse context is replaced. There is
+  **no filter** on display names or answers: rooms are invite-only by code or link, so kick and
+  email reports suffice. Details in SAFETY.md. Ads, third-party analytics, identifiers in the
+  usage totals, public rooms, accounts and community content each require SAFETY.md to be
+  revisited first.
 
 ## 2026-12-14 - Privacy Policy and no consent banner
 
