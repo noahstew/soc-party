@@ -830,7 +830,7 @@ earlier daily-only idea; this is not approval for third-party analytics or track
   Those now close with 1013, which the protocol already documents as "session still valid", so
   no message or field changed.
 
-## 2026-12-15 - Launch checks the owner closed (#20, #21, #15)
+## 2026-12-15 - Launch checks the owner closed (#20, #21, #15, #34)
 
 - **Brand name (#20):** the owner's trademark check found no conflict for "sonk.party", so the
   site keeps the name. Only the game needed a new name (see "Rename Zinger to sonk").
@@ -840,3 +840,5 @@ earlier daily-only idea; this is not approval for third-party analytics or track
 - **Legal review (#15):** the owner reviewed `/terms` and `/privacy` and accepts them without a
   lawyer's review. This replaces the "a lawyer should review" notes in the Terms of Use and
   Privacy Policy entries above.
+- **Support address (#34):** the owner set up Cloudflare Email Routing for support@sonk.party
+  on 2026-12-15. The private inbox it forwards to stays out of this repository.

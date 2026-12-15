@@ -311,9 +311,11 @@ alone do not constitute a deployment or a completed playtest.
 - [x] The home page deliberately has no links, so `/games/sonk` is reachable only through the
   sitemap. A visible link would help search ranking; needs a design choice (2026-12-11). Done
   2026-12-14: the site-wide footer links "How to play sonk" and "Feedback and support" (#40, #34).
-- [ ] Owner: enable Cloudflare Email Routing for support@sonk.party, send a test email and decide
+- [x] Owner: enable Cloudflare Email Routing for support@sonk.party, send a test email and decide
   how to reply without exposing a personal address; then confirm the MX/TXT values in
   [DEPLOYMENT.md](DEPLOYMENT.md#dns-records-to-keep). Do this before the next release to `master`, which publishes the footer link (#34).
+  Done 2026-12-15: the owner set up Email Routing; the MX, SPF and DKIM records are live and
+  listed in DEPLOYMENT.md.
 - [ ] The `prod` stage of `frontend/Dockerfile` does not copy `public/`, so logos and audio are
   missing from that image. Vercel is unaffected; fix before Lightsail (found 2026-12-11).
 - [x] Set `CLIENT_IP_HEADER` on Render and run the live check in

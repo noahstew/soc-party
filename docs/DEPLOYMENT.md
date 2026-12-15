@@ -203,15 +203,14 @@ database credentials. Log counts and error values only.
 ### DNS records to keep
 
 Besides the web records in the table above, these records in Cloudflare DNS must survive any
-future DNS change (for example the Lightsail switch). Checked with `nslookup` against
-1.1.1.1 on 2026-12-14.
+future DNS change (for example the Lightsail switch). Checked with `dig` on 2026-12-15.
 
 | Type | Host | Value | Purpose | Status |
 | --- | --- | --- | --- | --- |
-| MX | @ | `route1.mx.cloudflare.net`, `route2.mx.cloudflare.net`, `route3.mx.cloudflare.net` (priorities set by Cloudflare) | Cloudflare Email Routing for support@sonk.party (#34) | **Not set up yet**: no MX record exists. Cloudflare creates these when Email Routing is enabled; the owner must confirm the values afterwards |
-| TXT | @ | `v=spf1 include:_spf.mx.cloudflare.net ~all` | SPF for Email Routing | **Not set up yet**; created with the MX records |
-| TXT | `cf2024-1._domainkey` | DKIM key created by Cloudflare | DKIM for Email Routing | **Not set up yet**; created with the MX records if Cloudflare adds one |
-| TXT | @ | `google-site-verification=HMGvmerEYLlg3Nv5HR8YeEhXWcBBiif4wP2Ti3_zdeI` | Google Search Console domain verification (#40) | Present. Whether verification and the sitemap submission are complete is not recorded yet |
+| MX | @ | `route1.mx.cloudflare.net`, `route2.mx.cloudflare.net`, `route3.mx.cloudflare.net` (priorities set by Cloudflare) | Cloudflare Email Routing for support@sonk.party (#34) | Present; Email Routing set up by the owner 2026-12-15 |
+| TXT | @ | `v=spf1 include:_spf.mx.cloudflare.net ~all` | SPF for Email Routing | Present |
+| TXT | `cf2024-1._domainkey` | DKIM key created by Cloudflare | DKIM for Email Routing | Present |
+| TXT | @ | `google-site-verification=HMGvmerEYLlg3Nv5HR8YeEhXWcBBiif4wP2Ti3_zdeI` | Google Search Console domain verification (#40) | Present; the site is verified and the sitemap was submitted (2026-12-14) |
 
 Email Routing only forwards mail. The private inbox it forwards to is configured in the
 Cloudflare dashboard and must never be written into this repository. Only one SPF TXT
