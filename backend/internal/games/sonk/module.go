@@ -1,4 +1,4 @@
-package zinger
+package sonk
 
 import (
 	"time"
@@ -8,7 +8,7 @@ import (
 
 type Module struct{ Config Config }
 
-func (Module) ID() string { return "zinger" }
+func (Module) ID() string { return "sonk" }
 
 func (m Module) Transition(state, event any, input games.Input) (any, []any, error) {
 	var next *State

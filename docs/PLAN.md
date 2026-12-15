@@ -65,9 +65,9 @@ not authorize third-party analytics, campaign tracking or recognizing returning 
 
 **Done when:** Two independent browsers create/join, owner can kick, valid reconnect restores identity, expired rooms disappear, race and check suites pass.
 
-### M2, Zinger engine and UI [status: done]
+### M2, sonk engine and UI [status: done]
 
-**Goal:** Play the three-round original answer-and-vote game specified in docs/games/zinger.md.
+**Goal:** Play the three-round original answer-and-vote game specified in docs/games/sonk.md.
 
 **In scope:** Pure engine, selected-pack retrieval through sqlc, protocol, room lifecycle,
 mobile player views, privacy and full-game verification. No game/result persistence.
@@ -108,7 +108,7 @@ M3 complete before those checks pass. No separate in-memory prompt implementatio
 
 ### M4, Ad-free playtest MVP [status: in progress]
 
-**Goal:** Invited groups complete the existing Zinger on individual devices over
+**Goal:** Invited groups complete the existing sonk on individual devices over
 HTTPS. Current gameplay, official packs, guest identities and room controls define
 MVP feature scope. No new game features are required before test plays.
 
@@ -305,9 +305,9 @@ alone do not constitute a deployment or a completed playtest.
   listed in [DEPLOYMENT.md](DEPLOYMENT.md#dns-records-to-keep); confirming verification, the
   sitemap submission and indexing requests remain owner steps (#40).
 - [x] Add a "?" help modal to `/` covering the site and joining friends (2026-12-14).
-- [x] The home page deliberately has no links, so `/games/zinger` is reachable only through the
+- [x] The home page deliberately has no links, so `/games/sonk` is reachable only through the
   sitemap. A visible link would help search ranking; needs a design choice (2026-12-11). Done
-  2026-12-14: the site-wide footer links "How to play Zinger" and "Feedback and support" (#40, #34).
+  2026-12-14: the site-wide footer links "How to play sonk" and "Feedback and support" (#40, #34).
 - [ ] Owner: enable Cloudflare Email Routing for support@sonk.party, send a test email and decide
   how to reply without exposing a personal address; then confirm the MX/TXT values in
   [DEPLOYMENT.md](DEPLOYMENT.md#dns-records-to-keep). Do this before the next release to `master`, which publishes the footer link (#34).
@@ -361,11 +361,11 @@ alone do not constitute a deployment or a completed playtest.
   analytics (#14, 2026-12-14).
 - [ ] The dashboard (#29) needs a read-only database login limited to `usage_hours`,
   `usage_games` and `usage_now` (2026-12-14).
-- [x] `zinger-podium.test.tsx` "reveals third, second, drumroll, first..." failed twice in a
+- [x] `sonk-podium.test.tsx` "reveals third, second, drumroll, first..." failed twice in a
   full `make check` on a loaded machine (`clearRect` of null inside canvas-confetti's frame
   callback) and passed alone and in CI (found 2026-12-14).
   Fixed 2026-12-14 (#37): jsdom has no 2D canvas, so the test now mocks canvas-confetti
-  like `zinger-motion.test.tsx`; confetti behaviour stays covered there.
+  like `sonk-motion.test.tsx`; confetti behaviour stays covered there.
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect
   the current 50 prompts, retain normalized uniqueness coverage, explicitly verify
@@ -381,7 +381,7 @@ alone do not constitute a deployment or a completed playtest.
   questions. Verify metadata, normalized cross-pack uniqueness, repeated-seed
   IDs/content, make check, make integration and live catalog (2026-11-14).
 
-- [x] Consolidate OG and Extended into the single Original Zinger pack, preserving
+- [x] Consolidate OG and Extended into the single Original sonk pack, preserving
   all 32 seed questions, question IDs and saved room selections. Verify migration
   regression coverage, repeated seed, make check and make integration (2026-11-14).
 
@@ -412,11 +412,11 @@ alone do not constitute a deployment or a completed playtest.
   window, respect reduced motion and verify regression coverage plus `make check`
   (requested 2026-11-13; authorized presentation work ahead of M9).
 
-- [x] Add modular Zinger selection/submission sound effects and an independent,
+- [x] Add modular sonk selection/submission sound effects and an independent,
   saved effects volume with an icon in audio settings; verify regression coverage
   and `make check` (requested 2026-11-13).
 
-- [x] Share a modular audio controller across lobby/gameplay, loop Zinger answering
+- [x] Share a modular audio controller across lobby/gameplay, loop sonk answering
   music and play voting once per voting phase; replace the music button with a
   gear menu containing volume and mute controls, with regression coverage and
   `make check` (requested 2026-11-13).
@@ -445,6 +445,15 @@ alone do not constitute a deployment or a completed playtest.
   pass each member's injected Seen timestamp through SQL before using it for analytics.
 
 - Upgrade ESLint/TypeScript when Next lint plugin peer ranges support current majors.
+
+- [x] Rename the game Zinger to sonk (#71, owner decision 2026-12-14, after a trademark check
+  found a similar Steam game called "Zingers"): game ID, package, routes, assets and docs, a
+  platform migration for stored game IDs and a permanent `/games/zinger` -> `/games/sonk`
+  redirect. See DECISIONS, "Rename Zinger to sonk".
+- [ ] Owner: redesign the sonk logo. `frontend/public/sonk/logo.png` (game header, game page
+  and share images) still reads "ZINGER" (#71).
+- [ ] Owner: after the release, submit `/games/sonk` (or the sitemap again) in Google Search
+  Console and check that `/games/zinger` reports a redirect (#71).
 
 ## Requested frontend foundation work
 
@@ -489,10 +498,10 @@ Schema preparation does not complete or skip M2/M3 behavior and acceptance.
 
 ## Requested platform presentation updates
 
-- [x] Rename the first game to Zinger, preserving existing content.
+- [x] Rename the first game to Zinger, preserving existing content (renamed again to sonk in #71).
 - [x] Move home status card to /health.
 - [x] Make the home page a general Soc Party entry point.
-- [x] Add room game selection with Zinger and a disabled coming-soon option.
+- [x] Add room game selection with sonk and a disabled coming-soon option.
 
 One commit per task; gameplay remains outside this request.
 
@@ -550,8 +559,8 @@ One commit per task; gameplay remains outside this request.
 - [x] Remove the green selection indicator from Room tab game cards and center
   their content; verify regression coverage and `make check` (2026-11-13).
 
-- [x] Replace Zinger text branding in the lobby game tile and gameplay heading
-  with `/zinger/logo.png`, preserve accessible names, and verify `make check`
+- [x] Replace sonk text branding in the lobby game tile and gameplay heading
+  with `/sonk/logo.png`, preserve accessible names, and verify `make check`
   (83 frontend tests; requested 2026-11-13).
 
 - [x] Rename frontend branding and package to sonk.party, document planned domain
@@ -599,14 +608,14 @@ This does not complete M3 content sampling or authorize M2 gameplay/start phases
 
 ## Requested Extended seed pack
 
-- [x] Add the official Zinger Extended pack with three original prompts, include it
+- [x] Add the official sonk Extended pack with three original prompts, include it
   alongside OG in `make seed`, verify contents and repeated-seed idempotency, and
   apply the seed to the development database. Room selection/gameplay stays outside
   this seed-only request.
 
 ## Requested scalable lobby catalog
 
-- [x] Commit the Extended seed, load published Zinger packs into lobby projections,
+- [x] Commit the Extended seed, load published sonk packs into lobby projections,
   support registered game catalogs and persistent multiple-pack selections, and
   render game/pack buttons in bounded scroll grids with one disabled Coming Soon
   button as the final grid tile in each. Verify authorization, validation, catalog refresh, readiness,
@@ -638,7 +647,7 @@ if production catalogs exceed practical snapshot/rendering sizes.
   regression tests for quick, slow and unreachable servers, and documentation
   (2026-12-07). Real cold-start behaviour on Render is not yet verified.
 
-## Requested Zinger animations
+## Requested sonk animations
 
 - [x] Replace the CSS scene keyframes with GSAP game-show motion in the neobrutalist
   style (slam, drop, tilt, squash, small overshoot, then still): round intro stamp and

@@ -3,7 +3,7 @@
 Design notes for contributors. For a short overview, see "System architecture" in the
 [README](../README.md#system-architecture).
 
-**Implemented:** rooms and lobby, Zinger gameplay (live state in memory), platform and
+**Implemented:** rooms and lobby, sonk gameplay (live state in memory), platform and
 game databases, seeded prompt packs, and a deployed test environment
 ([DEPLOYMENT.md](DEPLOYMENT.md)).
 **Planned:** accounts (M5), user-submitted prompts (M6), ads (M7) and a second game (M8).
@@ -16,7 +16,7 @@ flowchart LR
   Browser[Player browser] -->|loads pages| Next[Next.js server]
   Next -->|"/health page: HTTP"| Go[Go API]
   Browser -->|HTTP room admission + WebSocket| Go
-  Go -->|pgx / sqlc| DB[(PostgreSQL<br/>party + zinger)]
+  Go -->|pgx / sqlc| DB[(PostgreSQL<br/>party + sonk)]
 ```
 
 There is no host screen: every participant's browser shows the shared game state and
@@ -109,9 +109,9 @@ flowchart LR
 ```
 
 [backend/internal/games](../backend/internal/games/) defines the module interface and
-registry; `zinger/` holds the rules engine, per-player projections and the adapter.
+registry; `sonk/` holds the rules engine, per-player projections and the adapter.
 The engine never reads a clock, database or network. Rules are specified in
-[games/zinger.md](games/zinger.md).
+[games/sonk.md](games/sonk.md).
 
 Starting a game:
 
@@ -125,7 +125,7 @@ During play the room routes player intents and presence changes to the module, k
 reschedulable timer for the next deadline, and sends each player their own `game_state`.
 Clients count down from server-supplied times and keep only unsent input locally.
 
-**Known coupling:** the room runtime in `platform/rooms.go` still uses Zinger's types
+**Known coupling:** the room runtime in `platform/rooms.go` still uses sonk's types
 directly (players, intents, deadlines). A second game needs that generalized, not just a
 new module.
 
@@ -139,7 +139,7 @@ mirrors it. Message reference: [PROTOCOL.md](PROTOCOL.md).
 
 Each room stores a `gameId` and its selected pack slugs, and includes the available
 games and packs in every lobby view. Only the owner can send `select_game` or
-`select_pack`, and the server rejects anything not in the catalog. Zinger is the only
+`select_pack`, and the server rejects anything not in the catalog. sonk is the only
 registered game; the UI shows a disabled "Coming soon" tile beside it. The catalog is
 registered in `backend/cmd/server/main.go`.
 
@@ -164,12 +164,13 @@ stay `no-store`.
 
 One PostgreSQL instance holds two databases, each with its own goose migrations and sqlc
 output package. The game database URL is derived from `DATABASE_URL` by replacing the
-database name with `zinger`; the migrator creates it if needed.
+database name with `zinger` (a legacy name kept when the game was renamed to sonk; see
+DECISIONS, "Rename Zinger to sonk"); the migrator creates it if needed.
 
 | Database | Tables in use | Present but unused |
 | --- | --- | --- |
 | `party` (platform) | `rooms`, `room_players`, `usage_hours`, `usage_games`, `usage_now` | Early `prompt_packs`, `prompts` |
-| `zinger` (game) | `prompt_packs`, `prompts` | `game_sessions`, `game_players`, `rounds`, `matchups`, `answers`, `votes` |
+| `zinger` (game, sonk content) | `prompt_packs`, `prompts` | `game_sessions`, `game_players`, `rounds`, `matchups`, `answers`, `votes` |
 
 ```mermaid
 erDiagram
@@ -244,7 +245,7 @@ Paths above are relative to [frontend/src](../frontend/src/).
   Next replaces a layout's `openGraph` and `twitter` objects instead of merging them.
 - **Live tab titles** are set in the browser by `useDocumentTitle`, called from
   `platform/room-lobby.tsx`. The lobby shows the selected game and player count;
-  `games/zinger-title.ts` maps each Zinger phase to a title. Leaving a room restores the
+  `games/sonk-title.ts` maps each sonk phase to a title. Leaving a room restores the
   page's own title. Crawlers never see these.
 - **Share images** are rendered to PNG at build time from the logos in `public/`.
 - **`robots.txt`** allows everything: a crawler must be able to fetch a page to see its

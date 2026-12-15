@@ -6,9 +6,9 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { playSoundEffect, zingerEffects } from "@/lib/sound-effects";
+import { playSoundEffect, sonkEffects } from "@/lib/sound-effects";
 import { AudioController } from "./audio-controller";
-import { zingerAudio } from "@/games/zinger-audio";
+import { sonkAudio } from "@/games/sonk-audio";
 import type { GameState } from "@/lib/protocol";
 
 let audio: FakeAudio;
@@ -91,14 +91,14 @@ describe("audio controller", () => {
     expect(audio.effects.gain.value).toBe(0.25);
     expect(audio.volume.gain.value).toBe(1);
     expect(localStorage.getItem("sonk-party.effects-volume")).toBe("0.25");
-    act(() => playSoundEffect(zingerEffects.select));
+    act(() => playSoundEffect(sonkEffects.select));
     await waitFor(() => expect(audio.sources).toHaveLength(2));
     expect(audio.sources[1].loop).toBe(false);
-    act(() => playSoundEffect(zingerEffects.select));
+    act(() => playSoundEffect(sonkEffects.select));
     await waitFor(() => expect(audio.sources).toHaveLength(3));
     expect(fetch).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole("button", { name: "Mute sound effects" }));
-    act(() => playSoundEffect(zingerEffects.select));
+    act(() => playSoundEffect(sonkEffects.select));
     expect(audio.effects.gain.value).toBe(0);
     expect(audio.sources).toHaveLength(3);
     view.unmount();
@@ -138,12 +138,12 @@ describe("audio controller", () => {
     await waitFor(() => expect(audio.sources).toHaveLength(1));
     fireEvent.click(screen.getByRole("button", { name: "Audio settings" }));
     fireEvent.click(screen.getByRole("button", { name: "Mute music" }));
-    rerender(<AudioController track={zingerAudio(state)} />);
+    rerender(<AudioController track={sonkAudio(state)} />);
     await waitFor(() => expect(audio.sources).toHaveLength(2));
     expect(audio.sources[0].stop).toHaveBeenCalledOnce();
     expect(audio.sources[1].loop).toBe(true);
     expect(fetch).toHaveBeenCalledWith(
-      "/audio/songs/zinger/gameplay.mp3",
+      "/audio/songs/sonk/gameplay.mp3",
       expect.anything(),
     );
     const voting = {
@@ -151,17 +151,17 @@ describe("audio controller", () => {
       phase: "matchup_voting" as const,
       matchupId: "a",
     };
-    rerender(<AudioController track={zingerAudio(voting)} />);
+    rerender(<AudioController track={sonkAudio(voting)} />);
     await waitFor(() => expect(audio.sources).toHaveLength(3));
     expect(audio.sources[1].stop).toHaveBeenCalledOnce();
     expect(audio.sources[2].loop).toBe(false);
     expect(fetch).toHaveBeenCalledWith(
-      "/audio/songs/zinger/voting.mp3",
+      "/audio/songs/sonk/voting.mp3",
       expect.anything(),
     );
     rerender(
       <AudioController
-        track={zingerAudio({
+        track={sonkAudio({
           ...voting,
           serverNowMs: 2000,
           voteSubmitted: true,
@@ -173,7 +173,7 @@ describe("audio controller", () => {
     rerender(<AudioController track={null} />);
     expect(audio.sources[2].stop).toHaveBeenCalledOnce();
     rerender(
-      <AudioController track={zingerAudio({ ...voting, matchupId: "b" })} />,
+      <AudioController track={sonkAudio({ ...voting, matchupId: "b" })} />,
     );
     await waitFor(() => expect(audio.sources).toHaveLength(4));
     expect(fetch).toHaveBeenCalledTimes(3);
@@ -190,11 +190,11 @@ describe("audio controller", () => {
 
   it("maps final answering/voting and silences other game phases", () => {
     expect(
-      zingerAudio({ ...state, phase: "final_answering", round: 3 }),
-    ).toMatchObject({ loop: true, url: "/audio/songs/zinger/gameplay.mp3" });
+      sonkAudio({ ...state, phase: "final_answering", round: 3 }),
+    ).toMatchObject({ loop: true, url: "/audio/songs/sonk/gameplay.mp3" });
     expect(
-      zingerAudio({ ...state, phase: "final_voting", round: 3 }),
-    ).toMatchObject({ loop: false, url: "/audio/songs/zinger/voting.mp3" });
+      sonkAudio({ ...state, phase: "final_voting", round: 3 }),
+    ).toMatchObject({ loop: false, url: "/audio/songs/sonk/voting.mp3" });
     for (const phase of [
       "round_intro",
       "matchup_reveal",
@@ -202,40 +202,38 @@ describe("audio controller", () => {
       "final_reveal",
       "game_over",
     ] as const) {
-      expect(zingerAudio({ ...state, phase })).toBeNull();
+      expect(sonkAudio({ ...state, phase })).toBeNull();
     }
   });
 
   it("plays leaderboards once per round scoreboard and stops on exit", async () => {
     const scoreboard = { ...state, phase: "round_scoreboard" as const };
     const { rerender, unmount } = render(
-      <AudioController track={zingerAudio(scoreboard)} />,
+      <AudioController track={sonkAudio(scoreboard)} />,
     );
     await waitFor(() => expect(audio.sources).toHaveLength(1));
     expect(fetch).toHaveBeenCalledWith(
-      "/audio/songs/zinger/leaderboards.mp3",
+      "/audio/songs/sonk/leaderboards.mp3",
       expect.anything(),
     );
     expect(audio.sources[0].loop).toBe(false);
     rerender(
       <AudioController
-        track={zingerAudio({ ...scoreboard, serverNowMs: 2000 })}
+        track={sonkAudio({ ...scoreboard, serverNowMs: 2000 })}
       />,
     );
     expect(audio.sources).toHaveLength(1);
     rerender(
-      <AudioController
-        track={zingerAudio({ ...state, phase: "round_intro" })}
-      />,
+      <AudioController track={sonkAudio({ ...state, phase: "round_intro" })} />,
     );
     expect(audio.sources[0].stop).toHaveBeenCalledOnce();
     rerender(
-      <AudioController track={zingerAudio({ ...scoreboard, round: 2 })} />,
+      <AudioController track={sonkAudio({ ...scoreboard, round: 2 })} />,
     );
     await waitFor(() => expect(audio.sources).toHaveLength(2));
     expect(audio.sources[1].loop).toBe(false);
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(zingerAudio({ ...scoreboard, round: 3 })).toBeNull();
+    expect(sonkAudio({ ...scoreboard, round: 3 })).toBeNull();
     unmount();
     expect(audio.sources[1].stop).toHaveBeenCalledOnce();
   });
@@ -259,7 +257,7 @@ describe("audio controller", () => {
       }),
     );
     const { rerender, unmount } = render(<AudioController track={waiting} />);
-    rerender(<AudioController track={zingerAudio(state)} />);
+    rerender(<AudioController track={sonkAudio(state)} />);
     await waitFor(() => expect(audio.sources).toHaveLength(1));
     unmount();
     await act(async () => {
@@ -276,7 +274,7 @@ describe("audio controller", () => {
     expect(audio.sources).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Audio settings" }));
     expect(screen.getByRole("slider", { name: "Music" })).toBeVisible();
-    rerender(<AudioController track={zingerAudio(state)} />);
+    rerender(<AudioController track={sonkAudio(state)} />);
     await waitFor(() => expect(audio.sources).toHaveLength(1));
   });
 

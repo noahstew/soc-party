@@ -92,7 +92,7 @@ and let long labels wrap.
 ## Player avatars
 
 `PlayerAvatar` renders a server-selected `avatarId` from the eight bundled
-`public/zinger/players/*.png` assets. Keep membership IDs independent of image
+`public/sonk/players/*.png` assets. Keep membership IDs independent of image
 paths so future views can reuse this component. Lobby arrow controls change only
 the authenticated player's avatar; each confirmed image animates in, with reduced
 motion respected. Room snapshots remain authoritative.

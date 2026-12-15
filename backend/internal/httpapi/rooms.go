@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"example.com/soc-party/backend/internal/games/zinger"
+	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/platform"
 	"example.com/soc-party/backend/internal/protocol"
 	"github.com/coder/websocket"
@@ -236,13 +236,13 @@ func (a api) socket(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if verdict == rejectMessage {
-			err = zinger.Code("rate_limited")
+			err = sonk.Code("rate_limited")
 		} else {
 			err = a.rooms.Registry.Command(ctx, code, token, envelope.Type, payload)
 		}
 		if err != nil {
 			code := "invalid_action"
-			var gameCode zinger.Code
+			var gameCode sonk.Code
 			if errors.As(err, &gameCode) {
 				code = string(gameCode)
 			}

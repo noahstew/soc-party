@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/soc-party/backend/internal/games/zinger"
+	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/protocol"
 	"example.com/soc-party/backend/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -31,10 +31,10 @@ func TestPostgresStartPersistsPlayingStatus(t *testing.T) {
 	defer func() { _ = tx.Rollback(ctx) }()
 	r := NewRegistry(PostgresRepository{Pool: tx}, testCatalog)
 	defer r.Close()
-	if err := r.RegisterGame(zinger.Module{Config: zinger.DefaultConfig()}, func(context.Context, []string) ([]zinger.Prompt, error) {
-		prompts := make([]zinger.Prompt, 7)
+	if err := r.RegisterGame(sonk.Module{Config: sonk.DefaultConfig()}, func(context.Context, []string) ([]sonk.Prompt, error) {
+		prompts := make([]sonk.Prompt, 7)
 		for i := range prompts {
-			prompts[i] = zinger.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)}
+			prompts[i] = sonk.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)}
 		}
 		return prompts, nil
 	}); err != nil {
@@ -94,7 +94,7 @@ func TestPostgresRoomMembershipAndRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = r.Command(ctx, owner.Lobby.Code, owner.Token, "select_game", &protocol.GameSelection{GameID: "zinger"}); err != nil {
+	if err = r.Command(ctx, owner.Lobby.Code, owner.Token, "select_game", &protocol.GameSelection{GameID: "sonk"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.Command(ctx, owner.Lobby.Code, guest.Token, "select_avatar", &protocol.AvatarSelection{AvatarID: 7}); err != nil {
@@ -109,7 +109,7 @@ func TestPostgresRoomMembershipAndRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if record.GameID != "zinger" || record.OwnerID != owner.Lobby.YouID || len(players) != 2 {
+	if record.GameID != "sonk" || record.OwnerID != owner.Lobby.YouID || len(players) != 2 {
 		t.Fatal("membership/owner not persisted")
 	}
 	for _, p := range players {
@@ -136,7 +136,7 @@ func TestPostgresRoomMembershipAndRollback(t *testing.T) {
 		}
 	}
 	selected := true
-	if err = r.Command(ctx, owner.Lobby.Code, owner.Token, "select_pack", &protocol.PackSelection{GameID: "zinger", PackSlug: "extended", Selected: &selected}); err != nil {
+	if err = r.Command(ctx, owner.Lobby.Code, owner.Token, "select_pack", &protocol.PackSelection{GameID: "sonk", PackSlug: "extended", Selected: &selected}); err != nil {
 		t.Fatal(err)
 	}
 	record, err = q.GetRoom(ctx, owner.Lobby.Code)
@@ -179,7 +179,7 @@ func TestPostgresPurgeDeletesClosedRoomsAndPlayerNames(t *testing.T) {
 	start := time.Now()
 	save := func(status string, names ...string) Record {
 		t.Helper()
-		s := Record{GameID: "zinger", SelectedPackSlugs: []string{}, MaxPlayers: 8, Status: status, Expires: start.Add(Lifetime)}
+		s := Record{GameID: "sonk", SelectedPackSlugs: []string{}, MaxPlayers: 8, Status: status, Expires: start.Add(Lifetime)}
 		if s.ID, err = randomHex(16); err != nil {
 			t.Fatal(err)
 		}

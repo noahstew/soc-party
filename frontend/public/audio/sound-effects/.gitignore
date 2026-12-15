@@ -1,5 +1,5 @@
 *
 !.gitignore
-!zinger/
-zinger/*
-!zinger/*.mp3
+!sonk/
+sonk/*
+!sonk/*.mp3

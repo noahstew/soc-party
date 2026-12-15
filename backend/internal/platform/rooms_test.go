@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/soc-party/backend/internal/games/zinger"
+	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/protocol"
 )
 
@@ -36,7 +36,7 @@ func TestPlayerNameLengthBoundary(t *testing.T) {
 	}
 }
 
-func readGame(t *testing.T, ch <-chan []byte) zinger.GameView {
+func readGame(t *testing.T, ch <-chan []byte) sonk.GameView {
 	t.Helper()
 	select {
 	case data := <-ch:
@@ -47,28 +47,28 @@ func readGame(t *testing.T, ch <-chan []byte) zinger.GameView {
 		if envelope.Type != "game_state" {
 			t.Fatalf("message type=%s", envelope.Type)
 		}
-		var view zinger.GameView
+		var view sonk.GameView
 		if err := json.Unmarshal(envelope.Payload, &view); err != nil {
 			t.Fatal(err)
 		}
 		return view
 	case <-time.After(3 * time.Second):
 		t.Fatal("no game update")
-		return zinger.GameView{}
+		return sonk.GameView{}
 	}
 }
 
 func TestStartGameLoadsSelectedPromptsAndLocksLobby(t *testing.T) {
 	r, _, owner := fixture(t)
-	config := zinger.DefaultConfig()
+	config := sonk.DefaultConfig()
 	config.VotingIntro = 0
 	config.Intro = time.Hour
 	loaded := []string{}
-	if err := r.RegisterGame(zinger.Module{Config: config}, func(_ context.Context, slugs []string) ([]zinger.Prompt, error) {
+	if err := r.RegisterGame(sonk.Module{Config: config}, func(_ context.Context, slugs []string) ([]sonk.Prompt, error) {
 		loaded = append([]string(nil), slugs...)
-		prompts := []zinger.Prompt{}
+		prompts := []sonk.Prompt{}
 		for i := 0; i < 17; i++ {
-			prompts = append(prompts, zinger.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)})
+			prompts = append(prompts, sonk.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)})
 		}
 		return prompts, nil
 	}); err != nil {
@@ -107,11 +107,11 @@ func TestStartGameLoadsSelectedPromptsAndLocksLobby(t *testing.T) {
 	if !reflect.DeepEqual(loaded, []string{"og"}) {
 		t.Fatalf("loaded packs=%v", loaded)
 	}
-	if view := readGame(t, ownerCh); view.Phase != zinger.RoundIntro || view.Round != 1 {
+	if view := readGame(t, ownerCh); view.Phase != sonk.RoundIntro || view.Round != 1 {
 		t.Fatalf("owner view=%+v", view)
 	}
 	for _, ch := range guestCh {
-		if view := readGame(t, ch); view.Phase != zinger.RoundIntro {
+		if view := readGame(t, ch); view.Phase != sonk.RoundIntro {
 			t.Fatal(view.Phase)
 		}
 	}
@@ -121,22 +121,22 @@ func TestStartGameLoadsSelectedPromptsAndLocksLobby(t *testing.T) {
 	if err := r.Command(ctx, owner.Lobby.Code, owner.Token, "select_pack", packSelection(false)); !errors.Is(err, ErrConflict) {
 		t.Fatalf("midgame setting=%v", err)
 	}
-	if err := r.Command(ctx, owner.Lobby.Code, owner.Token, "return_to_lobby", &protocol.Empty{}); err != zinger.WrongPhase {
+	if err := r.Command(ctx, owner.Lobby.Code, owner.Token, "return_to_lobby", &protocol.Empty{}); err != sonk.WrongPhase {
 		t.Fatalf("early return=%v", err)
 	}
 }
 
 func TestMultiClientFullGameAndReturnLobby(t *testing.T) {
 	r, _, owner := fixture(t)
-	config := zinger.DefaultConfig()
+	config := sonk.DefaultConfig()
 	config.VotingIntro = 0
 	config.Intro, config.Answering, config.Voting = 2*time.Millisecond, 200*time.Millisecond, 200*time.Millisecond
 	config.Reveal, config.Scoreboard = 2*time.Millisecond, 2*time.Millisecond
 	config.FinalAnswering, config.FinalVoting, config.FinalReveal, config.FinalIdle = 200*time.Millisecond, 200*time.Millisecond, 2*time.Millisecond, 2*time.Millisecond
-	if err := r.RegisterGame(zinger.Module{Config: config}, func(_ context.Context, _ []string) ([]zinger.Prompt, error) {
-		prompts := make([]zinger.Prompt, 17)
+	if err := r.RegisterGame(sonk.Module{Config: config}, func(_ context.Context, _ []string) ([]sonk.Prompt, error) {
+		prompts := make([]sonk.Prompt, 17)
 		for i := range prompts {
-			prompts[i] = zinger.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)}
+			prompts[i] = sonk.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)}
 		}
 		return prompts, nil
 	}); err != nil {
@@ -163,19 +163,19 @@ func TestMultiClientFullGameAndReturnLobby(t *testing.T) {
 	if err := r.Command(ctx, owner.Lobby.Code, owner.Token, "start_game", &protocol.Empty{}); err != nil {
 		t.Fatal(err)
 	}
-	state := func() *zinger.State {
+	state := func() *sonk.State {
 		value, err := r.call(ctx, owner.Lobby.Code, func(record *Record, _ map[string]chan []byte) (any, error) { return record.GameState, nil })
 		if err != nil {
 			t.Fatal(err)
 		}
-		return value.(*zinger.State)
+		return value.(*sonk.State)
 	}
 	for steps := 0; steps < 2000; steps++ {
 		current := state()
 		switch current.Phase {
-		case zinger.RoundIntro, zinger.MatchupReveal, zinger.RoundScoreboard, zinger.FinalIntro, zinger.FinalReveal:
+		case sonk.RoundIntro, sonk.MatchupReveal, sonk.RoundScoreboard, sonk.FinalIntro, sonk.FinalReveal:
 			time.Sleep(time.Until(current.NextTick()) + 3*time.Millisecond)
-		case zinger.Answering:
+		case sonk.Answering:
 			for _, match := range current.Rounds[current.Round-1] {
 				for _, answer := range match.Answers {
 					if answer.Submitted {
@@ -186,7 +186,7 @@ func TestMultiClientFullGameAndReturnLobby(t *testing.T) {
 					}
 				}
 			}
-		case zinger.MatchupVoting:
+		case sonk.MatchupVoting:
 			match := current.Rounds[current.Round-1][current.MatchIndex]
 			for _, player := range current.Players {
 				if player.ID == match.Answers[0].PlayerID || player.ID == match.Answers[1].PlayerID || match.Votes[player.ID] != "" {
@@ -199,7 +199,7 @@ func TestMultiClientFullGameAndReturnLobby(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-		case zinger.FinalAnswering:
+		case sonk.FinalAnswering:
 			for _, answer := range current.FinalAnswers {
 				if answer.Submitted {
 					continue
@@ -208,7 +208,7 @@ func TestMultiClientFullGameAndReturnLobby(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-		case zinger.FinalVoting:
+		case sonk.FinalVoting:
 			for _, player := range current.Players {
 				if _, done := current.FinalVotes[player.ID]; done {
 					continue
@@ -225,7 +225,7 @@ func TestMultiClientFullGameAndReturnLobby(t *testing.T) {
 				}
 			}
 			time.Sleep(config.FinalIdle + 3*time.Millisecond)
-		case zinger.GameOver:
+		case sonk.GameOver:
 			// The anonymous usage record shows one game, started and finished once.
 			records := drainUsage(r.Usage())
 			if len(records) != 2 {
@@ -264,7 +264,7 @@ func (m *memoryRepo) Save(_ context.Context, s Record, _ bool) error {
 	return nil
 }
 func testCatalog(context.Context) ([]protocol.Game, error) {
-	return []protocol.Game{{ID: "zinger", Title: "Zinger", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}, {Slug: "extended", Title: "Extended"}}}}, nil
+	return []protocol.Game{{ID: "sonk", Title: "sonk", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}, {Slug: "extended", Title: "Extended"}}}}, nil
 }
 
 func fixture(t *testing.T) (*Registry, *memoryRepo, protocol.Session) {
@@ -461,10 +461,10 @@ func TestGameSelectionAuthorizationAndProjection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := readLobby(t, ch); got.GameID != "zinger" {
+	if got := readLobby(t, ch); got.GameID != "sonk" {
 		t.Fatal("wrong default game")
 	}
-	if err = r.Command(ctx, code, guest.Token, "select_game", &protocol.GameSelection{GameID: "zinger"}); !errors.Is(err, ErrForbidden) {
+	if err = r.Command(ctx, code, guest.Token, "select_game", &protocol.GameSelection{GameID: "sonk"}); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("guest selected game: %v", err)
 	}
 	for _, id := range []string{"", "coming_soon", "wit_parade", "unknown"} {
@@ -472,21 +472,21 @@ func TestGameSelectionAuthorizationAndProjection(t *testing.T) {
 			t.Fatalf("unavailable game accepted: %q", id)
 		}
 	}
-	if err = r.Command(ctx, code, owner.Token, "select_game", &protocol.GameSelection{GameID: "zinger"}); err != nil {
+	if err = r.Command(ctx, code, owner.Token, "select_game", &protocol.GameSelection{GameID: "sonk"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := readLobby(t, ch); got.GameID != "zinger" {
+	if got := readLobby(t, ch); got.GameID != "sonk" {
 		t.Fatal("game selection not broadcast")
 	}
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
-	if repo.records[code].GameID != "zinger" {
+	if repo.records[code].GameID != "sonk" {
 		t.Fatal("selected game not persisted")
 	}
 }
 
 func packSelection(selected bool) *protocol.PackSelection {
-	return &protocol.PackSelection{GameID: "zinger", PackSlug: "og", Selected: &selected}
+	return &protocol.PackSelection{GameID: "sonk", PackSlug: "og", Selected: &selected}
 }
 
 func TestPackSelectionAuthorizationEligibilityAndRollback(t *testing.T) {
@@ -522,7 +522,7 @@ func TestPackSelectionAuthorizationEligibilityAndRollback(t *testing.T) {
 	if err := r.Command(ctx, code, guest.Token, "select_pack", packSelection(false)); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("guest changed packs: %v", err)
 	}
-	for _, selection := range []*protocol.PackSelection{{GameID: "zinger", PackSlug: "og"}, {GameID: "zinger", PackSlug: "coming_soon", Selected: packSelection(true).Selected}, {GameID: "zinger", Selected: packSelection(false).Selected}} {
+	for _, selection := range []*protocol.PackSelection{{GameID: "sonk", PackSlug: "og"}, {GameID: "sonk", PackSlug: "coming_soon", Selected: packSelection(true).Selected}, {GameID: "sonk", Selected: packSelection(false).Selected}} {
 		if err := r.Command(ctx, code, owner.Token, "select_pack", selection); err == nil {
 			t.Fatal("invalid pack selection accepted")
 		}
@@ -563,7 +563,7 @@ func TestPackSelectionAuthorizationEligibilityAndRollback(t *testing.T) {
 	if len(resumed.Lobby.SelectedPackSlugs) != 0 || resumed.Lobby.CanStart {
 		t.Fatal("reconnect lost empty selection")
 	}
-	if err := r.Command(ctx, code, resumed.Token, "select_game", &protocol.GameSelection{GameID: "zinger"}); err != nil {
+	if err := r.Command(ctx, code, resumed.Token, "select_game", &protocol.GameSelection{GameID: "sonk"}); err != nil {
 		t.Fatal(err)
 	}
 	if got := readLobby(t, ownerCh); len(got.SelectedPackSlugs) != 0 || got.CanStart {

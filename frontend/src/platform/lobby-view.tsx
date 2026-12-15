@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Brand } from "@/components/brand";
-import { ZingerLogo } from "@/components/zinger-logo";
+import { SonkLogo } from "@/components/sonk-logo";
 import { ChoiceGrid } from "@/components/choice-grid";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -354,7 +354,7 @@ export function LobbyView({
                       }
                       className="relative h-24 min-w-0 px-3 text-lg whitespace-normal [overflow-wrap:anywhere]"
                     >
-                      {game.id === "zinger" ? <ZingerLogo /> : game.title}
+                      {game.id === "sonk" ? <SonkLogo /> : game.title}
                     </Button>
                   ))}
                 </ChoiceGrid>

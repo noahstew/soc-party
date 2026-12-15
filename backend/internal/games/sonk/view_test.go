@@ -1,4 +1,4 @@
-package zinger
+package sonk
 
 import (
 	"encoding/json"

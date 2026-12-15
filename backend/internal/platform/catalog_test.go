@@ -43,14 +43,14 @@ func TestCatalogGamesMultiPackSelectionAndRefresh(t *testing.T) {
 		return r.Command(ctx, code, owner.Token, "select_pack", &protocol.PackSelection{GameID: game, PackSlug: slug, Selected: &selected})
 	}
 	for range 2 {
-		if err := selectPack("zinger", "extended", true); err != nil {
+		if err := selectPack("sonk", "extended", true); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if got := readLobby(t, updates); !reflect.DeepEqual(got.SelectedPackSlugs, []string{"og", "extended"}) {
 		t.Fatalf("multi-selection or idempotency failed: %v", got.SelectedPackSlugs)
 	}
-	if err := selectPack("zinger", "og", false); err != nil {
+	if err := selectPack("sonk", "og", false); err != nil {
 		t.Fatal(err)
 	}
 	if got := readLobby(t, updates); !reflect.DeepEqual(got.SelectedPackSlugs, []string{"extended"}) {
@@ -60,7 +60,7 @@ func TestCatalogGamesMultiPackSelectionAndRefresh(t *testing.T) {
 	repo.mu.Lock()
 	repo.fail = true
 	repo.mu.Unlock()
-	if err := selectPack("zinger", "extended", false); !errors.Is(err, ErrUnavailable) {
+	if err := selectPack("sonk", "extended", false); !errors.Is(err, ErrUnavailable) {
 		t.Fatal("failed save was accepted")
 	}
 	repo.mu.Lock()
@@ -78,7 +78,7 @@ func TestCatalogGamesMultiPackSelectionAndRefresh(t *testing.T) {
 	if got := readLobby(t, updates); got.GameID != "another_game" || len(got.SelectedPackSlugs) != 0 || got.CanStart {
 		t.Fatal("game switch retained incompatible selections")
 	}
-	if err := selectPack("zinger", "extended", true); err == nil {
+	if err := selectPack("sonk", "extended", true); err == nil {
 		t.Fatal("stale game intent accepted")
 	}
 	if err := selectPack("another_game", "extended", true); err == nil {
@@ -115,12 +115,12 @@ func TestCatalogValidationAndLargeCatalog(t *testing.T) {
 		games []protocol.Game
 		valid bool
 	}{
-		{"duplicate game", []protocol.Game{{ID: "zinger", Title: "Zinger"}, {ID: "zinger", Title: "Duplicate"}}, false},
+		{"duplicate game", []protocol.Game{{ID: "sonk", Title: "sonk"}, {ID: "sonk", Title: "Duplicate"}}, false},
 		{"invalid game", []protocol.Game{{ID: "../game", Title: "Invalid"}}, false},
-		{"empty title", []protocol.Game{{ID: "zinger", Title: " "}}, false},
-		{"duplicate pack", []protocol.Game{{ID: "zinger", Title: "Zinger", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}, {Slug: "og", Title: "Duplicate"}}}}, false},
-		{"invalid pack", []protocol.Game{{ID: "zinger", Title: "Zinger", Packs: []protocol.Pack{{Slug: "", Title: "Invalid"}}}}, false},
-		{"no packs", []protocol.Game{{ID: "zinger", Title: "Zinger"}}, true},
+		{"empty title", []protocol.Game{{ID: "sonk", Title: " "}}, false},
+		{"duplicate pack", []protocol.Game{{ID: "sonk", Title: "sonk", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}, {Slug: "og", Title: "Duplicate"}}}}, false},
+		{"invalid pack", []protocol.Game{{ID: "sonk", Title: "sonk", Packs: []protocol.Pack{{Slug: "", Title: "Invalid"}}}}, false},
+		{"no packs", []protocol.Game{{ID: "sonk", Title: "sonk"}}, true},
 	}
 	large := make([]protocol.Game, 100)
 	for i := range large {

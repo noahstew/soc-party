@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameState } from "@/lib/protocol";
-import { ZingerGame } from "./zinger-game";
+import { SonkGame } from "./sonk-game";
 
 afterEach(() => vi.useRealTimers());
 
@@ -37,10 +37,10 @@ const state: GameState = {
   ],
 };
 
-describe("Zinger answering", () => {
+describe("sonk answering", () => {
   it("limits single-line answers to 45 Unicode characters", () => {
     const send = vi.fn();
-    render(<ZingerGame state={state} youId="p1" ownerId="p1" onSend={send} />);
+    render(<SonkGame state={state} youId="p1" ownerId="p1" onSend={send} />);
     const input = screen.getByLabelText("First prompt");
     expect(input.tagName).toBe("INPUT");
     expect(input).toHaveAttribute("type", "text");
@@ -55,11 +55,11 @@ describe("Zinger answering", () => {
   });
   it("renders only the unanswered prompt, countdown, counters and waiting status", () => {
     render(
-      <ZingerGame state={state} youId="p1" ownerId="p1" onSend={() => {}} />,
+      <SonkGame state={state} youId="p1" ownerId="p1" onSend={() => {}} />,
     );
     expect(screen.getByLabelText("First prompt")).toBeEnabled();
-    expect(screen.getByRole("heading", { name: "Zinger" })).toContainElement(
-      screen.getByRole("img", { name: "Zinger" }),
+    expect(screen.getByRole("heading", { name: "sonk" })).toContainElement(
+      screen.getByRole("img", { name: "sonk" }),
     );
     expect(screen.queryByLabelText("Second prompt")).not.toBeInTheDocument();
     expect(screen.getByText("Question 1 of 2")).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe("Zinger answering", () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_000);
     render(
-      <ZingerGame
+      <SonkGame
         state={{ ...state, deadlineMs: 4_000, serverNowMs: 1_000 }}
         youId="p1"
         ownerId="p1"
@@ -88,7 +88,7 @@ describe("Zinger answering", () => {
     const effect = vi.fn();
     window.addEventListener("sonkparty:sound-effect", effect);
     const send = vi.fn();
-    render(<ZingerGame state={state} youId="p1" ownerId="p1" onSend={send} />);
+    render(<SonkGame state={state} youId="p1" ownerId="p1" onSend={send} />);
     fireEvent.change(screen.getByLabelText("First prompt"), {
       target: { value: "hello" },
     });
@@ -125,7 +125,7 @@ describe("Zinger answering", () => {
       },
     ];
     const view = (nextPrompts: typeof prompts) => (
-      <ZingerGame
+      <SonkGame
         state={{ ...state, prompts: nextPrompts }}
         youId="p1"
         ownerId="p1"
@@ -159,7 +159,7 @@ describe("Zinger answering", () => {
   });
   it("submits with Enter and only when there is an answer", () => {
     const send = vi.fn();
-    render(<ZingerGame state={state} youId="p1" ownerId="p1" onSend={send} />);
+    render(<SonkGame state={state} youId="p1" ownerId="p1" onSend={send} />);
     const input = screen.getByLabelText("First prompt");
     fireEvent.submit(input);
     expect(send).not.toHaveBeenCalledWith(
@@ -178,7 +178,7 @@ describe("Zinger answering", () => {
       { id: "b", text: "Second prompt", draft: "", submitted: false },
     ];
     const view = (next: typeof prompts) => (
-      <ZingerGame
+      <SonkGame
         state={{ ...state, prompts: next }}
         youId="p1"
         ownerId="p1"
@@ -200,7 +200,7 @@ describe("Zinger answering", () => {
     const view = (next: typeof prompts) => (
       <>
         <button type="button">Elsewhere</button>
-        <ZingerGame
+        <SonkGame
           state={{ ...state, prompts: next }}
           youId="p1"
           ownerId="p1"
@@ -215,7 +215,7 @@ describe("Zinger answering", () => {
   });
   it("resumes at the next unanswered prompt after reconnecting", () => {
     render(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           prompts: [
@@ -234,7 +234,7 @@ describe("Zinger answering", () => {
   });
   it("shows a waiting state for a confirmed final-round answer", () => {
     render(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           phase: "final_answering",
@@ -252,9 +252,9 @@ describe("Zinger answering", () => {
   });
 });
 
-describe("Zinger header", () => {
+describe("sonk header", () => {
   const view = (next: Partial<GameState>) => (
-    <ZingerGame
+    <SonkGame
       state={{ ...state, ...next }}
       youId="p1"
       ownerId="p1"
@@ -265,11 +265,9 @@ describe("Zinger header", () => {
     render(view({ phase: "final_answering", round: 3 }));
     const header = screen.getByRole("heading", {
       level: 1,
-      name: "Zinger",
+      name: "sonk",
     }).parentElement!;
-    expect(header).toContainElement(
-      screen.getByRole("img", { name: "Zinger" }),
-    );
+    expect(header).toContainElement(screen.getByRole("img", { name: "sonk" }));
     expect(header).toContainElement(screen.getByText("Round 3"));
     expect(header.closest("header")).toContainElement(
       screen.getByLabelText(/seconds remaining/),
@@ -348,11 +346,11 @@ describe("Zinger header", () => {
   });
 });
 
-describe("Zinger head-to-head views", () => {
+describe("sonk head-to-head views", () => {
   it("shows the prompt and locked answers to matchup authors during voting", () => {
     const send = vi.fn();
     render(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           phase: "matchup_voting",
@@ -388,7 +386,7 @@ describe("Zinger head-to-head views", () => {
   it("lets voters change selection before explicit submission", () => {
     const send = vi.fn();
     render(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           phase: "matchup_voting",
@@ -426,7 +424,7 @@ describe("Zinger head-to-head views", () => {
   it("restores a submitted single vote as locked", () => {
     const send = vi.fn();
     render(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           phase: "matchup_voting",
@@ -459,7 +457,7 @@ describe("Zinger head-to-head views", () => {
   it("renders attributed reveal, empty placeholder and original bonus copy", () => {
     vi.useFakeTimers();
     render(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           phase: "matchup_reveal",
@@ -496,7 +494,7 @@ describe("Zinger head-to-head views", () => {
   });
   it("orders the round scoreboard by total score", () => {
     render(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           phase: "round_scoreboard",
@@ -514,7 +512,7 @@ describe("Zinger head-to-head views", () => {
   });
 });
 
-describe("Zinger final views", () => {
+describe("sonk final views", () => {
   const answers = [
     { id: "a1", text: "Alpha" },
     { id: "a2", text: "Beta" },
@@ -524,7 +522,7 @@ describe("Zinger final views", () => {
   it("requires three votes, supports stacking and clears the ballot", () => {
     const send = vi.fn();
     render(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           phase: "final_voting",
@@ -563,7 +561,7 @@ describe("Zinger final views", () => {
   });
   it("restores locked final ballots from server snapshots", () => {
     render(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           phase: "final_voting",
@@ -590,7 +588,7 @@ describe("Zinger final views", () => {
   it("renders ranked final answers", () => {
     vi.useFakeTimers();
     render(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           phase: "final_reveal",
@@ -628,7 +626,7 @@ describe("Zinger final views", () => {
       { ...state.players[1], id: "p3", name: "Cam", score: 200 },
     ];
     const { rerender } = render(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           phase: "game_over",
@@ -649,7 +647,7 @@ describe("Zinger final views", () => {
     fireEvent.click(screen.getByRole("button", { name: "Return to lobby" }));
     expect(send).toHaveBeenCalledWith({ type: "return_to_lobby", payload: {} });
     rerender(
-      <ZingerGame
+      <SonkGame
         state={{
           ...state,
           phase: "game_over",

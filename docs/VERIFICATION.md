@@ -914,3 +914,26 @@ optional `RENDER_API_KEY` path, and a rollback.
   forced colors (headless Chromium only emulates the media query), the production build. At
   200% zoom on a 1280 px window the audio gear overlaps the lobby's "Game" tab (still usable).
   These are in the plan's Backlog.
+
+## Rename Zinger to sonk (2026-12-14, #71)
+
+- `make check` passed (gofmt, go vet, golangci-lint, race tests; ESLint, Prettier, tsc, 194
+  frontend tests; sqlc drift, no query changes). `make integration` passed, including the new
+  `TestSonkGameIDMigration`: in a private schema it applies platform migrations 1 to 8, writes
+  rooms and usage records as `zinger`, applies `00009_sonk_game_id.sql`, checks that rooms and
+  usage records now say `sonk`, that the old backend's `SaveRoom`/`StartUsageGame` with `zinger`
+  is still accepted after the migration and new rooms default to `sonk`, that re-running it
+  tidies those rows, and that Down then Up round-trips the rows and the column default.
+- Local Docker stack (isolated project, ports 8484/3484) after `make seed`: `/games/sonk` 200
+  with title "sonk — The funny-answer party game | sonk.party"; `/games/zinger` and
+  `/og/zinger` answer 308 to `/games/sonk` and `/og/sonk`; `/og/sonk` is a PNG; the sitemap
+  lists `/games/sonk` and no `zinger` URL; `/sonk/logo.png`, `/sonk/players/1.png`,
+  `/audio/songs/sonk/gameplay.mp3` and `/audio/sound-effects/sonk/select.mp3` load.
+- `scripts/a11y-scan` played one full three-player game on that stack (including
+  `/games/sonk`): 44 axe scans with no violations, 68 of 68 checks passed. Afterwards the
+  platform database held `rooms.game_id = 'sonk'` and one finished `usage_games` row for `sonk`.
+- `git grep -i zinger` afterwards finds only the redirect and its test, the new migration and
+  its test, the legacy game database name (`database.GameDatabase`), applied migrations,
+  historical DECISIONS/VERIFICATION/PLAN text and the rename notes.
+- Not verified: the production build and the deployed environment (the release runs the
+  migration on Render).

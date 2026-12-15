@@ -13,13 +13,13 @@ func (testModule) Project(state any, _ string, _ time.Time) (any, error) { retur
 
 func TestModules(t *testing.T) {
 	r := NewModules()
-	if err := r.Register(testModule{id: "zinger"}); err != nil {
+	if err := r.Register(testModule{id: "sonk"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := r.Lookup("zinger"); !ok {
+	if _, ok := r.Lookup("sonk"); !ok {
 		t.Fatal("registered module missing")
 	}
-	if err := r.Register(testModule{id: "zinger"}); err == nil {
+	if err := r.Register(testModule{id: "sonk"}); err == nil {
 		t.Fatal("duplicate accepted")
 	}
 }

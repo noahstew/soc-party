@@ -12,7 +12,7 @@ sessions**; nothing in it is provisioned.
 | Domain + DNS | Cloudflare (registrar and DNS) | sonk.party. All records are DNS-only (grey cloud, not proxied): `@` and `www` CNAME to Vercel (`20e5cf98f148ac41.vercel-dns-017.com`); `api` CNAME to `soc-party-api.onrender.com` |
 | Frontend | Vercel Hobby, project `soc-party` (`prj_VPilN8UEHYSUwEHohkdohM1C5B7A`) | Root dir `frontend`, Next.js, Node 24.x, functions in `pdx1`. `sonk.party` is primary; `www.sonk.party` redirects with 308. Env: `API_PUBLIC_URL` and `API_INTERNAL_URL` are both `https://api.sonk.party`. `*.vercel.app` URLs require a Vercel login; the custom domain is public |
 | Backend | Render free web service `soc-party-api` (`srv-dcbilf67bikc73cpi99g`), Oregon | Docker, context `backend`, `backend/Dockerfile` (final `prod` stage). Custom domain `api.sonk.party`. Env: `DATABASE_URL`, `ALLOWED_ORIGINS=https://sonk.party`, `HTTP_ADDR=:10000`, `PORT=10000` (`PORT` is Render's own; the backend reads `HTTP_ADDR`). `CLIENT_IP_HEADER` must be added: see "Client addresses" |
-| Database | Neon free, project `soc-party` (`cool-wind-89214505`), `aws-us-west-2` | Postgres 17, role `party`, databases `party` and `zinger` (the migrator creates or renames `zinger`). Uses the direct (non-pooler) host with `sslmode=require` |
+| Database | Neon free, project `soc-party` (`cool-wind-89214505`), `aws-us-west-2` | Postgres 17, role `party`, databases `party` and `zinger` (game content for sonk; the legacy name is kept, see DECISIONS. The migrator creates `zinger` or renames the older `wit_parade`). Uses the direct (non-pooler) host with `sslmode=require` |
 
 ### How it works now
 
@@ -264,7 +264,7 @@ after the demo and feedback sessions.
 AWS Lightsail is the selected M4 hosting provider (2026-11-14). Prepare one Linux
 instance running Docker Engine and Compose, with Caddy for HTTPS, the production
 Next frontend, exactly one Go backend and PostgreSQL containing both party and
-zinger. Deployment configuration and automation are still pending; no cloud
+the game database. Deployment configuration and automation are still pending; no cloud
 resources have been provisioned as part of this decision.
 
 EC2 plus RDS and the earlier ECR/ECS Fargate/ALB/CloudFront managed topology remain
@@ -401,7 +401,7 @@ implemented by this document.
   exact-origin enforcement, private service ports and durable volume storage.
 - Reviewed public admission/resource limits and logs that exclude guest tokens,
   database credentials, display names and private answers/votes.
-- Repeatable migration and idempotent seed steps for party and zinger;
+- Repeatable migration and idempotent seed steps for party and sonk;
   release and compatible-image rollback instructions. A code rollback does not
   automatically undo migrations; destructive rollback needs a verified backup.
 - Off-host backups of both databases with an actual disposable restore rehearsal;

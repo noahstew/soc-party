@@ -1,4 +1,4 @@
-// Plays real Zinger games against a running local stack with three browser players and
+// Plays real sonk games against a running local stack with three browser players and
 // records layout shift (CLS) per phase change. Method and results: docs/VERIFICATION.md.
 //
 //   cd scripts/measure-cls && npm ci && npx playwright install chromium

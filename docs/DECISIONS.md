@@ -285,7 +285,7 @@ fully represented by the new schema.
 
 The external M2 prompt now authorizes gameplay and selected-pack DB retrieval,
 previously planned for M3. Preserve the existing zinger ID/package and write the
-specification at docs/games/zinger.md rather than introducing a second game identity.
+specification at docs/games/zinger.md (now docs/games/sonk.md) rather than introducing a second game identity.
 Keep the existing games.Module transition/project contract with supplied time/RNG;
 resolve content through a room-side provider using existing sqlc queries. No live
 game/result persistence. Keep room audit persistence and its failure semantics.
@@ -768,3 +768,31 @@ earlier daily-only idea; this is not approval for third-party analytics or track
   phase change nothing. Before this, only round changes were announced.
 - The countdown is `role="timer"`. Its label changes every second, and a timer is implicitly
   `aria-live="off"`, so it is read when a player reaches it and never announced on its own.
+
+## 2026-12-14 - Rename Zinger to sonk (#71)
+
+- A trademark check found a similar Steam game called "Zingers", so the owner renamed the
+  game to **sonk**, presented as sonk.party's original game. The site brand stays
+  sonk.party. Display text writes the name in lowercase, "sonk", to match the lowercase
+  brand and logo, including at the start of a sentence. Entries above this one keep the old
+  name as they were written.
+- The game ID, Go package (`internal/games/sonk`), protocol values, frontend catalog,
+  component and file names, and asset paths (`public/sonk/`, `audio/songs/sonk/`,
+  `audio/sound-effects/sonk/`) all change to `sonk`. The artwork itself is unchanged under
+  the new paths: `sonk/logo.png` still reads "ZINGER" until the owner's logo redesign.
+- `/games/zinger` was already submitted to Google Search Console, so `next.config.ts`
+  redirects it permanently (308) to `/games/sonk`, and `/og/zinger` to `/og/sonk` for
+  share previews that cached the old image URL. The sitemap lists only `/games/sonk`.
+- Platform migration `00009_sonk_game_id.sql` sets the `rooms.game_id` default to `sonk`
+  and rewrites `zinger` to `sonk` in `rooms` and `usage_games`. Prompt packs and prompts
+  are not keyed by game, so the seed data and the game database need no change, and the
+  release does not need to re-run the seed. The migration is backward compatible with the
+  backend still serving during a Render deploy: `rooms_game_id_check` has accepted any
+  registered-ID syntax since `00005`, so that backend can keep saving `zinger`. It never
+  reads rooms back (startup closes them), and live rooms end on deploy anyway. Rows it
+  writes during the overlap may keep `zinger`; the usage reports do not group by game, and
+  re-running the migration's two `UPDATE`s tidies them. Down reverses all three steps.
+- The physical game database keeps the name `zinger` (`database.GameDatabase`). It is
+  infrastructure, not shown to players. Renaming a PostgreSQL database needs every other
+  connection to it closed, which the old backend's pool prevents during a deploy, and it
+  would also mean changing the Neon setup. Revisit only with a planned maintenance window.

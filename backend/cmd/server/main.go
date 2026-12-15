@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"example.com/soc-party/backend/internal/config"
-	"example.com/soc-party/backend/internal/games/zinger"
+	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/gamestore"
 	"example.com/soc-party/backend/internal/httpapi"
 	"example.com/soc-party/backend/internal/platform"
@@ -107,18 +107,18 @@ func run(log *slog.Logger) error {
 		for _, row := range rows {
 			packs = append(packs, protocol.Pack{Slug: row.Slug, Title: row.Title})
 		}
-		return []protocol.Game{{ID: "zinger", Title: "Zinger", Packs: packs}}, nil
+		return []protocol.Game{{ID: "sonk", Title: "sonk", Packs: packs}}, nil
 	})
-	if err := rooms.RegisterGame(zinger.Module{Config: zinger.DefaultConfig()}, func(ctx context.Context, slugs []string) ([]zinger.Prompt, error) {
+	if err := rooms.RegisterGame(sonk.Module{Config: sonk.DefaultConfig()}, func(ctx context.Context, slugs []string) ([]sonk.Prompt, error) {
 		queries := gamestore.New(gamePool)
-		prompts := []zinger.Prompt{}
+		prompts := []sonk.Prompt{}
 		for _, slug := range slugs {
 			rows, err := queries.ListApprovedPrompts(ctx, slug)
 			if err != nil {
 				return nil, err
 			}
 			for _, row := range rows {
-				prompts = append(prompts, zinger.Prompt{ID: fmt.Sprint(row.ID), Text: row.Text})
+				prompts = append(prompts, sonk.Prompt{ID: fmt.Sprint(row.ID), Text: row.Text})
 			}
 		}
 		return prompts, nil
