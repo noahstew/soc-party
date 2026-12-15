@@ -3,20 +3,19 @@
 Where every shipped media file came from, the licences of third-party code, and what the
 owner still has to decide. Tracking issue: #19. Recorded 2026-12-14.
 
-This page records only what the repository shows: git history, commit messages, PR
-descriptions, [DECISIONS.md](../DECISIONS.md) and metadata embedded in the files. No
-commit, PR or doc names a creator, source or licence for any media file. Anything not
-shown is marked **Unknown — owner to confirm**. Do not fill a cell from memory or
-guesswork; replace it only with a source you can point to (a receipt, a licence page, your
-own project file).
+Sources come from the owner's statement of 2026-12-14 (below), git history, commit
+messages, PR descriptions, [DECISIONS.md](../DECISIONS.md) and metadata embedded in the
+files. Do not fill a cell from memory or guesswork; replace it only with a source you can
+point to (the owner's word, a receipt, a licence page, a project file).
+
+**Owner statement, 2026-12-14:** the owner made the music, the logos and the player
+avatars. The sound effects came from a meme soundboard.
 
 ## Shipped media
 
 All shipped media is in `frontend/public/`; there is none elsewhere in the repository. The
 site uses system fonts, so no font files ship. Every file was committed by the repository
 owner (Noah Stewart) as a binary with no source or licence note.
-
-"Unknown" below means **Unknown — owner to confirm**.
 
 ### Music
 
@@ -25,10 +24,10 @@ tags; the files hold only LAME encoder headers.
 
 | Path | What it is | Creator / source | Licence | Commercial use | Attribution | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| `audio/songs/waiting.mp3` | Lobby waiting music | Unknown | Unknown | Unknown | Unknown | Added in `e3f4978` (2026-11-13) |
-| `audio/songs/zinger/gameplay.mp3` | Zinger answering-phase music | Unknown | Unknown | Unknown | Unknown | Added in `e3f4978` (2026-11-13) |
-| `audio/songs/zinger/voting.mp3` | Zinger voting-phase music | Unknown | Unknown | Unknown | Unknown | Added in `e3f4978` (2026-11-13) |
-| `audio/songs/zinger/leaderboards.mp3` | Zinger leaderboard music after rounds one and two | Unknown | Unknown | Unknown | Unknown | Added in `4df7cd7` (2026-11-13) |
+| `audio/songs/waiting.mp3` | Lobby waiting music | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `e3f4978` (2026-11-13) |
+| `audio/songs/zinger/gameplay.mp3` | Zinger answering-phase music | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `e3f4978` (2026-11-13) |
+| `audio/songs/zinger/voting.mp3` | Zinger voting-phase music | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `e3f4978` (2026-11-13) |
+| `audio/songs/zinger/leaderboards.mp3` | Zinger leaderboard music after rounds one and two | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `4df7cd7` (2026-11-13) |
 
 ### Sound effects
 
@@ -36,36 +35,38 @@ Played once by `frontend/src/lib/sound-effects.ts`. Tag values are quoted exactl
 
 | Path | What it is | Creator / source | Licence | Commercial use | Attribution | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| `audio/sound-effects/zinger/reveal-answer.mp3` | Answer reveal | **Tags name a commercial sound library:** artist `Hollywood Edge`, album `Cartoon Trax`, title `539 Various Swishes (8)` | Unknown | Unknown | Unknown | ID3 tags; converted with FFmpeg (`Lavf58.76.100`). Added in `e51a879` |
-| `audio/sound-effects/zinger/first.mp3` | Podium: first place | Unknown; exported from FL Studio | Unknown | Unknown | Unknown | ID3 `TENC` `LAME in FL Studio 2024`, `TYER` `2024`. Added in `e51a879` |
-| `audio/sound-effects/zinger/second.mp3` | Podium: second place | Unknown; converted from an MP4 container | Unknown | Unknown | Unknown | ID3 `TXXX` `iso6mp41`; LAME 3.100. Added in `e51a879` |
-| `audio/sound-effects/zinger/third.mp3` | Podium: third place | Unknown; converted with FFmpeg from an MP4 whose major brand is `dash` (the MPEG-DASH streaming format), so possibly taken from a streamed video | Unknown | Unknown | Unknown | ID3 `TXXX` `major_brand` `dash`; `Lavf60.16.100`. Added in `e51a879` |
-| `audio/sound-effects/zinger/select.mp3` | Tap when voting or submitting an answer | Unknown; converted with FFmpeg from an MP4 recorded or edited on an Android 10 device | Unknown | Unknown | Unknown | ID3 `TXXX` `com.android.version` `10`; `Lavf57.83.100`. Added in `e51a879` |
-| `audio/sound-effects/zinger/add-points.mp3` | Points added after a vote reveal | Unknown | Unknown | Unknown | Unknown | No tags. Added in `e51a879` |
-| `audio/sound-effects/zinger/drumroll.mp3` | Podium drumroll before first place | Unknown | Unknown | Unknown | Unknown | ID3 `TSSE` `LAME 64bits version 3.98.2`. Added in `e51a879` |
-| `audio/sound-effects/zinger/reveal-votes.mp3` | Vote reveal | Unknown | Unknown | Unknown | Unknown | ID3 `TSSE` `Lavf60.16.100` only. Added in `e51a879` |
-| `audio/sound-effects/zinger/round-start.mp3` | Round intro | Unknown | Unknown | Unknown | Unknown | No tags. Added in `efe6abc` |
-| `audio/sound-effects/zinger/show-question.mp3` | Question entrance. **Unused** since `efe6abc` removed it from `sound-effects.ts`, but still deployed | Unknown | Unknown | Unknown | Unknown | No tags. Added in `dc81607` |
+| `audio/sound-effects/zinger/reveal-answer.mp3` | Answer reveal | Meme soundboard; original creator unknown. **Tags name a commercial sound library:** artist `Hollywood Edge`, album `Cartoon Trax`, title `539 Various Swishes (8)` | None known | Not established | Unknown | ID3 tags; converted with FFmpeg (`Lavf58.76.100`). Added in `e51a879` |
+| `audio/sound-effects/zinger/first.mp3` | Podium: first place | Meme soundboard; original creator unknown. Exported from FL Studio | None known | Not established | Unknown | ID3 `TENC` `LAME in FL Studio 2024`, `TYER` `2024`. Added in `e51a879` |
+| `audio/sound-effects/zinger/second.mp3` | Podium: second place | Meme soundboard; original creator unknown. Converted from an MP4 container | None known | Not established | Unknown | ID3 `TXXX` `iso6mp41`; LAME 3.100. Added in `e51a879` |
+| `audio/sound-effects/zinger/third.mp3` | Podium: third place | Meme soundboard; original creator unknown. Converted with FFmpeg from an MP4 whose major brand is `dash` (the MPEG-DASH streaming format), so possibly taken from a streamed video | None known | Not established | Unknown | ID3 `TXXX` `major_brand` `dash`; `Lavf60.16.100`. Added in `e51a879` |
+| `audio/sound-effects/zinger/select.mp3` | Tap when voting or submitting an answer | Meme soundboard; original creator unknown. Converted with FFmpeg from an MP4 recorded or edited on an Android 10 device | None known | Not established | Unknown | ID3 `TXXX` `com.android.version` `10`; `Lavf57.83.100`. Added in `e51a879` |
+| `audio/sound-effects/zinger/add-points.mp3` | Points added after a vote reveal | Meme soundboard; original creator unknown | None known | Not established | Unknown | No tags. Added in `e51a879` |
+| `audio/sound-effects/zinger/drumroll.mp3` | Podium drumroll before first place | Meme soundboard; original creator unknown | None known | Not established | Unknown | ID3 `TSSE` `LAME 64bits version 3.98.2`. Added in `e51a879` |
+| `audio/sound-effects/zinger/reveal-votes.mp3` | Vote reveal | Meme soundboard; original creator unknown | None known | Not established | Unknown | ID3 `TSSE` `Lavf60.16.100` only. Added in `e51a879` |
+| `audio/sound-effects/zinger/round-start.mp3` | Round intro | Meme soundboard; original creator unknown | None known | Not established | Unknown | No tags. Added in `efe6abc` |
+| `audio/sound-effects/zinger/show-question.mp3` | Question entrance. **Unused** since `efe6abc` removed it from `sound-effects.ts`, but still deployed | Meme soundboard; original creator unknown | None known | Not established | Unknown | No tags. Added in `dc81607` |
 
 ### Images
 
 | Path | What it is | Creator / source | Licence | Commercial use | Attribution | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| `logo.png` | sonk.party logo, 1024x512 (home, lobby, share images) | Unknown | Unknown | Unknown | Unknown | No metadata. Added in `ac85502`, adopted as "uploaded logo" in `b0fdd4c` (2026-11-13), replaced in `73d3cbe` and `366acf4` (2026-12-07) |
-| `favicon.png` | Site icon and web-app manifest icon, 512x512 | Unknown | Unknown | Unknown | Unknown | No metadata. Added in `ac85502`, replaced in `73d3cbe` and `366acf4` |
-| `zinger/logo.png` | Zinger game logo, 1024x512 (game header, game page, share images) | Unknown | Unknown | Unknown | Unknown | No metadata. Added in `fbe87ae` (2026-11-13) |
-| `zinger/players/1.png` to `8.png` | Eight player avatars, 512x512 each (one row covers all eight) | Unknown. XMP title `Untitled Artwork`, the default document name of some drawing apps, which suggests drawn artwork but names no artist | Unknown | Unknown | Unknown | Display P3 colour profile, 132 dpi, XMP Core 6.0.0; no author, software or rights fields. Added in `3b59af2` as `zinger_1.png` to `zinger_8.png`, moved in `fbe87ae` |
+| `logo.png` | sonk.party logo, 1024x512 (home, lobby, share images) | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | No metadata. Added in `ac85502`, adopted as "uploaded logo" in `b0fdd4c` (2026-11-13), replaced in `73d3cbe` and `366acf4` (2026-12-07) |
+| `favicon.png` | Site icon and web-app manifest icon, 512x512 | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | No metadata. Added in `ac85502`, replaced in `73d3cbe` and `366acf4` |
+| `zinger/logo.png` | Zinger game logo, 1024x512 (game header, game page, share images) | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | No metadata. Added in `fbe87ae` (2026-11-13) |
+| `zinger/players/1.png` to `8.png` | Eight player avatars, 512x512 each (one row covers all eight) | Owner, original work (XMP title `Untitled Artwork`) | Owner's own work; all rights reserved | Yes | None needed | Display P3 colour profile, 132 dpi, XMP Core 6.0.0; no author, software or rights fields. Added in `3b59af2` as `zinger_1.png` to `zinger_8.png`, moved in `fbe87ae` |
 
 The 2026-12-07 logo and favicon commits carry a `Co-Authored-By: Claude` trailer. That
 records the tool that made the commit, not who made the images.
 
 ### Highest risk
 
-1. **`reveal-answer.mp3`** names a commercial sound-effects library in its own tags. Unless
-   the owner holds a licence that covers distribution in a website, replace it.
-2. **`third.mp3`**, **`select.mp3`** and **`second.mp3`** were converted from video or
-   phone containers, and `third.mp3` from a streaming format. Confirm where each came from.
-3. **The four music tracks** play for most of a session and have no trace of origin.
+**Every sound effect.** Meme soundboard clips are usually copied from films, TV, games or
+commercial sound libraries, and come with no licence to use them on a website. The tags
+agree: `reveal-answer.mp3` names Hollywood Edge's _Cartoon Trax_ library, and `third.mp3`
+was converted from a streamed video. AGENTS.md also requires all game content to be
+original. Replace all of them before marketing.
+
+The music and images are the owner's own work and carry no known risk.
 
 ## Third-party code
 
@@ -108,12 +109,12 @@ copyleft is LGPL `libvips` on the server, and GSAP is free but proprietary.
 
 ## Owner decisions
 
-1. **Fill in every Unknown above**, starting with the highest-risk files. For each, record
-   the creator or site, the licence (with a link or receipt), whether commercial use is
-   allowed and the required credit text.
-2. **Replace any asset whose licence you cannot establish.** Replacing with your own work,
-   or with assets under a licence such as CC0 that needs no credit, keeps the footer simple.
-   Deleting the unused `show-question.mp3` removes one unknown.
+1. **Replace the sound effects before marketing.** Make them yourself (for example in FL
+   Studio, as with the music) or use sounds under a licence such as CC0 that needs no
+   credit, then update the rows above. Deleting the unused `show-question.mp3` removes one
+   file outright. Until then, the site ships audio it has no licence for.
+2. **Keep the project files** for the music, logos and avatars. They show that these are
+   your own work if anyone ever asks.
 3. **Decide the repository's own licence.** The repository is public with no `LICENSE`
    file, which means all rights reserved: others may read the code but not reuse it. That
    may be what you want. Record the choice in [DECISIONS.md](../DECISIONS.md) either way.
@@ -121,5 +122,5 @@ copyleft is LGPL `libvips` on the server, and GSAP is free but proprietary.
    Nothing confirmed so far requires in-app credit: the MIT, ISC, BSD and Apache notices are
    satisfied by keeping licence files with the code (check the GSAP terms for any credit
    rule).
-   A credit is needed only if a confirmed asset licence asks for one, for example CC-BY:
-   "Music: <title> by <creator>, <licence> (<link>)". Fill this in once the table is complete.
+   Your own music and art need no credit. A credit is needed only if a replacement sound
+   uses a licence that asks for one, for example CC-BY.
