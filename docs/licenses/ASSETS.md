@@ -32,7 +32,7 @@ tags; the files hold only LAME encoder headers.
 ### Sound effects
 
 Played once by `frontend/src/lib/sound-effects.ts`. The Pixabay rows rest on a SHA-256
-match, checked 2026-12-14, between the shipped file and a download that kept Pixabay's
+match, checked 2026-12-14, between the shipped file (or, for an edited one, its original) and a download that kept Pixabay's
 file name (uploader, title and id). The licence is Pixabay's
 [Content License](https://pixabay.com/service/license-summary/): free for commercial use
 without credit, but the files may not be sold or distributed on their own. This repository
@@ -47,7 +47,7 @@ say whether that counts.
 | `audio/sound-effects/zinger/select.mp3` | Tap when voting or submitting an answer | Pixabay, uploader `lightningbulb` | Pixabay Content License | Yes | None needed | Identical to the owner's download `lightningbulb-spacebar-click-keyboard-199448.mp3` |
 | `audio/sound-effects/zinger/third.mp3` | Podium: third place | Pixabay, uploader `dragon-studio` | Pixabay Content License | Yes | None needed | Identical to the owner's download `dragon-studio-quick-swipe-405450.mp3` |
 | `audio/sound-effects/zinger/second.mp3` | Podium: second place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-hee-squeak-103100.mp3` |
-| `audio/sound-effects/zinger/drumroll.mp3` | Podium drumroll before first place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-tadaa-47995.mp3` |
+| `audio/sound-effects/zinger/drumroll.mp3` | Podium drumroll before first place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Edited from the owner's download `freesound_community-tadaa-47995.mp3`: sped up 1.4x, faded and cut to 3 s |
 | `audio/sound-effects/zinger/first.mp3` | Podium: first place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-fireworkblast-106275.mp3` |
 | `audio/sound-effects/zinger/round-start.mp3` | Round intro | Meme soundboard; original creator unknown | None known | Not established | Unknown | No tags. Added in `efe6abc` |
 
