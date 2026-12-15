@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Brand } from "@/components/brand";
 import { ZingerLogo } from "@/components/zinger-logo";
@@ -103,6 +103,19 @@ export function LobbyView({
   const [mobileTab, setMobileTab] = useState<Tab>("lobby");
   const [settingsTab, setSettingsTab] = useState<"room" | "game">("room");
   const tablist = useRef<HTMLDivElement>(null);
+  const playersPanel = useRef<HTMLDivElement>(null);
+  const kicked = useRef<string | null>(null);
+  // Removing a player removes the focused Remove button with them; put keyboard focus on
+  // the players panel instead of dropping it to the page.
+  useEffect(() => {
+    if (!kicked.current) return;
+    if (lobby.players.some((player) => player.id === kicked.current)) return;
+    kicked.current = null;
+    // Browsers may still report the removed button until their focus fixup runs.
+    const active = document.activeElement;
+    if (!active || active === document.body || !active.isConnected)
+      playersPanel.current?.focus();
+  }, [lobby.players]);
   const activeTab = desktop ? settingsTab : mobileTab;
   const tabs: Tab[] = desktop ? ["room", "game"] : ["lobby", "room", "game"];
   const owner = lobby.youId === lobby.ownerId;
@@ -188,9 +201,10 @@ export function LobbyView({
             className="shrink-0 rounded-full shadow-none"
             disabled={connection !== "connected"}
             aria-label={`Remove ${player.name}`}
-            onClick={() =>
-              onSend({ type: "kick_player", payload: { playerId: player.id } })
-            }
+            onClick={() => {
+              kicked.current = player.id;
+              onSend({ type: "kick_player", payload: { playerId: player.id } });
+            }}
           >
             <Icon name="x" />
           </Button>
@@ -250,6 +264,7 @@ export function LobbyView({
             ))}
           </div>
           <div
+            ref={playersPanel}
             id="panel-lobby"
             role={desktop ? "region" : "tabpanel"}
             aria-label={desktop ? "Lobby" : undefined}
