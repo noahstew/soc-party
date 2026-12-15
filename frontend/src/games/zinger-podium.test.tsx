@@ -4,6 +4,15 @@ import { GameOver } from "./zinger-podium";
 import type { GameState, Player } from "@/lib/protocol";
 import { SOUND_EFFECT_EVENT, zingerEffects } from "@/lib/sound-effects";
 
+// jsdom has no 2D canvas, so real canvas-confetti frames would call clearRect on null
+// whenever one ran before teardown (a flake under load). Confetti itself is covered in
+// zinger-motion.test.tsx.
+const confetti = vi.hoisted(() => {
+  const fire = Object.assign(vi.fn(), { reset: vi.fn() });
+  return { fire, create: vi.fn(() => fire) };
+});
+vi.mock("canvas-confetti", () => ({ default: { create: confetti.create } }));
+
 afterEach(() => vi.useRealTimers());
 const state: GameState = {
   phase: "game_over",

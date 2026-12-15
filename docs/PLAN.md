@@ -260,8 +260,9 @@ alone do not constitute a deployment or a completed playtest.
   environment (Render's free plan has no pre-deploy step; currently manual).
 - [ ] Run a full-game playtest on phones against the test environment, including
   behaviour after Render sleeps (not yet verified).
-- [ ] Verify the podium ceremony after a full page reload: `game_over` has no server
+- [x] Verify the podium ceremony after a full page reload: `game_over` has no server
   deadline, so a reload (unlike a socket reconnect) replays it from the start (found 2026-12-08).
+  Confirmed in a browser and fixed 2026-12-14 (#37): `game_over` now carries `endedAtMs`.
 - [ ] Investigate layout shift during phase changes: a three-player phone run measured
   cumulative layout shift of about 2.5 to 3.3 on both master and this branch, from scenes
   swapping content, not from the new transform-only motion (found 2026-12-08).
@@ -311,9 +312,11 @@ alone do not constitute a deployment or a completed playtest.
   not yet checked (found 2026-12-14).
 - [ ] Nothing is purged while Render's free backend sleeps. If a strict deadline is needed,
   consider a database-side job such as Neon `pg_cron` (found 2026-12-14).
-- [ ] `zinger-podium.test.tsx` "reveals third, second, drumroll, first..." failed twice in a
+- [x] `zinger-podium.test.tsx` "reveals third, second, drumroll, first..." failed twice in a
   full `make check` on a loaded machine (`clearRect` of null inside canvas-confetti's frame
   callback) and passed alone and in CI (found 2026-12-14).
+  Fixed 2026-12-14 (#37): jsdom has no 2D canvas, so the test now mocks canvas-confetti
+  like `zinger-motion.test.tsx`; confetti behaviour stays covered there.
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect
   the current 50 prompts, retain normalized uniqueness coverage, explicitly verify

@@ -46,7 +46,7 @@ export function GameOver({
     ) : null;
   };
   // Capture the ceremony once; room snapshots must not replay it. A remount
-  // (reconnect) resumes from where the ceremony would be.
+  // (reconnect or reload) resumes from where the ceremony would be.
   const present = new Set(ranked.map((player) => player.rank));
   const { stage, initial } = useCueStage(
     [
@@ -56,7 +56,7 @@ export function GameOver({
       { at: 5000, sound: present.has(1) ? zingerEffects.first : null },
       { at: 7500 },
     ],
-    ceremonyElapsed(ranked.map((p) => `${p.id}:${p.score}`).join("|")),
+    ceremonyElapsed(state, ranked.map((p) => `${p.id}:${p.score}`).join("|")),
   );
 
   useGSAP(

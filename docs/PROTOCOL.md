@@ -71,6 +71,11 @@ entrances using `serverNowMs`. Omission means voting is already open (zero-intro
 test/custom configurations). Avatar IDs remain in the platform lobby projection;
 reveals associate them using the authorized answer `authorId`.
 
+`game_over` includes optional `endedAtMs` (server epoch milliseconds): when the game ended.
+Clients place the podium ceremony from `serverNowMs - endedAtMs`, so a page reload continues
+it, or shows final scores once it is over, instead of replaying it. Both values are server
+clock, so client clock skew does not matter. Older servers omit it.
+
 `error` carries `{code, message}` and echoes a supplied envelope `id`. Stable gameplay
 codes include `not_enough_prompts`, `wrong_phase`, `invalid_answer`,
 `unassigned_prompt`, `answer_locked`, `not_eligible_to_vote`, `invalid_vote`,

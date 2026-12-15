@@ -405,6 +405,77 @@ it("resumes the podium ceremony after a reconnect without replaying past cues", 
   expect(sounds()).toEqual([zingerEffects.drumroll]);
 });
 
+// A page reload loses page memory; only the server's end time can place the ceremony.
+const reload = (state: GameState) => {
+  resetCeremony();
+  return render(<GameOver state={state} />);
+};
+// Server clock far from the (fake) local clock: placement must not depend on skew.
+const ENDED = 5_000_000_000;
+
+it("resumes the podium after a page reload from the server's end time", () => {
+  vi.useFakeTimers();
+  reduceMotion(false);
+  const ended = { ...final([300, 200, 100]), endedAtMs: ENDED };
+  const first = render(<GameOver state={{ ...ended, serverNowMs: ENDED }} />);
+  act(() => vi.advanceTimersByTime(3000));
+  expect(sounds()).toEqual([zingerEffects.third, zingerEffects.second]);
+  first.unmount();
+  sound.mockClear();
+
+  reload({ ...ended, serverNowMs: ENDED + 3000 });
+  expect(screen.getByText("Ben")).toBeVisible();
+  expect(screen.getByText("Cy")).toBeVisible();
+  expect(screen.queryByText("Ana")).toBeNull();
+  expect(roots()).toHaveLength(0);
+  act(() => vi.advanceTimersByTime(499));
+  expect(sound).not.toHaveBeenCalled();
+  act(() => vi.advanceTimersByTime(1));
+  expect(sounds()).toEqual([zingerEffects.drumroll]);
+});
+
+it("shows final scores without animation, confetti or sound when reloaded after the podium", () => {
+  vi.useFakeTimers();
+  reduceMotion(false);
+  reload({
+    ...final([300, 200, 100]),
+    endedAtMs: ENDED,
+    serverNowMs: ENDED + 60_000,
+  });
+  expect(screen.getByRole("heading", { name: "Final scores" })).toBeVisible();
+  expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  expect(roots()).toHaveLength(0);
+  act(() => vi.advanceTimersByTime(10_000));
+  expect(sound).not.toHaveBeenCalled();
+  expect(confetti.fire).not.toHaveBeenCalled();
+});
+
+it("plays a new game's podium in full after an earlier one finished", () => {
+  vi.useFakeTimers();
+  reduceMotion(false);
+  const earlier = reload({
+    ...final([300, 200, 100]),
+    endedAtMs: ENDED,
+    serverNowMs: ENDED + 60_000,
+  });
+  earlier.unmount();
+  // Same players and scores, later game: its own end time starts the ceremony over.
+  reload({
+    ...final([300, 200, 100]),
+    endedAtMs: ENDED + 600_000,
+    serverNowMs: ENDED + 600_000,
+  });
+  expect(screen.getByRole("status")).toHaveTextContent("Here come");
+  act(() => vi.advanceTimersByTime(7500));
+  expect(sounds()).toEqual([
+    zingerEffects.third,
+    zingerEffects.second,
+    zingerEffects.drumroll,
+    zingerEffects.first,
+  ]);
+  expect(screen.getByRole("heading", { name: "Final scores" })).toBeVisible();
+});
+
 it("slams the winner in with confetti, and none when reduced", () => {
   vi.useFakeTimers();
   reduceMotion(false);

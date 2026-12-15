@@ -94,7 +94,15 @@ func (s *State) revealFinal(now time.Time) {
 	}
 	s.enter(FinalReveal, now, s.Config.FinalReveal)
 }
-func (s *State) end() { s.Phase = GameOver; s.Deadline = time.Time{}; s.IdleAt = time.Time{} }
+
+// end finishes the game. EndedAt lets a reloaded client place the podium ceremony
+// instead of replaying it.
+func (s *State) end(now time.Time) {
+	s.Phase = GameOver
+	s.Deadline = time.Time{}
+	s.IdleAt = time.Time{}
+	s.EndedAt = now
+}
 func (s *State) updatePresence(now time.Time) {
 	if s.Phase == GameOver {
 		return
@@ -111,6 +119,6 @@ func (s *State) updatePresence(now time.Time) {
 		s.LowSince = now
 	}
 	if at := lowDeadline(s); !at.IsZero() && !now.Before(at) {
-		s.end()
+		s.end(now)
 	}
 }

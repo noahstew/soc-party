@@ -483,7 +483,8 @@ Design choices:
   GSAP only ever moves wrappers, never `Button` (it has `transition-all`).
 - Scenes derive their position from `deadline - serverNow` and the known phase length
   (`motion.ts` mirrors zinger.Config), so a mount mid-phase marks earlier cues done without
-  motion or sound. The podium has no deadline, so a module-level memory resumes it across
+  motion or sound. The podium has no deadline; it is placed from the server's `endedAtMs`
+  (added 2026-12-14, #37), falling back to a module-level memory that resumes it across
   remounts within one page load and is cleared when any non-`game_over` phase renders.
 - Reduced motion creates no timelines and no confetti; cues still reveal content in order.
 - The old `scene-*` and `podium-*` keyframes and transitions were deleted so CSS and GSAP never
@@ -617,3 +618,15 @@ Design choices:
 - Neon's free plan keeps deleted rows in its restore history for 6 hours. Anonymous usage
   totals (#35) must live outside `rooms` and `room_players` and carry no names or room IDs,
   so this purge does not touch them.
+
+## 2026-12-14 - Podium placed from the server's end time (#37)
+
+- `game_over` now carries optional `endedAtMs`, set by the rules engine from the clock input
+  when the game ends. The client computes `serverNowMs - endedAtMs`, so a page reload continues
+  the ceremony or shows final scores. Both values are server clock, like `deadlineMs - serverNowMs`
+  elsewhere, so client clock skew does not matter.
+- A `game_over` deadline was not used instead: a deadline means a countdown and a phase change,
+  and the ceremony length is presentation that belongs to the frontend.
+- The field is optional both ways. An older frontend ignores it; with an older backend the client
+  keeps the in-page memory, which survives reconnects but not reloads. Remove that fallback once
+  every deployed backend sends the field.
