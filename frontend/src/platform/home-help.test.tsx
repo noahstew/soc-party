@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast";
 import { games } from "@/games/catalog";
@@ -58,6 +64,43 @@ describe("home help", () => {
     renderEntry();
     const help = openHelp();
     fireEvent.click(within(help).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Help" })).toHaveFocus();
+  });
+
+  it("stays modal until the fade-out ends, so the backdrop fades with it", async () => {
+    let endFade = () => {};
+    const fade = new Promise<void>((resolve) => (endFade = resolve));
+    HTMLDialogElement.prototype.getAnimations = () => [
+      { finished: fade } as unknown as Animation,
+    ];
+    try {
+      renderEntry();
+      const help = openHelp();
+      const close = within(help).getByRole("button", { name: "Close" });
+      fireEvent.click(close);
+      fireEvent.click(close);
+      expect(help).toHaveAttribute("data-closing");
+      expect(screen.getByRole("dialog", { name: "Help" })).toBe(help);
+      endFade();
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      expect(help).not.toHaveAttribute("data-closing");
+      expect(screen.getByRole("button", { name: "Help" })).toHaveFocus();
+      expect(openHelp()).not.toHaveAttribute("data-closing");
+    } finally {
+      delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>)
+        .getAnimations;
+    }
+  });
+
+  it("fades out on Escape instead of closing at once", () => {
+    renderEntry();
+    const help = openHelp();
+    expect(fireEvent(help, new Event("cancel", { cancelable: true }))).toBe(
+      false,
+    );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Help" })).toHaveFocus();
   });
