@@ -282,9 +282,10 @@ alone do not constitute a deployment or a completed playtest.
 - [x] Slim the in-game header to one line with a small logo and the round number (#36, decided
   2026-12-14). With phone gutters and final-reveal spacing also tightened, the 8-player final
   reveal fits 390x844 with typical 45-character answers.
-- [ ] Remaining phone scrolling with 8 players: final voting, the final reveal and final scores at
-  375x667, and the final reveal at 390x844 (about 48 px) when every row has a four-line answer
-  (measured 2026-12-14).
+- [x] Owner decision (2026-12-14): the remaining phone scrolling with 8 players is expected and
+  acceptable. It covers final voting, the final reveal and final scores at 375x667, and the
+  final reveal at 390x844 (about 48 px) when every row has a four-line answer (measured
+  2026-12-14).
 - [ ] After the metadata deploys, verify sonk.party in Google Search Console and submit
   `/sitemap.xml` (2026-12-11). The verification TXT record is live (checked 2026-12-14) and
   listed in [DEPLOYMENT.md](DEPLOYMENT.md#dns-records-to-keep); confirming verification, the
@@ -313,8 +314,8 @@ alone do not constitute a deployment or a completed playtest.
 - [x] Owner decision: rename the NSFW pack "Mature (18+)" and replace its prompt that named a
   real person; see [SAFETY.md](SAFETY.md#prompt-pack-review-for-13) (#18, 2026-12-14).
   Production shows the new title and prompt only after the seed is re-run on release.
-- [ ] Optional: warn the room owner when they pick the Mature (18+) pack, and say in the Terms
-  that 18+ packs are for adults only (#18, 2026-12-14).
+- [x] Owner decision (2026-12-14): no warning when picking the Mature (18+) pack and no extra
+  Terms line; the pack name already says 18+ (#18).
 - [x] Owner decision: no display-name or answer filter, because rooms are invite-only; see
   [SAFETY.md](SAFETY.md#display-name-blocklist-17-decided-no-filter) (#17, 2026-12-14).
 - [ ] There is no operator tool to close one room or block a player after a report; restarting
