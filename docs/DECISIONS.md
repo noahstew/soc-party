@@ -877,3 +877,15 @@ earlier daily-only idea; this is not approval for third-party analytics or track
 - `TestLobbyAuthorizationReconnectAndRevocation` checked that the old token failed straight
   after the rotation, which is the lost-reply case itself. It now checks that it fails once the
   new token has been used.
+
+## 2026-12-15 - 18+ packs in the Terms, and an accessibility statement (#18, #21)
+
+- Owner decision: 18+ prompt packs are handled by a line in `/terms` (under Rooms): packs such
+  as "Mature (18+)" are for adults only, the room owner chooses the packs and is responsible
+  for picking ones that suit everyone, and players under 18 must not play with them. There is
+  still **no warning or confirmation in the pack picker**; the owner declined it. This revises
+  the 2026-12-14 "no extra Terms line" decision.
+- The accessibility statement lives in `/terms` as an "Accessibility" section rather than on its
+  own page. It states only what was verified (axe scans and a keyboard pass, reduced motion),
+  that timed phases cannot be extended, the untested areas (screen readers, Windows
+  high-contrast) and the barrier contact, which comes from `supportEmail`.

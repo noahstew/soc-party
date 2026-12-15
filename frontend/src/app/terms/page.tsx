@@ -12,7 +12,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Use" updated="2026-12-14">
+    <LegalPage title="Terms of Use" updated="2026-12-15">
       <p>
         These terms apply when you use {siteName}. By creating or joining a
         room, you agree to them. If you do not agree, please do not play.
@@ -61,6 +61,12 @@ export default function TermsPage() {
           The player who creates a room owns it and can remove players from it.
           We may also remove players, close rooms or block access, without
           notice, to keep the service working and safe.
+        </p>
+        <p>
+          Some prompt packs, such as &ldquo;Mature (18+)&rdquo;, are for adults
+          only. The room owner chooses the packs and is responsible for picking
+          ones that suit everyone in the room. Players under 18 must not play
+          with these packs.
         </p>
       </LegalSection>
 
@@ -113,6 +119,26 @@ export default function TermsPage() {
           Your answers stay yours. By typing a name or an answer, you let us
           show it to the other players in your room during the game. We do not
           use your answers for anything else.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Accessibility">
+        <p>
+          We want everyone to be able to play {siteName}. The site aims to work
+          with a keyboard alone, to show clearly where the keyboard focus is,
+          and to respect your device&rsquo;s reduced-motion setting. Answering
+          and voting have time limits that cannot be extended, because the game
+          is played live against the other players.
+        </p>
+        <p>
+          We have checked the site with automated axe scans and by playing a
+          full game with only a keyboard. It has not been tested with screen
+          readers or with Windows high-contrast mode, so parts of it may not
+          work well there.
+        </p>
+        <p>
+          If something makes it hard for you to play, email <SupportLink /> and
+          tell us what happened and which device and browser you used.
         </p>
       </LegalSection>
 
