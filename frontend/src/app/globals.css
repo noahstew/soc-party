@@ -199,6 +199,11 @@
   }
 }
 
+/* The page behind the help modal does not scroll; showModal already makes it inert. */
+:root:has(.home-help[open]) {
+  overflow: hidden;
+}
+
 /* The page fades to near-black behind the help modal, and back when it closes. */
 .home-help,
 .home-help::backdrop {
@@ -216,6 +221,11 @@
 .home-help[open],
 .home-help[open]::backdrop {
   opacity: 1;
+}
+
+.home-help[data-closing],
+.home-help[data-closing]::backdrop {
+  opacity: 0;
 }
 
 @starting-style {

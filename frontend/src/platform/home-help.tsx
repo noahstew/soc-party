@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent, type SyntheticEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { siteDescription, siteName } from "@/lib/site";
 
@@ -18,6 +18,35 @@ export function HomeHelp() {
     closeButton.current?.focus();
   }
 
+  function open() {
+    const help = dialog.current;
+    if (!help) return;
+    delete help.dataset.closing;
+    help.showModal();
+  }
+
+  // Fade out while still modal, then close. Safari and Firefox cannot keep a closed
+  // dialog in the top layer, so closing first would drop the backdrop at once and
+  // show the fading dialog behind the page.
+  function requestClose() {
+    const help = dialog.current;
+    if (!help?.open || help.dataset.closing !== undefined) return;
+    help.dataset.closing = "";
+    help.getBoundingClientRect(); // Start the transition before listing it.
+    const fades = help.getAnimations?.() ?? [];
+    const finish = () => {
+      if (help.dataset.closing !== undefined) help.close();
+    };
+    if (fades.length === 0) finish();
+    else Promise.all(fades.map((fade) => fade.finished)).then(finish, finish);
+  }
+
+  // Escape: fade out like the close button instead of vanishing.
+  function onCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    event.preventDefault();
+    requestClose();
+  }
+
   return (
     <>
       <Button
@@ -27,7 +56,7 @@ export function HomeHelp() {
         aria-label="Help"
         aria-haspopup="dialog"
         className="absolute top-4 right-4 z-40 text-xl"
-        onClick={() => dialog.current?.showModal()}
+        onClick={open}
       >
         <span aria-hidden="true">?</span>
       </Button>
@@ -37,8 +66,12 @@ export function HomeHelp() {
         aria-labelledby="home-help-title"
         className="home-help m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-base border-2 border-border bg-secondary-background text-foreground shadow-shadow outline-none"
         onKeyDown={keepFocusInside}
-        // Safari does not focus clicked buttons, so it cannot restore focus by itself.
-        onClose={() => trigger.current?.focus()}
+        onCancel={onCancel}
+        onClose={() => {
+          delete dialog.current?.dataset.closing;
+          // Safari does not focus clicked buttons, so it cannot restore focus by itself.
+          trigger.current?.focus();
+        }}
       >
         <header className="sticky top-0 flex items-center justify-between gap-4 border-b-2 border-border bg-secondary-background px-5 py-3 sm:px-6">
           <h2 id="home-help-title" className="text-2xl font-heading">
@@ -50,7 +83,7 @@ export function HomeHelp() {
             size="icon-lg"
             aria-label="Close"
             className="bg-secondary"
-            onClick={() => dialog.current?.close()}
+            onClick={requestClose}
           >
             <svg
               aria-hidden="true"
