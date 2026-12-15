@@ -967,3 +967,148 @@ optional `RENDER_API_KEY` path, and a rollback.
     the client rejoined the same room as the same player within 3 s with a rotated token.
 - Not verified: a real phone switching networks, the Render free host's actual cold start,
   and the 90-second give-up in a browser (covered by unit tests with fake timers).
+
+## Render capacity rehearsal (2026-12-15, #24)
+
+Question: how many players can the Render free instance serve, and what should the socket
+caps be? Answer: CPU runs out first. The socket defaults are now 320 total, 80 per client and
+128 pending (were 2560, 320 and 512). Decision in DECISIONS.md; settings in
+[DEPLOYMENT.md](DEPLOYMENT.md#connection-limits).
+
+**Render free resources.** Render's [free docs](https://render.com/docs/free) give
+"0.1 CPU / 512 MB RAM", sleep after 15 minutes without inbound traffic, and about a minute to
+spin up; [pricing](https://render.com/pricing) lists 512 MB. Render's own metrics for
+`soc-party-api` report a memory limit of 512 MiB and a **CPU limit of 0.15** (read
+2026-12-15). The defaults assume the documented 0.1.
+
+**Tool.** `backend/cmd/loadtest` (Go, no new dependency; it reuses the backend's protocol types
+and `github.com/coder/websocket`). It ramps through cumulative room counts. Each room is one
+`POST /api/rooms` and seven `/join`s, then one WebSocket per player that authenticates, pings
+every 20 seconds like the web client, and every 10 seconds sends a probe the server refuses
+with an error before any database work (`kick_player` on yourself), so the probe's round trip
+measures the room actor and the network. `-save-probe` instead changes the avatar in a lobby,
+which includes one database save. With `-play`, every room plays sonk continuously: the owner
+starts when all 8 are connected (`-start-jitter` spreads starts), players think 3 to 12
+seconds, send three drafts 300 ms apart and submit, vote after voting opens and submit final
+picks, and the owner returns to the lobby after game over. Names are `load01` to `load08`. At
+the end every player sends `leave_room`, seats whose socket was refused are reconnected and
+left, and each room must then answer 404 to a reconnect. It stops the ramp when a step's probe
+p95 or error rate passes `-max-p95` / `-max-error-rate`.
+
+**Local setup.** The `prod` image built from this branch ran as its own container
+(`sonk-loadtest-backend`) on the Compose network with `--cpus` and `--memory 512m
+--memory-swap 512m`, against a separate `loadtest` platform database on the shared Postgres
+(dropped afterwards). `CLIENT_IP_HEADER` was unset, so the per-client limits were off and one
+driver could act as every player; no setting was raised. The driver ran unthrottled in a
+container on the same network. CPU and memory come from `docker stats` every 4 seconds
+(Docker's CPU % is of one core; ×0.01 gives CPU). Two models:
+
+- **A, worst case:** `--cpus 0.1`, games in all new rooms start together, local database
+  (about 0.1 ms away).
+- **C, Render-like:** `--cpus 0.15 --cpuset-cpus 0,1` (two visible cores, so the pgx pool has
+  its minimum of 4 connections), 1 ms added to every packet to the database with `tc netem`
+  (a save then took 24 ms locally against 17 ms extra on Render, see below), and game starts
+  spread over 60 seconds.
+
+Each step was held 60 to 90 seconds. Probe latency is over the hold; join and connect cover
+that step's new rooms.
+
+A, 0.1 CPU, every room playing, starts together:
+
+| Rooms | Sockets | CPU avg | Memory | Probe p50 / p95 / max | Join p95 | Errors |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8 | 64 | 0.031 | 14 MiB | 0.8 / 2.0 / 67 ms | 6 ms | 0 |
+| 16 | 128 | 0.036 | 19 MiB | 0.7 / 1.7 / 228 ms | 9 ms | 1 |
+| 32 | 256 | 0.073 | 28 MiB | 0.6 / 72 / 1023 ms | 18 ms | 1 |
+| 64 | 512 | 0.090 (at the limit) | 49 MiB | 4.5 / 1136 / 7266 ms | 54 ms | 2 |
+| 128 | 1024 | 0.100 (at the limit) | 86 MiB | 89 / 19310 / 37290 ms | 852 ms | 5 |
+
+At 64 rooms the 32 games that started together pushed p95 to 3.9 seconds for about 20
+seconds before it settled near 60 ms. At 128 the ramp itself took 3 minutes and latency kept
+growing: **this is where it breaks**. The few errors are all `rate_limited` answers to a bot
+draft sent within 100 ms of another, not server failures.
+
+A, 0.1 CPU, lobbies only (ping and probe, no games):
+
+| Rooms | Sockets | CPU avg | Memory | Probe p50 / p95 / max | Errors |
+| --- | --- | --- | --- | --- | --- |
+| 32 | 256 | 0.023 | 27 MiB | 0.7 / 1.3 / 5 ms | 0 |
+| 64 | 512 | 0.042 | 44 MiB | 0.7 / 1.4 / 129 ms | 0 |
+| 128 | 1024 | 0.062 | 79 MiB | 0.5 / 1.2 / 144 ms | 0 |
+| 192 | 1536 | 0.078 | 104 MiB | 0.4 / 109 / 879 ms | 0 |
+| 256 | 2048 | 0.092 | 136 MiB | 0.5 / 315 / 1255 ms | 0 |
+
+About 60 KB of memory per socket. The probe sends twice the web client's idle traffic, so real
+lobbies cost less. Memory never mattered.
+
+C, Render-like, every room playing, starts spread:
+
+| Rooms | Sockets | CPU avg | Memory | Probe p50 / p95 / max | Join p95 | Errors |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16 | 128 | 0.048 | 16 MiB | 0.6 / 1.3 / 62 ms | 25 ms | 0 |
+| 32 | 256 | 0.068 | 27 MiB | 0.5 / 1.7 / 97 ms | 48 ms | 0 |
+| 40 | 320 | 0.081 | 32 MiB | 0.5 / 1.3 / 100 ms | 30 ms | 0 |
+| 48 | 384 | 0.090 | 36 MiB | 0.5 / 3.9 / 175 ms | 26 ms | 0 |
+| 64 | 512 | 0.104 | 44 MiB | 0.4 / 3.5 / 145 ms | 39 ms | 1 |
+| 96 | 768 | 0.102 | 62 MiB | 0.3 / 25 / 298 ms | 146 ms | 0 |
+| 128 | 1024 | 0.142 (at the limit) | 80 MiB | 0.4 / 67 / 1121 ms | 69 ms | 11 |
+
+(Selected steps: 16 to 64 from one run, 96 and 128 from a second that started at 64 rooms;
+the 24- and 80-room steps were in line.) Model C holds
+twice as many rooms as A, because it has half again as much CPU and games do not start
+together; 128 rooms reached its limit.
+
+**New defaults, model A.** The rebuilt image with no socket settings, 0.1 CPU, 40 rooms
+whose games all started together: 320 sockets, CPU 0.078 on average, probe p95 25 ms (one
+10-second window reached 109 ms, max 583 ms), no errors besides one bot `rate_limited`. A 41st
+room was created and joined over HTTP, but all 8 of its sockets were refused before the
+upgrade, as designed.
+
+**Live check on Render** (`https://api.sonk.party`, origin `https://sonk.party`, from one home
+connection within the normal per-client limits; no forwarded headers were sent):
+
+- Wake-up: the service was asleep (no metrics in the previous hour). The first `/healthz`
+  answered 200 after **12.4 seconds**; Render's log shows the server starting 5 seconds
+  after the request. The next request took 0.13 seconds.
+- Run 1, 1, 3 and then 6 rooms of 8 playing (48 sockets), 2 minutes each: probe p50 39 to
+  41 ms throughout (the network round trip from the test machine); p95 47 ms with 1 and 3
+  rooms and 131 ms with 6 (max 264 ms). Create p50 66 to 111 ms, join 62 to 65 ms, socket
+  connect and first state 228 to 233 ms (TLS and upgrade). No errors, no restart, no app log
+  lines. Render metrics: CPU 0.001 to 0.019 against the 0.15 limit, memory 3 to 11 MB.
+- Run 2, 4 lobbies of 8 (32 sockets) with `-save-probe`, 2 minutes: a save's round trip p50
+  57 ms and p95 72 ms (max 312 ms), so a save on Render and Neon adds about 17 ms to the
+  40 ms network round trip. No errors.
+- The 6 rooms with games in run 1 show the same CPU per room as model C (about 0.002 to
+  0.003 at that size, mostly fixed cost), so the local model is realistic and, against the
+  documented 0.1 CPU, conservative. The higher tail with 6 rooms comes from saves queueing in
+  each room's actor, not from CPU (logged in the plan's Backlog).
+- Clean-up: all 10 live rooms were left; the `party` database on Neon shows all 10 rooms
+  created 17:13 to 17:22 UTC as `closed` (read-only query). Their rows go with the 24-hour
+  purge. The 6 games started in run 1 are in the anonymous
+  `usage_games` and `usage_hours` totals for 2026-12-15 17:00 UTC; ignore that hour when
+  reading usage.
+
+Not verified: the Render instance under its CPU limit (the live check stayed under 15% of it
+by design), behaviour when Render throttles a burst, and Neon's free compute under many
+rooms. Repeat the live part only within the per-client limits, never with forged
+client-address headers.
+
+### Repeat the rehearsal
+
+From `backend/`, with the Compose `db` running and migrated:
+
+```sh
+docker build --target prod -t sonk-loadtest-backend:local .
+docker run -d --name sonk-loadtest-backend --network sonk-party_default \
+  --cpus 0.1 --memory 512m --memory-swap 512m \
+  -e DATABASE_URL='postgres://USER:PASSWORD@db:5432/loadtest?sslmode=disable' \
+  -e ALLOWED_ORIGINS=http://loadtest.local sonk-loadtest-backend:local
+docker run --rm --network sonk-party_default -v "$PWD":/src -w /src golang:1.27.3-bookworm \
+  go run ./cmd/loadtest -api http://sonk-loadtest-backend:8080 -origin http://loadtest.local \
+  -steps 8,16,32,64 -hold 60s -play
+docker stats sonk-loadtest-backend   # in another terminal
+```
+
+Create the `loadtest` database first and run `/app/migrate` from the image against it, so
+test rooms stay out of the development data. `go run ./cmd/loadtest -h` lists every flag.
+Remove the container and database afterwards.

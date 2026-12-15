@@ -157,14 +157,29 @@ to 100,000, or a cap above `MAX_SOCKETS`, stops the server from starting.
 
 | Setting | Default | Reason |
 | --- | --- | --- |
-| `MAX_SOCKETS` | 2560 | 256 rooms of 8 players (2048), plus a quarter for old connections that overlap while players reconnect |
-| `MAX_SOCKETS_PER_CLIENT` | 320 | The same calculation for the 32 rooms one client may hold |
-| `MAX_SOCKETS_PENDING` | 512 | Sockets that have not authenticated, for at most about ten seconds. Above the per-client cap, so one address cannot block everyone |
+| `MAX_SOCKETS` | 320 | 32 rooms of 8 players playing at once (256), plus a quarter for old connections that overlap while players reconnect. Measured on a copy of Render's free instance (below) |
+| `MAX_SOCKETS_PER_CLIENT` | 80 | A quarter of the total: 8 parties of 8 on one network, with the same overlap. A school or a mobile network sharing one address can hold 8 parties at once |
+| `MAX_SOCKETS_PENDING` | 128 | Sockets that have not authenticated, for at most about five seconds. Above the per-client cap, so one address cannot block everyone |
 
-**These are calculated, not measured.** At an assumed 50 KB for each connection, 2560 use
-about 125 MB of the 512 MB on Render's free plan. Its 0.1 CPU will probably be the limit
-first. The capacity rehearsal that would measure this is separate work; lower `MAX_SOCKETS`
-if it finds a smaller number.
+**Measured 2026-12-15** (method and full results in
+[VERIFICATION.md](VERIFICATION.md#render-capacity-rehearsal-2026-12-15-24)). CPU runs out
+first; memory does not matter on this plan. Every playing room of 8 costs about 0.0015 CPU,
+and 2048 sockets waiting in lobbies used 136 MB of the 512 MB. On 0.1 CPU (Render's documented
+free size), 32 rooms of 8 playing at once kept the round trip p95 under 100 ms; 64 rooms
+used the whole CPU and games that started together waited up to 7 seconds; 128 rooms
+collapsed (p95 over 19 seconds). Render reports a 0.15 CPU limit for the instance, which
+moves each point up by about half, but the defaults do not rely on that.
+
+**Recommended Render values: leave the three settings unset**, so the defaults above apply.
+The release that contains this change lowers the effective cap from 2560 to 320 sockets
+(40 full rooms, or 32 with every player reconnecting). Nothing else needs to change.
+
+To raise the caps on a larger host (Lightsail), re-run the rehearsal there first: see
+"Repeat the rehearsal" in VERIFICATION.md. Keep `MAX_SOCKETS_PER_CLIENT` and
+`MAX_SOCKETS_PENDING` at or below `MAX_SOCKETS`; for example, setting only `MAX_SOCKETS=100`
+stops the server from starting, because the default pending cap (128) is above it. The
+room cap (256, not configurable yet; #32) is no longer the binding limit: 320 sockets
+fill at most 40 full rooms.
 
 The per-client cap needs `CLIENT_IP_HEADER` (above). Without it, one computer can use up the
 other two.
@@ -172,7 +187,8 @@ other two.
 ### Free-tier limits
 
 - Render free sleeps after about 15 minutes without traffic; the next request takes
-  roughly 30 to 60 seconds. Any restart, sleep or deploy ends live rooms (rooms are
+  roughly 30 to 60 seconds (Render's figure; measured 12 seconds to the first `/healthz`
+  answer on 2026-12-15). Any restart, sleep or deploy ends live rooms (rooms are
   in memory in one process).
 - Neon scales to zero when idle; the first query after idle is slightly slower.
 - No backups beyond Neon's free history window (6 hours; see "Data retention").

@@ -25,14 +25,15 @@ type Config struct {
 	MaxSockets, MaxSocketsPerClient, MaxSocketsPending int
 }
 
-// Socket defaults fit the room cap: 256 rooms of 8 players, plus a quarter for old
-// connections that overlap with their replacements. One client gets the same for its 32
-// rooms. The pending cap is higher than that, so one client cannot use it up. See
-// docs/DEPLOYMENT.md.
+// Socket defaults are measured for Render's free instance (0.1 CPU, 512 MB), where CPU
+// runs out first: 32 rooms of 8 playing at once, plus a quarter for old connections that
+// overlap with their replacements. One client gets a quarter of that (8 parties). The
+// pending cap is higher, so one client cannot use it up. Raise them by environment on a
+// larger host. See docs/DEPLOYMENT.md and docs/VERIFICATION.md.
 const (
-	defaultMaxSockets          = 2560
-	defaultMaxSocketsPerClient = 320
-	defaultMaxSocketsPending   = 512
+	defaultMaxSockets          = 320
+	defaultMaxSocketsPerClient = 80
+	defaultMaxSocketsPending   = 128
 	highestMaxSockets          = 100_000
 )
 
