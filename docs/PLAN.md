@@ -339,8 +339,15 @@ alone do not constitute a deployment or a completed playtest.
   before the actor closes `done`, and a caller that found both ready let `select` pick at
   random, so a successful leave was sometimes reported as not found. The caller now takes the
   answer when there is one (5 of 192,000 stressed leaves failed before, 0 of 832,000 after).
-- [ ] Rehearse capacity on the Render free plan and adjust `MAX_SOCKETS`; its default is
-  calculated, not measured (2026-12-14).
+- [x] Rehearse capacity on the Render free plan and adjust `MAX_SOCKETS`; its default is
+  calculated, not measured (2026-12-14). Done 2026-12-15: CPU runs out first (64 full rooms
+  playing degrade 0.1 CPU); defaults are now 320/80/128 sockets; evidence in VERIFICATION.md.
+- [ ] Every game command, drafts included, saves the room and all its players to the database
+  inside the room actor (about 12 statements; 17 ms on Render with Neon), although game state
+  is never stored. Other messages in that room wait behind it (live p95 up to 250 ms with 6
+  rooms). Skip the save when only game state changed (found 2026-12-15).
+- [ ] The room cap (256) is fixed and no longer the binding limit, and the usage totals report
+  it as `room_limit`. Make it configurable and derive it from the socket cap (#32, 2026-12-15).
 - [x] During a game, `game_state` did not reset the client's reconnect count, so a fourth
   dropped connection was not retried, and the game screen had no Reconnect button
   (found and fixed 2026-12-14).

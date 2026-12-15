@@ -579,6 +579,34 @@ Design choices:
 - The existing socket of a player who reconnects is not evicted early. The room actor
   closes it when the new one authenticates, and the caps leave room for the overlap.
 
+## 2026-12-15 - Socket caps measured for Render's free plan (#24)
+
+- Defaults are now `MAX_SOCKETS=320`, `MAX_SOCKETS_PER_CLIENT=80`, `MAX_SOCKETS_PENDING=128`
+  (were 2560, 320 and 512, calculated). Evidence: "Render capacity rehearsal" in
+  VERIFICATION.md.
+- CPU is the limit, not memory: about 0.0015 CPU per playing room of 8, against 60 KB per
+  socket. On the documented 0.1 CPU, 32 full rooms playing at once stayed under 100 ms p95, 64
+  used the whole CPU (games that started together waited seconds) and 128 collapsed. The old
+  2560 would have let the server reach that collapse long before the cap.
+- 320 is the old formula applied to the measured 32 rooms: 32 × 8 players plus a quarter for
+  reconnect overlap. It is sized for the worst case: the documented 0.1 CPU, although Render's
+  metrics show a 0.15 limit, and every room playing with games starting together. Lobbies and
+  smaller rooms cost much less, so in practice there is more headroom.
+- The cap counts sockets, not rooms, because a playing room's cost grows with its players
+  (each move is projected and sent to every player). The 256-room cap stays as it is; it
+  can no longer be reached with full rooms (#32 makes it configurable).
+- Per client: a quarter of the total, 8 parties of 8 with overlap, instead of half or the
+  old 1/8. One address (a school, or a mobile network behind shared IPv4) still fits a big
+  event, and one abuser cannot take more than a quarter. Pending stays above the per-client
+  cap, so one address cannot fill it, and leaves the rest for others reconnecting at once.
+- Defaults rather than Render settings: an unset variable then gives a safe value on the
+  smallest host, and Render needs no change. A larger host raises them by environment after
+  its own rehearsal.
+- The load tool is `backend/cmd/loadtest`, not a separate module under `scripts/`: inside the
+  backend module it reuses the authoritative protocol and game view types and the existing
+  WebSocket library, so it needs no new dependency and is linted and vetted by `make check`.
+  It is not built into any image.
+
 ## 2026-12-14 - Home help modal
 
 - The home "?" icon opens a modal rather than a `/help` page. It covers only what the site is
