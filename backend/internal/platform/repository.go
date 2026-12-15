@@ -3,6 +3,7 @@ package platform
 import (
 	"context"
 	"errors"
+	"time"
 
 	"example.com/soc-party/backend/internal/store"
 	"github.com/jackc/pgx/v5"
@@ -72,4 +73,19 @@ func (p PostgresRepository) Reset(ctx context.Context) error {
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// PurgeClosedRooms deletes up to limit closed rooms created before createdBefore, and
+// their players through the foreign-key cascade. See Purger.
+func (p PostgresRepository) PurgeClosedRooms(ctx context.Context, createdBefore time.Time, limit int) (int64, error) {
+	tx, err := p.Pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	n, err := store.New(tx).PurgeClosedRooms(ctx, store.PurgeClosedRoomsParams{CreatedBefore: pgtype.Timestamptz{Time: createdBefore, Valid: true}, MaxRooms: int32(limit)})
+	if err != nil {
+		return 0, err
+	}
+	return n, tx.Commit(ctx)
 }

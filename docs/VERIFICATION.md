@@ -797,3 +797,19 @@ optional `RENDER_API_KEY` path, and a rollback.
   scroll; Submit votes and Return to lobby were reachable. All other phases fit.
 - The round text changed once per round change, entrances still moved, and nothing moved with
   reduced motion. Not verified: real devices, mobile browser toolbars, screen-reader speech.
+
+## Purge closed rooms and player names (2026-12-14, #16)
+
+- `make integration` exit 0. `TestPostgresPurgeDeletesClosedRoomsAndPlayerNames` saves a closed
+  room with two players and an open room against real Postgres, then purges with a fake clock:
+  at 23 hours both are kept; at 25 hours the closed room and both names are gone, the open room
+  and its player remain, and the purged code can be saved again.
+- Unit tests with a fake clock and store cover the 24-hour cutoff, batches of 500 that stop at
+  a short batch, the 20-batch cap per run, stopping on an error, the purge at start and on each
+  interval, and count-only log lines.
+- `make check`: Go lint, tests and sqlc drift passed. The frontend suite failed twice on an
+  unrelated podium animation test under load from parallel stacks; that file passed alone.
+- Neon settings read through its API on 2026-12-14: `history_retention_seconds` 21600 (6 hours),
+  one branch, no snapshots.
+- Reviewed every backend log call: none logs names, answers, votes, codes or tokens.
+- Not verified: the purge on the deployed Render backend (it runs after the next release).

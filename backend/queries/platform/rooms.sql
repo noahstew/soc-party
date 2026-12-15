@@ -22,3 +22,13 @@ SELECT * FROM rooms WHERE code = $1;
 
 -- name: ListRoomPlayers :many
 SELECT * FROM room_players WHERE room_id = $1 ORDER BY joined_at, id;
+
+-- name: PurgeClosedRooms :execrows
+-- Deletes up to max_rooms closed rooms created before created_before, oldest first.
+-- room_players rows go with them through ON DELETE CASCADE.
+DELETE FROM rooms WHERE id IN (
+    SELECT id FROM rooms
+    WHERE status = 'closed' AND created_at < sqlc.arg(created_before)::timestamptz
+    ORDER BY created_at
+    LIMIT sqlc.arg(max_rooms)::integer
+);

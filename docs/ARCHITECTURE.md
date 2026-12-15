@@ -176,6 +176,9 @@ erDiagram
 - Game state, answers, votes and results are **not** persisted. Room and membership rows
   are audit records, not recovery data: a restart closes all rooms. Run exactly one
   backend process.
+- Closed rooms and their players' names are deleted 24 hours after the room was created
+  (`platform.Purger`, at startup and every 15 minutes). Retention numbers:
+  [DEPLOYMENT.md](DEPLOYMENT.md#data-retention).
 - IDs that cross the two databases have no foreign keys, so Go code must validate them.
 
 ## Page metadata and search
