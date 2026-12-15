@@ -739,3 +739,12 @@ earlier daily-only idea; this is not approval for third-party analytics or track
 - Measurement: `scripts/measure-cls` plays a real local game with three Playwright browsers.
   Playwright (Apache-2.0) lives in that folder's own `package.json`, so the frontend's
   dependencies, image and CI are unchanged; it is a development tool and does not ship.
+
+## 2026-12-14 - Repository licence: all rights reserved (#19)
+
+- The owner chose all rights reserved. `LICENSE` says so explicitly instead of relying on
+  the absence of a licence file, and covers the code, prompts and the owner's media.
+- The repository stays public to read. GitHub's terms still let users view and fork it on
+  GitHub, but grant no other right to reuse it.
+- Third-party code keeps its own licences; its notices stay in `docs/licenses/`.
+- Revisit before accepting outside contributions, which would need a contributor agreement.

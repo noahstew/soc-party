@@ -235,3 +235,8 @@ For phones on your LAN, set `API_PUBLIC_URL=http://YOUR_LAN_IP:8080` and
 use HTTPS/WSS for any shared deployment. `API_INTERNAL_URL` remains Docker-only.
 Room credentials live in sessionStorage per tab. Joining a fresh tab creates a new
 player; duplicating a tab may copy its credential and replace the original socket.
+
+## Licence
+
+All rights reserved; see [LICENSE](LICENSE). The code is public to read, not to reuse.
+Third-party notices are in [docs/licenses/](docs/licenses/).
