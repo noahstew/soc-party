@@ -841,4 +841,5 @@ earlier daily-only idea; this is not approval for third-party analytics or track
   lawyer's review. This replaces the "a lawyer should review" notes in the Terms of Use and
   Privacy Policy entries above.
 - **Support address (#34):** the owner set up Cloudflare Email Routing for support@sonk.party
-  on 2026-12-15. The private inbox it forwards to stays out of this repository.
+  on 2026-12-15. The owner replies from their regular address, so replies show it; Email
+  Routing only forwards. The private inbox it forwards to stays out of this repository.
