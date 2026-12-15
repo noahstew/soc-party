@@ -323,9 +323,8 @@ alone do not constitute a deployment or a completed playtest.
   analytics or any identifier in the usage totals ship (#17, #18).
 - [ ] Have a lawyer review `/terms` (and `/privacy` once added) before a public, non-playtest
   launch (#15, 2026-12-14).
-- [ ] Replace `round-start.mp3`, the last meme soundboard sound effect, before marketing,
-  and decide the repository licence (#19). The other sound effects are from Pixabay, and the
-  music, logos and avatars are the owner's own work; see [ASSETS.md](licenses/ASSETS.md).
+- [ ] Decide the repository licence (#19). Every shipped sound effect, image and music file
+  now has a recorded source; see [ASSETS.md](licenses/ASSETS.md).
 - [x] Purge closed rooms and player names 24 hours after creation, at startup and every 15
   minutes; extend the no-logging rule to display names; record retention in
   [DEPLOYMENT.md](DEPLOYMENT.md#data-retention) (#16, 2026-12-14). No backend log call

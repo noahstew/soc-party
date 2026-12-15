@@ -10,6 +10,7 @@ point to (the owner's word, a receipt, a licence page, a project file).
 
 **Owner statement, 2026-12-14:** the owner made the music, the logos and the player
 avatars. The sound effects came from a meme soundboard.
+Later that day the owner added that they made `round-start.mp3` themselves.
 
 ## Shipped media
 
@@ -49,7 +50,7 @@ say whether that counts.
 | `audio/sound-effects/zinger/second.mp3` | Podium: second place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-hee-squeak-103100.mp3` |
 | `audio/sound-effects/zinger/drumroll.mp3` | Podium drumroll before first place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Edited from the owner's download `freesound_community-tadaa-47995.mp3`: sped up 1.4x, faded and cut to 3 s |
 | `audio/sound-effects/zinger/first.mp3` | Podium: first place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-fireworkblast-106275.mp3` |
-| `audio/sound-effects/zinger/round-start.mp3` | Round intro | Meme soundboard; original creator unknown | None known | Not established | Unknown | No tags. Added in `efe6abc` |
+| `audio/sound-effects/zinger/round-start.mp3` | Round intro | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Owner statement, 2026-12-14. No tags. Added in `efe6abc` |
 
 The earlier meme soundboard clips, including the unused `show-question.mp3`, are no longer
 deployed but remain in git history.
@@ -68,10 +69,8 @@ records the tool that made the commit, not who made the images.
 
 ### Highest risk
 
-**`round-start.mp3`.** It still comes from a meme soundboard and has no licence to be used
-on a website. Replace it before marketing.
-
-The music and images are the owner's own work and carry no known risk.
+No shipped media is now without a recorded source. The music, images and `round-start.mp3`
+are the owner's own work; the other sound effects are from Pixabay.
 
 ## Third-party code
 
@@ -117,8 +116,7 @@ copyleft is LGPL `libvips` on the server, and GSAP is free but proprietary.
 
 ## Owner decisions
 
-1. **Replace `round-start.mp3` before marketing** with a sound of your own or one under a
-   licence that allows it, then update its row above.
+1. **Sound effects: done** (2026-12-14). Each is from Pixabay or the owner's own work.
 2. **Keep the project files** for the music, logos and avatars. They show that these are
    your own work if anyone ever asks.
 3. **Decide the repository's own licence.** The repository is public with no `LICENSE`
