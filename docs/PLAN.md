@@ -17,6 +17,10 @@ remains the intended production host (one Compose host, GitHub Actions releases)
 is deferred until after the demo and feedback sessions. Final size/region and total
 budget remain pending. No Lightsail provisioning is authorized by documentation alone.
 
+On 2026-12-14 the owner also authorized anonymous hourly usage and game totals (#35), to
+be live before any marketing, and the private dashboard that shows them (#29). This does
+not authorize third-party analytics, campaign tracking or recognizing returning people.
+
 ## Milestones
 
 ### M0, Bootstrap [status: done]
@@ -317,6 +321,14 @@ alone do not constitute a deployment or a completed playtest.
   not yet checked (found 2026-12-14).
 - [ ] Nothing is purged while Render's free backend sleeps. If a strict deadline is needed,
   consider a database-side job such as Neon `pg_cron` (found 2026-12-14).
+- [x] Record anonymous hourly usage and game totals in the `party` database, with documented
+  SQL reports and no public endpoint (#35, authorized 2026-12-14). See
+  [DEPLOYMENT.md](DEPLOYMENT.md#usage-totals).
+- [ ] The privacy policy (#14) must say that the service keeps anonymous hourly usage and
+  game totals with no names, answers, room codes or IP addresses. No `/privacy` page existed
+  on `dev` when #35 merged (2026-12-14).
+- [ ] The dashboard (#29) needs a read-only database login limited to `usage_hours`,
+  `usage_games` and `usage_now` (2026-12-14).
 - [x] `zinger-podium.test.tsx` "reveals third, second, drumroll, first..." failed twice in a
   full `make check` on a loaded machine (`clearRect` of null inside canvas-confetti's frame
   callback) and passed alone and in CI (found 2026-12-14).

@@ -643,3 +643,46 @@ Design choices:
   and privacy information before any start.
 - Policy pages share `components/legal-page.tsx` (frame, visible "Last updated" date and the
   support link). A lawyer should review them before a public, non-playtest launch.
+
+## 2026-12-14 - Anonymous usage totals (#35)
+
+The owner authorized anonymous hourly usage and game totals on 2026-12-14, replacing the
+earlier daily-only idea; this is not approval for third-party analytics or tracking people.
+
+- **Platform database.** The totals describe rooms, players and capacity, which the
+  platform owns, and are counted in `internal/platform`. The game database holds one
+  game's content; putting the totals there would tie them to Zinger and make the counting
+  code reach across. Pack slugs are stored as text, like `rooms.selected_pack_slugs`.
+  The migration only adds tables, so the running backend is unaffected.
+- **Separate tables, no foreign keys.** `usage_hours`, `usage_games` and `usage_now` have
+  no link to `rooms`, so the purge (#16) cannot cascade into them. They hold counts, UTC
+  hours, pack slugs and a random game-record ID; an integration test pins the column list.
+- **Counting in the room actor after a save.** Joins are new members (the creator is part
+  of the created room, and a reconnect adds no member). A game starts when the room
+  changes to playing and finishes only when the module reports it completed, through the
+  optional `games.Completer`. Zinger sets `State.Completed` only after the final reveal,
+  so a game ended by too few players, or still running at a restart, stays unfinished.
+  Rejected and repeated requests are never saved, so they never count.
+- **Saved each minute, not when the hour closes.** Writing the hour's row only at the end
+  of the hour would write after the last room closed, and lose the hour in a crash. Each
+  minute with a room open adds that minute's sample to the hour's sums and keeps the
+  largest peak (`ON CONFLICT` upsert); averages are sums divided by 60, so minutes with no
+  room count as zero. The "right now" row needs a save each minute anyway. A second save
+  in the same minute (shutdown) updates peaks and counts only, and samples are capped at
+  60 for a restart within a minute.
+- **Idle database.** Nothing is written while no room is open, except one zero sample
+  when the last room closes so "right now" shows an empty server. Neon can then suspend.
+  Writes while rooms are open keep Neon awake for at most as long as the rooms, which
+  close after 30 idle minutes.
+- **Never blocking rooms.** Rooms update atomic counters and put game records on a queue
+  of 256 that drops when full. One writer goroutine saves with a 5-second limit. A failed
+  save is logged and not retried, because a retry after a timeout that did commit would
+  count twice; the issue accepts an occasional missed count over a double one.
+- **SQL instead of an endpoint.** The reports are parameterless sqlc queries in
+  `backend/queries/platform/usage.sql`, so they are integration-tested and can be pasted
+  into the Neon SQL editor. The dashboard (#29) will read the same tables with a
+  read-only login.
+- Alternatives: an in-memory hour flushed at the hour or on shutdown (writes while idle,
+  loses data in a crash); one row per minute (60 times the rows for no extra question
+  answered); third-party analytics (not authorized, and would see players' addresses).
+  No dependency was added.

@@ -189,9 +189,13 @@ code and docs/DECISIONS.md ("Purge closed rooms and player names").
 | Deleted rows in database history | Neon point-in-time restore history | **6 hours** after deletion (`history_retention_seconds` = 21600 on the free plan, checked 2026-12-14). There is one branch (`main`) and no snapshots; any new branch or snapshot would keep a copy until it is deleted |
 | Backend logs | Render logs | The backend never logs display names, answers, votes or tokens. Request paths seen by hosting platforms can contain room codes, never names. Render's and Vercel's log retention on the free plans is not recorded here yet (see the plan's Backlog) |
 | Remembered name, room session and audio settings | The player's own browser (`localStorage`, `sessionStorage`) | Until the player clears them; the session token stops working when its room closes |
+| Anonymous hourly usage: peak and average connected players, open rooms and active games; rooms created, players joined and rooms refused | `party` database: `usage_hours` (one row per UTC hour with a room open) | **Kept indefinitely**; not purged. About 100 bytes an hour, under 1 MB a year. If the database plan nears its storage limit, delete the oldest rows by hand. No names, answers, room codes, room or player IDs or IP addresses |
+| Anonymous game totals: hour started, number of players, packs picked, replay or not, finished or not, length | `party` database: `usage_games` (one row per game started) | **Kept indefinitely**, as above; about 150 bytes a game. Its ID is random and only links a game's start to its finish |
+| Latest usage sample (players, rooms, active games, room limit) | `party` database: `usage_now` (one row) | Replaced each minute while rooms are open |
 
-Not purged: published prompt packs, and the anonymous usage totals planned in #35, which
-must not hold names or room IDs.
+Not purged: published prompt packs and the anonymous usage totals above. The totals have
+no foreign key to `rooms`, so the purge cannot reach them. Nothing about usage is stored
+in the browser.
 
 Logging rule: never log display names, answers, votes, guest tokens, room codes or
 database credentials. Log counts and error values only.
@@ -212,6 +216,36 @@ future DNS change (for example the Lightsail switch). Checked with `nslookup` ag
 Email Routing only forwards mail. The private inbox it forwards to is configured in the
 Cloudflare dashboard and must never be written into this repository. Only one SPF TXT
 record may exist on `@`: if a sending service is added later, merge its `include:` into it.
+
+### Usage totals
+
+The backend records anonymous hourly usage and game totals in the `party` database (#35;
+design in [ARCHITECTURE.md](ARCHITECTURE.md#usage-totals)). There is no public endpoint
+or page; until the dashboard (#29) exists, read them with SQL. The reports are the
+parameterless queries in
+[backend/queries/platform/usage.sql](../backend/queries/platform/usage.sql), and each one
+runs as it is:
+
+| Query | Shows |
+| --- | --- |
+| `UsageNow` | The latest sample, the room limit and `stale` (older than 3 minutes: no current data) |
+| `UsageLast30Days` | One row per day: peak and average players and rooms, peak games, rooms created, players joined, rooms refused, games started, finished and replayed, players per game and average finished length |
+| `UsagePlayersByHourOfWeek` | Average and peak players for each weekday and hour over the last 28 days |
+| `UsageTopPacks` | Games that picked each pack in the last 30 days, most picked first |
+
+Reports use the owner's time zone, America/Vancouver; replace it in the query to change
+it. Averages divide by every minute of the period, so time with no open rooms counts as zero.
+
+- **Neon:** open the `soc-party` project in the Neon console, choose SQL Editor, pick the
+  `party` database, paste a query and run it. Reading wakes the database; it suspends again
+  after it is idle.
+- **psql:** `psql "$DATABASE_URL" -f query.sql` with the URL from the Neon console (direct
+  host, `sslmode=require`). Never commit or paste the URL anywhere else.
+- **Local:** `make psql`, then paste a query.
+
+The backend writes only while a room is open: one save a minute (and when the last room
+closes), plus one row when a game starts and an update when it finishes normally. Games
+cut short, by players leaving or by a restart, stay unfinished.
 
 ### Lightsail launch gates already covered, and not
 

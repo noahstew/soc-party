@@ -89,3 +89,54 @@ func (p PostgresRepository) PurgeClosedRooms(ctx context.Context, createdBefore 
 	}
 	return n, tx.Commit(ctx)
 }
+
+// SaveUsageMinute adds one save to its hour's totals and replaces the latest sample,
+// in one transaction. See UsageWriter.
+func (p PostgresRepository) SaveUsageMinute(ctx context.Context, m UsageMinute) error {
+	tx, err := p.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := store.New(tx)
+	samples := int32(boolInt(m.Sampled))
+	if err = q.SaveUsageHour(ctx, store.SaveUsageHourParams{
+		Hour: pgtype.Timestamptz{Time: m.Hour, Valid: true}, Samples: samples,
+		PlayersPeak: int32(m.Players), PlayersSum: samples * int32(m.Players),
+		RoomsPeak: int32(m.Rooms), RoomsSum: samples * int32(m.Rooms),
+		GamesPeak: int32(m.Games), GamesSum: samples * int32(m.Games),
+		RoomsCreated: int32(m.RoomsCreated), PlayersJoined: int32(m.PlayersJoined), RoomsRefused: int32(m.RoomsRefused),
+	}); err != nil {
+		return err
+	}
+	if err = q.SaveUsageNow(ctx, store.SaveUsageNowParams{SampledAt: pgtype.Timestamptz{Time: m.SampledAt, Valid: true}, Players: int32(m.Players), Rooms: int32(m.Rooms), Games: int32(m.Games), RoomLimit: int32(m.RoomLimit)}); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// StartUsageGame saves the anonymous record of a game that started.
+func (p PostgresRepository) StartUsageGame(ctx context.Context, g UsageGameStart) error {
+	return p.exec(ctx, func(q *store.Queries) error {
+		return q.StartUsageGame(ctx, store.StartUsageGameParams{ID: g.ID, GameID: g.GameID, StartedHour: pgtype.Timestamptz{Time: g.StartedHour, Valid: true}, Players: int32(g.Players), PackSlugs: append([]string{}, g.PackSlugs...), Replay: g.Replay})
+	})
+}
+
+// FinishUsageGame marks a game record finished, once.
+func (p PostgresRepository) FinishUsageGame(ctx context.Context, f UsageGameFinish) error {
+	return p.exec(ctx, func(q *store.Queries) error {
+		return q.FinishUsageGame(ctx, store.FinishUsageGameParams{ID: f.ID, LengthSeconds: pgtype.Int4{Int32: int32(f.Length / time.Second), Valid: true}})
+	})
+}
+
+func (p PostgresRepository) exec(ctx context.Context, run func(*store.Queries) error) error {
+	tx, err := p.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err = run(store.New(tx)); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

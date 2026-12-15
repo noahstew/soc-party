@@ -98,14 +98,18 @@ type Registry struct {
 	wg       sync.WaitGroup // actors and in-flight creation saves
 	modules  *games.Modules
 	prompts  PromptSource
+	usage    *Usage // anonymous totals; atomic counters only, no I/O
 }
 
 type PromptSource func(context.Context, []string) ([]zinger.Prompt, error)
 
 func NewRegistry(repo Repository, catalog CatalogSource) *Registry {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Registry{rooms: make(map[string]*actor), reserved: make(map[string]struct{}), clients: make(map[Client]int), repo: repo, catalog: catalog, now: time.Now, code: NewCode, ctx: ctx, cancel: cancel, modules: games.NewModules()}
+	return &Registry{rooms: make(map[string]*actor), reserved: make(map[string]struct{}), clients: make(map[Client]int), repo: repo, catalog: catalog, now: time.Now, code: NewCode, ctx: ctx, cancel: cancel, modules: games.NewModules(), usage: NewUsage()}
 }
+
+// Usage returns the registry's anonymous usage counts, for a UsageWriter to save.
+func (r *Registry) Usage() *Usage { return r.usage }
 func (r *Registry) RegisterGame(module games.Module, prompts PromptSource) error {
 	if prompts == nil {
 		return fmt.Errorf("prompt source is required")
@@ -197,7 +201,11 @@ func (r *Registry) Create(ctx context.Context, name string, client Client) (prot
 	// Hold a capacity slot, and one of the client's, before any database work.
 	r.mu.Lock()
 	if r.ctx.Err() != nil || len(r.rooms)+r.creating >= maxRooms {
+		full := r.ctx.Err() == nil
 		r.mu.Unlock()
+		if full {
+			r.usage.refused.Add(1)
+		}
 		return protocol.Session{}, ErrUnavailable
 	}
 	if client != "" {
@@ -303,6 +311,8 @@ func (r *Registry) open(ctx context.Context, s Record, client Client) (string, e
 	r.creating--
 	r.wg.Add(1)
 	r.mu.Unlock()
+	r.usage.created.Add(1)
+	r.usage.rooms.Add(1) // run removes it as the room stops
 	go r.run(a, s)
 	return code, nil
 }
@@ -751,7 +761,9 @@ func (r *Registry) cleanup(s *Record) {
 func (r *Registry) run(a *actor, s Record) {
 	defer r.wg.Done()
 	subs := make(map[string]chan []byte)
+	var usage roomUsage
 	defer func() {
+		r.leaveUsage(&usage)
 		for _, ch := range subs {
 			close(ch)
 		}
@@ -813,7 +825,9 @@ func (r *Registry) run(a *actor, s Record) {
 				}
 			}
 			if changed && r.persist(next) == nil {
+				prev := s
 				s = next
+				r.observeUsage(&usage, prev, s)
 				resetGameTimer()
 				r.broadcast(s, subs)
 			}
@@ -821,7 +835,9 @@ func (r *Registry) run(a *actor, s Record) {
 			gameTimerC = nil
 			next := s
 			if err := r.applyGame(&next, zinger.Tick{}); err == nil {
+				prev := s
 				s = next
+				r.observeUsage(&usage, prev, s)
 				resetGameTimer()
 				r.broadcast(s, subs)
 			}
@@ -845,7 +861,9 @@ func (r *Registry) run(a *actor, s Record) {
 				err = r.persist(next)
 			}
 			if err == nil {
+				prev := s
 				s = next
+				r.observeUsage(&usage, prev, s)
 				resetGameTimer()
 				switch effect := value.(type) {
 				case subscription:

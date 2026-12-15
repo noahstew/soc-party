@@ -35,6 +35,12 @@ func (m Module) Transition(state, event any, input games.Input) (any, []any, err
 	return next, effects, nil
 }
 
+// Completed reports whether state is a game that ended normally; see games.Completer.
+func (Module) Completed(state any) bool {
+	current, ok := state.(*State)
+	return ok && current.Phase == GameOver && current.Completed
+}
+
 func (Module) Project(state any, playerID string, now time.Time) (any, error) {
 	current, ok := state.(*State)
 	if !ok {

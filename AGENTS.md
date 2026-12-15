@@ -19,6 +19,7 @@ browser-storage rules.
 | --- | --- |
 | M0 bootstrap, M1 rooms and lobby, M2 Zinger gameplay | Done and verified (M2 includes M3's content retrieval) |
 | M4 ad-free playtest deployment preparation | **Current milestone** (authorized 2026-11-14) |
+| Anonymous hourly usage and game totals (#35), private dashboard (#29) | Authorized 2026-12-14; totals recorded. No third-party analytics or tracking of people |
 | Accounts, ads, community content, additional games | Deferred; do not start |
 | Hosting | Free Vercel + Render + Neon test environment, DNS on Cloudflare |
 | AWS Lightsail production host | Deferred until after demo/feedback sessions; size and budget undecided |
