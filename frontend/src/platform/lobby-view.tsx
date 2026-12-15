@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Brand } from "@/components/brand";
 import { ZingerLogo } from "@/components/zinger-logo";
@@ -103,19 +103,6 @@ export function LobbyView({
   const [mobileTab, setMobileTab] = useState<Tab>("lobby");
   const [settingsTab, setSettingsTab] = useState<"room" | "game">("room");
   const tablist = useRef<HTMLDivElement>(null);
-  const playersPanel = useRef<HTMLDivElement>(null);
-  const kicked = useRef<string | null>(null);
-  // Removing a player removes the focused Remove button with them; put keyboard focus on
-  // the players panel instead of dropping it to the page.
-  useEffect(() => {
-    if (!kicked.current) return;
-    if (lobby.players.some((player) => player.id === kicked.current)) return;
-    kicked.current = null;
-    // Browsers may still report the removed button until their focus fixup runs.
-    const active = document.activeElement;
-    if (!active || active === document.body || !active.isConnected)
-      playersPanel.current?.focus();
-  }, [lobby.players]);
   const activeTab = desktop ? settingsTab : mobileTab;
   const tabs: Tab[] = desktop ? ["room", "game"] : ["lobby", "room", "game"];
   const owner = lobby.youId === lobby.ownerId;
@@ -125,6 +112,13 @@ export function LobbyView({
   const connected = lobby.players.filter((player) => player.connected).length;
   const currentGame = lobby.games.find((game) => game.id === lobby.gameId);
   const selectedPacks = new Set(lobby.selectedPackSlugs);
+
+  function kick(playerId: string) {
+    // The focused Remove button leaves with the player. Hand focus to the players panel
+    // first, so it does not fall to the page; a panel cannot kick anyone on a repeat Enter.
+    document.getElementById("panel-lobby")?.focus();
+    onSend({ type: "kick_player", payload: { playerId } });
+  }
 
   function selectTab(tab: Tab) {
     setMobileTab(tab);
@@ -201,10 +195,7 @@ export function LobbyView({
             className="shrink-0 rounded-full shadow-none"
             disabled={connection !== "connected"}
             aria-label={`Remove ${player.name}`}
-            onClick={() => {
-              kicked.current = player.id;
-              onSend({ type: "kick_player", payload: { playerId: player.id } });
-            }}
+            onClick={() => kick(player.id)}
           >
             <Icon name="x" />
           </Button>
@@ -264,7 +255,6 @@ export function LobbyView({
             ))}
           </div>
           <div
-            ref={playersPanel}
             id="panel-lobby"
             role={desktop ? "region" : "tabpanel"}
             aria-label={desktop ? "Lobby" : undefined}

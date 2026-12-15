@@ -727,7 +727,10 @@ describe("room lobby", () => {
     });
   });
   it("keeps keyboard focus in the players panel after removing a player", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ token, lobby })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response({ token, lobby })),
+    );
     render(<RoomLobby apiURL="http://localhost:8080" />);
     const socket = await createRoom();
     const sam = { id: "guest", name: "Sam", avatarId: 2, connected: true };
