@@ -79,9 +79,8 @@ it("reserves the action slot below the answers for the author's notice and the v
   // Below both answers in document order, so it pushes nothing they hold.
   for (const name of ["Left answer", "Right answer"])
     expect(
-      screen
-        .getByRole("button", { name })
-        .compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+      screen.getByRole("button", { name }).compareDocumentPosition(notice) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 });
 

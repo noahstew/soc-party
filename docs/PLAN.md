@@ -267,9 +267,14 @@ alone do not constitute a deployment or a completed playtest.
 - [x] Verify the podium ceremony after a full page reload: `game_over` has no server
   deadline, so a reload (unlike a socket reconnect) replays it from the start (found 2026-12-08).
   Confirmed in a browser and fixed 2026-12-14 (#37): `game_over` now carries `endedAtMs`.
-- [ ] Investigate layout shift during phase changes (#38, fix in progress on `fix/phase-layout-shift`): a three-player phone run measured
+- [x] Investigate layout shift during phase changes: a three-player phone run measured
   cumulative layout shift of about 2.5 to 3.3 on both master and this branch, from scenes
   swapping content, not from the new transform-only motion (found 2026-12-08).
+  Fixed 2026-12-14 (#38): the game hangs from the top with fixed slots for its controls.
+  Two measured games: every phase change at most 0.012, and no control moved.
+- [ ] Room entry and lobby shift on first load: up to 0.109 for entry -> lobby (390x844) and
+  0.086 when the entry form appears, with controls moving. Not a phase change, so outside
+  #38 (found 2026-12-14 with `scripts/measure-cls`).
 - [x] `room-lobby.test.tsx` "automatically joins a lobby URL with a remembered name"
   failed once under load (found 2026-12-08). Fixed 2026-12-14: the test checked for the socket
   before the effect that opens it had run. Under CPU load, three of three batches of 1,500
