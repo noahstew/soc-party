@@ -111,8 +111,8 @@ design. It contains strong profanity, sexual themes, and death and crime jokes. 
 
 **Owner decision, 2026-12-14:** keep the pack, renamed from "NSFW" to **"Mature (18+)"** so its
 title is the age label wherever it is listed. A prompt that named a real person in a child
-sexual abuse context was replaced with "The one thing a billionaire definitely didn't want
-released in the files." for this free pack. The owner plans a separate paid dark-humour pack
+sexual abuse context was replaced with "The real reason you got uninvited from a billionaire's
+yacht party." for this free pack. The owner plans a separate paid dark-humour pack
 where such prompts may return; it needs its own review here before it ships. The slug stays `nsfw`, so
 existing selections keep working and re-running the seed updates the title and prompt in
 place. There is no age check: the label is a self-declared warning. Original is selected by
