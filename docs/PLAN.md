@@ -295,6 +295,18 @@ alone do not constitute a deployment or a completed playtest.
 - [ ] Confirm the source and licence of every shipped audio and image file, or replace it, and
   decide the repository licence (#19). `reveal-answer.mp3` is tagged with a commercial
   sound-library name; see [ASSETS.md](licenses/ASSETS.md) (found 2026-12-14).
+- [x] Purge closed rooms and player names 24 hours after creation, at startup and every 15
+  minutes; extend the no-logging rule to display names; record retention in
+  [DEPLOYMENT.md](DEPLOYMENT.md#data-retention) (#16, 2026-12-14). No backend log call
+  included names.
+- [ ] Quote the retention numbers in the privacy policy (#14; last task of #16).
+- [ ] Record Render's and Vercel's log retention on the free plans in the retention table;
+  not yet checked (found 2026-12-14).
+- [ ] Nothing is purged while Render's free backend sleeps. If a strict deadline is needed,
+  consider a database-side job such as Neon `pg_cron` (found 2026-12-14).
+- [ ] `zinger-podium.test.tsx` "reveals third, second, drumroll, first..." failed twice in a
+  full `make check` on a loaded machine (`clearRect` of null inside canvas-confetti's frame
+  callback) and passed alone and in CI (found 2026-12-14).
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect
   the current 50 prompts, retain normalized uniqueness coverage, explicitly verify

@@ -86,6 +86,15 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	// Delete closed rooms and their player names after platform.PurgeAfter. The purge
+	// stops before the pool closes.
+	purgeCtx, stopPurge := context.WithCancel(ctx)
+	purgeDone := make(chan struct{})
+	go func() {
+		defer close(purgeDone)
+		platform.Purger{Store: repo, Now: time.Now, Log: log}.Run(purgeCtx, platform.PurgeInterval)
+	}()
+	defer func() { stopPurge(); <-purgeDone }()
 	officialPacks := httpapi.NewCachedPacks(gamestore.New(gamePool), log, time.Now)
 	rooms := platform.NewRegistry(repo, func(ctx context.Context) ([]protocol.Game, error) {
 		// Register each future game with its own content source here. Lobby UI and

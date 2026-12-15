@@ -592,3 +592,28 @@ Design choices:
 - Release PRs use a merge commit, not a squash, so `dev` can fast-forward to `master`
   afterwards. Branch protection and the deploy workflow are unchanged; checks still gate
   every release. Steps are in [DEPLOYMENT.md](DEPLOYMENT.md#releasing-a-version).
+
+## 2026-12-14 - Purge closed rooms and player names (#16)
+
+- Closed rooms and their `room_players` rows (display names, avatars, token hashes) are
+  deleted **24 hours after the room was created**. Rooms close within the 2-hour lifetime,
+  so this is never more than 24 hours after close and leaves most of a day for debugging.
+  The published numbers are in [DEPLOYMENT.md](DEPLOYMENT.md#data-retention).
+- The age comes from the existing `rooms.created_at`, so no migration was needed. A new
+  `closed_at` column would measure from close exactly, but it needs a migration and a
+  fallback for rows closed by a backend that does not set it, for at most two hours'
+  difference. Only `status = 'closed'` rows are deleted, so a live room never is; the
+  existing `ON DELETE CASCADE` removes the players.
+- The backend purges at startup and every 15 minutes, in its own goroutine
+  (`platform.Purger`) that never takes the registry lock. One run deletes at most 20
+  batches of 500 rooms, each a short statement with a 10-second timeout; the next run
+  takes any remainder. Logs carry only the count.
+- Alternatives: deleting when the room closes leaves nothing to debug and would add a
+  database write to the room actor's close path; a Neon `pg_cron` job would also run while
+  Render sleeps, but adds an extension and a second place for the policy. With Render's
+  free plan asleep nothing is purged until the next start, which the retention table states.
+- Purged room codes can be issued again. The 32^6 code space makes a collision with an old
+  invitation link unlikely, and such a link would only reach a different lobby.
+- Neon's free plan keeps deleted rows in its restore history for 6 hours. Anonymous usage
+  totals (#35) must live outside `rooms` and `room_players` and carry no names or room IDs,
+  so this purge does not touch them.

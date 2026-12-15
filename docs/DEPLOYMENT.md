@@ -175,7 +175,26 @@ other two.
   roughly 30 to 60 seconds. Any restart, sleep or deploy ends live rooms (rooms are
   in memory in one process).
 - Neon scales to zero when idle; the first query after idle is slightly slower.
-- No backups beyond Neon's free history window.
+- No backups beyond Neon's free history window (6 hours; see "Data retention").
+
+### Data retention
+
+These are the numbers the privacy policy quotes. Change them only together with the
+code and docs/DECISIONS.md ("Purge closed rooms and player names").
+
+| Data | Where | Kept for |
+| --- | --- | --- |
+| Room record (code, status, times) and each player's display name, avatar and hashed reconnect token | `party` database: `rooms`, `room_players` | Deleted **24 hours after the room was created** (`platform.PurgeAfter`). Rooms close within 2 hours, so this is at most 24 hours after close. The backend purges at startup and every 15 minutes while running (`platform.PurgeInterval`), so a deletion can come up to 15 minutes late. Render's free plan sleeps when idle; nothing is deleted while it sleeps, and the overdue rows go at the next start |
+| Answers, votes, scores and game state | Backend memory only | Until the room closes (at most 2 hours); never written to a database |
+| Deleted rows in database history | Neon point-in-time restore history | **6 hours** after deletion (`history_retention_seconds` = 21600 on the free plan, checked 2026-12-14). There is one branch (`main`) and no snapshots; any new branch or snapshot would keep a copy until it is deleted |
+| Backend logs | Render logs | The backend never logs display names, answers, votes or tokens. Request paths seen by hosting platforms can contain room codes, never names. Render's and Vercel's log retention on the free plans is not recorded here yet (see the plan's Backlog) |
+| Remembered name, room session and audio settings | The player's own browser (`localStorage`, `sessionStorage`) | Until the player clears them; the session token stops working when its room closes |
+
+Not purged: published prompt packs, and the anonymous usage totals planned in #35, which
+must not hold names or room IDs.
+
+Logging rule: never log display names, answers, votes, guest tokens, room codes or
+database credentials. Log counts and error values only.
 
 ### Lightsail launch gates already covered, and not
 
@@ -330,7 +349,7 @@ implemented by this document.
 - Reviewed deployment Compose/proxy configuration, production images, HTTPS/WSS,
   exact-origin enforcement, private service ports and durable volume storage.
 - Reviewed public admission/resource limits and logs that exclude guest tokens,
-  database credentials and private answers/votes.
+  database credentials, display names and private answers/votes.
 - Repeatable migration and idempotent seed steps for party and zinger;
   release and compatible-image rollback instructions. A code rollback does not
   automatically undo migrations; destructive rollback needs a verified backup.

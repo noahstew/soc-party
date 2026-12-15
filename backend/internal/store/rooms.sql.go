@@ -126,6 +126,30 @@ func (q *Queries) ListRoomPlayers(ctx context.Context, roomID string) ([]RoomPla
 	return items, nil
 }
 
+const purgeClosedRooms = `-- name: PurgeClosedRooms :execrows
+DELETE FROM rooms WHERE id IN (
+    SELECT id FROM rooms
+    WHERE status = 'closed' AND created_at < $1::timestamptz
+    ORDER BY created_at
+    LIMIT $2::integer
+)
+`
+
+type PurgeClosedRoomsParams struct {
+	CreatedBefore pgtype.Timestamptz `json:"created_before"`
+	MaxRooms      int32              `json:"max_rooms"`
+}
+
+// Deletes up to max_rooms closed rooms created before created_before, oldest first.
+// room_players rows go with them through ON DELETE CASCADE.
+func (q *Queries) PurgeClosedRooms(ctx context.Context, arg PurgeClosedRoomsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeClosedRooms, arg.CreatedBefore, arg.MaxRooms)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const savePlayer = `-- name: SavePlayer :exec
 UPDATE room_players SET token_hash = $2, connected = $3, status = $4, avatar_id = $5, last_seen_at = now()
 WHERE id = $1

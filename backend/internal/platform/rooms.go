@@ -289,7 +289,8 @@ func (r *Registry) open(ctx context.Context, s Record, client Client) (string, e
 
 	s.Code = code
 	if err := r.repo.Save(ctx, s, true); err != nil {
-		// PostgreSQL also rejects historical code collisions. Never overwrite history.
+		// PostgreSQL also rejects codes of closed rooms it still keeps (see PurgeAfter).
+		// Never overwrite them.
 		if errors.Is(err, ErrConflict) {
 			return "", ErrConflict
 		}
