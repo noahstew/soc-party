@@ -60,6 +60,7 @@ browser-storage rules.
 | Game rules | [docs/games/zinger.md](docs/games/zinger.md) |
 | Why something is the way it is, or why a dependency exists | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Deploying and rolling back | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Online safety, children's privacy, prompt suitability | [docs/SAFETY.md](docs/SAFETY.md) |
 | Where media and dependencies come from, and their licences | [docs/licenses/ASSETS.md](docs/licenses/ASSETS.md) |
 | Acceptance evidence | [docs/VERIFICATION.md](docs/VERIFICATION.md) |
 

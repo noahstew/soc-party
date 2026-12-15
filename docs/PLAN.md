@@ -306,6 +306,16 @@ alone do not constitute a deployment or a completed playtest.
 - [ ] Owner: confirm the governing-law province and the operator name or legal entity for the
   Terms. `/terms` currently says "an independent project based in Canada" and "the laws of
   Canada and of the province in which the operator resides" (#15, 2026-12-14).
+- [ ] Owner decision: the NSFW pack is not suitable for the 13+ audience and any room owner
+  can pick it. Remove it, label it 18+ with a warning, and/or remove the Epstein prompt; options
+  and a recommendation are in [SAFETY.md](SAFETY.md#prompt-pack-review-for-13) (#18, 2026-12-14).
+- [ ] Owner decision: add a server-side display-name blocklist or not; options and a
+  recommendation (a small curated list, names only) are in
+  [SAFETY.md](SAFETY.md#display-name-blocklist-17-pending-owner-decision) (#17, 2026-12-14).
+- [ ] There is no operator tool to close one room or block a player after a report; restarting
+  the backend ends every room (found 2026-12-14).
+- [ ] Revisit [SAFETY.md](SAFETY.md) before accounts, community content, ads, third-party
+  analytics or any identifier in the usage totals ship (#17, #18).
 - [ ] Have a lawyer review `/terms` (and `/privacy` once added) before a public, non-playtest
   launch (#15, 2026-12-14).
 - [ ] Replace all ten sound effects, which came from a meme soundboard and have no licence,

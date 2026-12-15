@@ -686,3 +686,18 @@ earlier daily-only idea; this is not approval for third-party analytics or track
   loses data in a crash); one row per minute (60 times the rows for no extra question
   answered); third-party analytics (not authorized, and would see players' addresses).
   No dependency was added.
+
+## 2026-12-14 - Minimum age 13+ and the safety approach
+
+- The minimum age is **13+** (owner decision in #18). It is stated in the Terms (and will be in
+  the Privacy Policy) and there is no age gate or age check: the service collects nothing that
+  would make one useful, and everyone gets the same high-privacy experience.
+- Safety relies on the design rather than moderation: private rooms reached by code, small
+  groups, short text only, no images, chat, DMs or profiles, answers never stored and names
+  deleted 24 hours after room creation. Kick, the Terms and reports to support@sonk.party
+  are the controls. The illegal-content risk assessment and the Children's Code
+  self-assessment are in [SAFETY.md](SAFETY.md); overall risk is low.
+- The NSFW pack and a display-name blocklist are open owner decisions, recorded in SAFETY.md
+  and the plan's Backlog. Ads, third-party analytics, identifiers in the usage totals, accounts
+  and community content each require SAFETY.md to be revisited first.
+
