@@ -321,27 +321,25 @@ describe("Zinger header", () => {
       characterData: true,
       subtree: true,
     });
-    const voting = {
+    const voting: Partial<GameState> = {
       phase: "matchup_voting",
       matchupId: "m1",
       canVote: true,
       prompt: { id: "q", text: "Prompt", draft: "", submitted: true },
       answers: [],
-    } as const;
+    };
     for (const next of [
       voting,
       { ...voting, serverNowMs: state.serverNowMs + 1 },
       { phase: "matchup_reveal", matchupId: "m1" },
       { ...voting, matchupId: "m2", canVote: false },
       { phase: "round_scoreboard" },
-    ] as const) {
+    ] satisfies Partial<GameState>[]) {
       rerender(view(next));
       await act(async () => {});
     }
     observer.disconnect();
-    expect(
-      changes,
-    ).toEqual([
+    expect(changes).toEqual([
       "Vote for your favourite answer",
       "Matchup results",
       "Your answers are up for a vote",
