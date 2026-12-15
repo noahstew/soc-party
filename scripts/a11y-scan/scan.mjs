@@ -462,8 +462,11 @@ async function keyboardAct(player, scene) {
     const input = page.locator('input[id^="answer-"]:enabled');
     const id = await input.getAttribute("id");
     const focusedInput = (await page.evaluate(() => document.activeElement?.id)) === id;
-    if (!player.answered)
-      check(`${player.label} game: first answer box reachable by Tab`, focusedInput || (await tabTo(page, "input", null)));
+    // Only a later question of the same round follows a submitted answer; the first box
+    // of a round does not take focus when the phase starts.
+    const later = await page.getByText(/Question [2-9] of/).count();
+    if (!later)
+      check(`${player.label} game: answer box reachable by Tab`, focusedInput || (await tabTo(page, "input", null)));
     else
       check(
         `${player.label} game: after submitting an answer, focus moves to the next answer box`,
@@ -488,7 +491,12 @@ async function keyboardAct(player, scene) {
       check(`${player.label} game: "Submit answer" reachable by Tab and Enter`, reach);
     }
     player.answered = (player.answered ?? 0) + 1;
-    await sleep(600);
+    // Wait for the server to accept it, so the next look sees the next question.
+    await page
+      .locator(`#${id}`)
+      .waitFor({ state: "detached", timeout: 5000 })
+      .catch(() => {});
+    await sleep(300);
   } else if (scene === "voting" || scene === "final-voting") {
     const section = page.locator(`[data-scene="${scene}"]`);
     const choices = section.locator("button[aria-pressed]:enabled");
