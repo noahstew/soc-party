@@ -277,10 +277,10 @@ alone do not constitute a deployment or a completed playtest.
   announced unprompted, the room-entry card flip keeping focus, and whether names on plain
   elements are read (room code `<p>`, "N people connected", "Players (n/8)", podium "Place N").
   `scripts/a11y-scan` cannot hear a screen reader (found 2026-12-14).
-- [ ] Decide whether the room owner can choose longer timers (WCAG 2.2.1 Timing Adjustable).
-  Real-time competitive games fall under its exception, so this is a product choice (#21).
-- [ ] At 200% zoom on a 1280 px window (640 CSS px), the fixed audio gear overlaps the right edge
-  of the lobby's "Game" tab; the tab is still usable. Needs a layout choice (found 2026-12-14).
+- [x] Owner decision (2026-12-14): no longer-timer option (WCAG 2.2.1 Timing Adjustable).
+  Real-time competitive games fall under its exception (#21).
+- [x] Owner decision (2026-12-14), left as is: at 200% zoom on a 1280 px window (640 CSS px), the fixed audio gear overlaps the right edge
+  of the lobby's "Game" tab; the tab is still usable (found 2026-12-14).
 - [ ] Windows high-contrast (forced colors) is unverified: headless Chromium only emulates the
   media query. Check the dotted background, `opacity` disabled states and focus rings on a real
   Windows machine (#21).
@@ -332,8 +332,8 @@ alone do not constitute a deployment or a completed playtest.
   Terms line; the pack name already says 18+ (#18).
 - [x] Owner decision: no display-name or answer filter, because rooms are invite-only; see
   [SAFETY.md](SAFETY.md#display-name-blocklist-17-decided-no-filter) (#17, 2026-12-14).
-- [ ] There is no operator tool to close one room or block a player after a report; restarting
-  the backend ends every room (found 2026-12-14).
+- [x] Owner decision (2026-12-14), not now: there is no operator tool to close one room or block a player after a report; restarting
+  the backend ends every room. Rooms are invite-only and owners can kick; revisit with public rooms, accounts or community content (found 2026-12-14).
 - [ ] Revisit [SAFETY.md](SAFETY.md) before accounts, community content, ads, third-party
   analytics or any identifier in the usage totals ship (#17, #18).
 - [ ] Have a lawyer review `/terms` (and `/privacy` once added) before a public, non-playtest
