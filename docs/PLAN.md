@@ -306,12 +306,13 @@ alone do not constitute a deployment or a completed playtest.
 - [ ] Owner: confirm the governing-law province and the operator name or legal entity for the
   Terms. `/terms` currently says "an independent project based in Canada" and "the laws of
   Canada and of the province in which the operator resides" (#15, 2026-12-14).
-- [ ] Owner decision: the NSFW pack is not suitable for the 13+ audience and any room owner
-  can pick it. Remove it, label it 18+ with a warning, and/or remove the Epstein prompt; options
-  and a recommendation are in [SAFETY.md](SAFETY.md#prompt-pack-review-for-13) (#18, 2026-12-14).
-- [ ] Owner decision: add a server-side display-name blocklist or not; options and a
-  recommendation (a small curated list, names only) are in
-  [SAFETY.md](SAFETY.md#display-name-blocklist-17-pending-owner-decision) (#17, 2026-12-14).
+- [x] Owner decision: rename the NSFW pack "Mature (18+)" and replace its prompt that named a
+  real person; see [SAFETY.md](SAFETY.md#prompt-pack-review-for-13) (#18, 2026-12-14).
+  Production shows the new title and prompt only after the seed is re-run on release.
+- [ ] Optional: warn the room owner when they pick the Mature (18+) pack, and say in the Terms
+  that 18+ packs are for adults only (#18, 2026-12-14).
+- [x] Owner decision: no display-name or answer filter, because rooms are invite-only; see
+  [SAFETY.md](SAFETY.md#display-name-blocklist-17-decided-no-filter) (#17, 2026-12-14).
 - [ ] There is no operator tool to close one room or block a player after a report; restarting
   the backend ends every room (found 2026-12-14).
 - [ ] Revisit [SAFETY.md](SAFETY.md) before accounts, community content, ads, third-party

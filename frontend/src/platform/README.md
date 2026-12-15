@@ -20,7 +20,7 @@ Tests mock fetch and WebSocket boundaries and assert rendered player outcomes.
 The room game selector is visible to all members. Only the connected owner may
 choose a game or toggle packs; the Go actor validates each intent against the
 registered catalog. Zinger is currently registered with published packs loaded
-from the game database, currently Original and NSFW. New game registrations supply
+from the game database, currently Original and Mature (18+). New game registrations supply
 their own catalog source; frontend rendering and room storage accept their IDs.
 
 Home shows the `room-entry.tsx` admission card and the `home-help.tsx` icon. Continue validates the player
