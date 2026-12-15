@@ -157,6 +157,62 @@ describe("Zinger answering", () => {
       "All answers submitted",
     );
   });
+  it("submits with Enter and only when there is an answer", () => {
+    const send = vi.fn();
+    render(<ZingerGame state={state} youId="p1" ownerId="p1" onSend={send} />);
+    const input = screen.getByLabelText("First prompt");
+    fireEvent.submit(input);
+    expect(send).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "submit_answer" }),
+    );
+    fireEvent.change(input, { target: { value: "Keyboard answer" } });
+    fireEvent.submit(input);
+    expect(send).toHaveBeenLastCalledWith({
+      type: "submit_answer",
+      payload: { promptId: "a", text: "Keyboard answer" },
+    });
+  });
+  it("moves focus to the next answer box when the submitted one goes away", () => {
+    const prompts = [
+      { id: "a", text: "First prompt", draft: "One", submitted: false },
+      { id: "b", text: "Second prompt", draft: "", submitted: false },
+    ];
+    const view = (next: typeof prompts) => (
+      <ZingerGame
+        state={{ ...state, prompts: next }}
+        youId="p1"
+        ownerId="p1"
+        onSend={() => {}}
+      />
+    );
+    const { rerender } = render(view(prompts));
+    // The first box does not grab focus when the phase starts.
+    expect(screen.getByLabelText("First prompt")).not.toHaveFocus();
+    screen.getByRole("button", { name: "Submit answer" }).focus();
+    rerender(view([{ ...prompts[0], submitted: true }, prompts[1]]));
+    expect(screen.getByLabelText("Second prompt")).toHaveFocus();
+  });
+  it("leaves focus alone when it is elsewhere as the next answer box appears", () => {
+    const prompts = [
+      { id: "a", text: "First prompt", draft: "One", submitted: false },
+      { id: "b", text: "Second prompt", draft: "", submitted: false },
+    ];
+    const view = (next: typeof prompts) => (
+      <>
+        <button type="button">Elsewhere</button>
+        <ZingerGame
+          state={{ ...state, prompts: next }}
+          youId="p1"
+          ownerId="p1"
+          onSend={() => {}}
+        />
+      </>
+    );
+    const { rerender } = render(view(prompts));
+    screen.getByRole("button", { name: "Elsewhere" }).focus();
+    rerender(view([{ ...prompts[0], submitted: true }, prompts[1]]));
+    expect(screen.getByRole("button", { name: "Elsewhere" })).toHaveFocus();
+  });
   it("resumes at the next unanswered prompt after reconnecting", () => {
     render(
       <ZingerGame
@@ -250,6 +306,47 @@ describe("Zinger header", () => {
         .getAllByText("Round 2")
         .filter((node) => node.closest("[aria-live],[role=status]")),
     ).toEqual([round]);
+  });
+  it("announces each phase change once in a hidden live region", async () => {
+    const { rerender, container } = render(view({ phase: "answering" }));
+    const region = container.querySelector("header p.sr-only")!;
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(region).toHaveTextContent("Write your answers");
+    const changes: (string | null)[] = [];
+    const observer = new MutationObserver(() =>
+      changes.push(region.textContent),
+    );
+    observer.observe(region, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    const voting = {
+      phase: "matchup_voting",
+      matchupId: "m1",
+      canVote: true,
+      prompt: { id: "q", text: "Prompt", draft: "", submitted: true },
+      answers: [],
+    } as const;
+    for (const next of [
+      voting,
+      { ...voting, serverNowMs: state.serverNowMs + 1 },
+      { phase: "matchup_reveal", matchupId: "m1" },
+      { ...voting, matchupId: "m2", canVote: false },
+      { phase: "round_scoreboard" },
+    ] as const) {
+      rerender(view(next));
+      await act(async () => {});
+    }
+    observer.disconnect();
+    expect(
+      changes,
+    ).toEqual([
+      "Vote for your favourite answer",
+      "Matchup results",
+      "Your answers are up for a vote",
+      "Round scores",
+    ]);
   });
 });
 
