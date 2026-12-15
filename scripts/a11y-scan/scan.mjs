@@ -331,7 +331,15 @@ async function lobbyChecks(owner, guest, extra) {
   const avatarBefore = await avatar.getAttribute("src");
   check(`${owner.label} lobby: "Next avatar" reachable`, await tabTo(page, "button", /Next avatar/));
   await page.keyboard.press("Enter");
-  await sleep(600);
+  // The new avatar arrives in the next lobby update from the server.
+  await page
+    .waitForFunction(
+      ([alt, before]) =>
+        document.querySelector(`img[alt="${alt}"]`)?.getAttribute("src") !== before,
+      [`${owner.name} avatar`, avatarBefore],
+      { timeout: 3000 },
+    )
+    .catch(() => {});
   check(
     `${owner.label} lobby: Enter on "Next avatar" changes the avatar and keeps focus`,
     avatarBefore !== (await avatar.getAttribute("src")) &&
@@ -480,7 +488,10 @@ async function keyboardAct(player, scene) {
     if (viaEnter) {
       // Enter in the answer box submits, like any single-field form.
       await page.keyboard.press("Enter");
-      await sleep(600);
+      await page
+        .locator(`#${id}`)
+        .waitFor({ state: "detached", timeout: 5000 })
+        .catch(() => {});
       check(
         `${player.label} game: Enter in the answer box submits it`,
         !(await page.locator(`#${id}:enabled`).count()),
