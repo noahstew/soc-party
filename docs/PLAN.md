@@ -292,6 +292,9 @@ alone do not constitute a deployment or a completed playtest.
   dropped connection was not retried, and the game screen had no Reconnect button
   (found and fixed 2026-12-14).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
+- [ ] Confirm the source and licence of every shipped audio and image file, or replace it, and
+  decide the repository licence (#19). `reveal-answer.mp3` is tagged with a commercial
+  sound-library name; see [ASSETS.md](licenses/ASSETS.md) (found 2026-12-14).
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect
   the current 50 prompts, retain normalized uniqueness coverage, explicitly verify
