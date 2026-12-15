@@ -76,14 +76,17 @@ describe("room entry", () => {
     );
   });
 
-  it("shows one reachable Terms notice under Continue, then under Create Room", () => {
+  it("shows one reachable Terms and Privacy notice under Continue, then under Create Room", () => {
     render(<Entry />);
     const continueButton = screen.getByRole("button", { name: "Continue" });
     let terms = screen.getByRole("link", { name: "Terms" });
     expect(terms).toHaveAttribute("href", "/terms");
     expect(terms.closest("p")).toHaveTextContent(
-      "By playing you agree to the Terms.",
+      "By playing you agree to the Terms and Privacy Policy.",
     );
+    expect(
+      screen.getByRole("link", { name: "Privacy Policy" }),
+    ).toHaveAttribute("href", "/privacy");
     expect(
       continueButton.compareDocumentPosition(terms) &
         Node.DOCUMENT_POSITION_FOLLOWING,

@@ -24,6 +24,11 @@ export function SiteFooter() {
             </Link>
           </li>
           <li>
+            <Link href="/privacy" className={linkStyle}>
+              Privacy
+            </Link>
+          </li>
+          <li>
             <a href={`mailto:${supportEmail}`} className={linkStyle}>
               Feedback and support
             </a>

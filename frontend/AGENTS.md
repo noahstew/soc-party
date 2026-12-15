@@ -11,6 +11,9 @@ Use it in UI copy, metadata and frontend package naming. Backend/module/reposito
 names remain `soc-party`. Browser storage keys use the `sonk-party.` prefix
 (`guest`, `name`, `music-volume`, `effects-volume`); renaming them again drops saved names,
 volumes and room recovery, so add a migration if one is ever needed after launch.
+Every key must be listed in `browserStorageKeys` (`src/lib/site.ts`), which `/privacy` renders;
+a test fails on unlisted keys. Adding cookies, analytics, ads or any third-party script needs a
+consent mechanism and a privacy policy update first.
 
 Page metadata comes from `pageMetadata` in `src/lib/site.ts`. Public game copy lives in
 `src/games/catalog.ts`, which drives `/games/<id>`, share images, the sitemap and JSON-LD; keep it

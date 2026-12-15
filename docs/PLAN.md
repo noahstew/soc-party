@@ -326,7 +326,8 @@ alone do not constitute a deployment or a completed playtest.
   minutes; extend the no-logging rule to display names; record retention in
   [DEPLOYMENT.md](DEPLOYMENT.md#data-retention) (#16, 2026-12-14). No backend log call
   included names.
-- [ ] Quote the retention numbers in the privacy policy (#14; last task of #16).
+- [x] Quote the retention numbers in the privacy policy (#14; last task of #16). Done 2026-12-14
+  in `/privacy`.
 - [ ] Record Render's and Vercel's log retention on the free plans in the retention table;
   not yet checked (found 2026-12-14).
 - [ ] Nothing is purged while Render's free backend sleeps. If a strict deadline is needed,
@@ -334,9 +335,12 @@ alone do not constitute a deployment or a completed playtest.
 - [x] Record anonymous hourly usage and game totals in the `party` database, with documented
   SQL reports and no public endpoint (#35, authorized 2026-12-14). See
   [DEPLOYMENT.md](DEPLOYMENT.md#usage-totals).
-- [ ] The privacy policy (#14) must say that the service keeps anonymous hourly usage and
+- [x] The privacy policy (#14) must say that the service keeps anonymous hourly usage and
   game totals with no names, answers, room codes or IP addresses. No `/privacy` page existed
-  on `dev` when #35 merged (2026-12-14).
+  on `dev` when #35 merged (2026-12-14). Done 2026-12-14: `/privacy` "Anonymous usage totals".
+- [ ] Update `/privacy` before any change to what is collected or who processes it: the
+  Lightsail move (processors), ads (Google, cookies, `sonk-party.last-ad`, consent message) or
+  analytics (#14, 2026-12-14).
 - [ ] The dashboard (#29) needs a read-only database login limited to `usage_hours`,
   `usage_games` and `usage_now` (2026-12-14).
 - [x] `zinger-podium.test.tsx` "reveals third, second, drumroll, first..." failed twice in a

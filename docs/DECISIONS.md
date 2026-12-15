@@ -701,3 +701,20 @@ earlier daily-only idea; this is not approval for third-party analytics or track
   and the plan's Backlog. Ads, third-party analytics, identifiers in the usage totals, accounts
   and community content each require SAFETY.md to be revisited first.
 
+## 2026-12-14 - Privacy Policy and no consent banner
+
+- `/privacy` quotes the retention numbers in [DEPLOYMENT.md](DEPLOYMENT.md#data-retention), names
+  the current processors (Vercel, Render, Neon, Cloudflare) and their US regions, covers the
+  anonymous usage totals (#35) and gives support@sonk.party as the privacy contact required by
+  Quebec Law 25. It says no ads are shown and does not name an ad provider.
+- **No consent banner is needed today.** The site sets no cookies and loads no analytics, ads or
+  third-party scripts. Its four browser storage keys are strictly necessary (room reconnect) or
+  remember the player's own choices (name, volumes), and the usage totals are anonymous and
+  server-side. **Adding analytics, ads, cookies or any third-party script requires a consent
+  mechanism** (and updates to `/privacy` and [SAFETY.md](SAFETY.md)) before it ships.
+- The storage keys are listed once, in `browserStorageKeys` in `frontend/src/lib/site.ts`. A test
+  scans the frontend source and fails if a `sonk-party.*` key is missing from that list, so the
+  policy cannot silently fall behind the code.
+- Search: the policy is indexable like `/terms`. A lawyer should review both before a public,
+  non-playtest launch.
+
