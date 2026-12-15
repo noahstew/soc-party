@@ -21,11 +21,14 @@ import {
 import { SonkGame } from "@/games/sonk-game";
 import { sonkTitle } from "@/games/sonk-title";
 import { useDocumentTitle } from "@/lib/use-document-title";
+import { classifyStatus, nextRetryDelay } from "./reconnect";
+import { RoomRecovery, type Recovery } from "./room-recovery";
 
 const storageKey = "sonk-party.guest";
 const nameStorageKey = "sonk-party.name";
 type Credential = { code: string; token: string };
-type Connection = "connecting" | "connected" | "disconnected";
+// "reconnecting" retries on its own; "disconnected" waits for the player.
+type Connection = "connecting" | "connected" | "reconnecting" | "disconnected";
 
 function remember(credential: Credential | null) {
   try {
@@ -39,15 +42,24 @@ function remember(credential: Credential | null) {
 
 /** The server limits requests per network. It says when to try again. */
 class TooManyRequestsError extends Error {
-  readonly wait: string;
+  readonly retryAfterMs: number | null;
   constructor(reason: string, retryAfter: string | null) {
     const seconds = Number(retryAfter);
-    const wait =
-      Number.isInteger(seconds) && seconds > 0
-        ? `in ${seconds} ${seconds === 1 ? "second" : "seconds"}`
-        : "in a minute";
+    const valid = Number.isInteger(seconds) && seconds > 0;
+    const wait = valid
+      ? `in ${seconds} ${seconds === 1 ? "second" : "seconds"}`
+      : "in a minute";
     super(`${reason} Try again ${wait}.`);
-    this.wait = wait;
+    this.retryAfterMs = valid ? seconds * 1000 : null;
+  }
+}
+
+/** The server, or a proxy in front of it, answered with an error status. */
+class ResponseError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
   }
 }
 
@@ -77,7 +89,8 @@ async function intent(
       response.headers.get("Retry-After"),
     );
   }
-  const data: unknown = await response.json();
+  // A proxy can answer with a page that is not JSON, such as a 503 while the host wakes.
+  const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const message =
       typeof data === "object" &&
@@ -86,7 +99,7 @@ async function intent(
       typeof data.error === "string"
         ? data.error
         : "Unable to join. Please try again.";
-    throw new Error(message);
+    throw new ResponseError(message, response.status);
   }
   if (
     typeof data !== "object" ||
@@ -119,6 +132,14 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
   const socket = useRef<WebSocket | null>(null);
   const restored = useRef(false);
   const previousPlayers = useRef(new Set<string>());
+  const [recovery, setRecovery] = useState<Recovery | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const gameTitle =
     lobby?.games.find((choice) => choice.id === lobby.gameId)?.title ?? "Game";
@@ -151,6 +172,64 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
     setLobby(session.lobby);
     setCredential(next);
     setConnection("connecting");
+  }
+
+  /**
+   * Restores a saved seat after a reload. Only an answer that the room or seat is gone
+   * clears it; while the server cannot answer, this keeps the seat and tries again.
+   */
+  async function recoverSession(saved: Credential, cancelled: () => boolean) {
+    setRecovery({ code: saved.code, state: "reconnecting" });
+    const started = Date.now();
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        const session = await intent(
+          apiURL,
+          `/api/rooms/${saved.code}/reconnect`,
+          { token: saved.token },
+        );
+        // Persist a rotated token even if the component unmounted while HTTP completed.
+        remember({ code: session.lobby.code, token: session.token });
+        if (cancelled()) return;
+        setRecovery(null);
+        accept(session);
+        return;
+      } catch (err) {
+        const limited = err instanceof TooManyRequestsError;
+        const failure = limited
+          ? "transient"
+          : classifyStatus(err instanceof ResponseError ? err.status : null);
+        if (failure === "gone") remember(null);
+        if (cancelled()) return;
+        if (failure === "gone") {
+          setRecovery(null);
+          setSharedCode(null);
+          notify(
+            "Your previous room has expired. Create or join a room below.",
+            "error",
+          );
+          return;
+        }
+        const delay =
+          failure === "transient"
+            ? nextRetryDelay(
+                attempt,
+                Date.now() - started,
+                limited ? (err.retryAfterMs ?? 0) : 0,
+              )
+            : null;
+        if (delay === null) {
+          setRecovery({ code: saved.code, state: "failed" });
+          notify(
+            "Unable to reach your room. Try again, or return home.",
+            "error",
+          );
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        if (cancelled()) return;
+      }
+    }
   }
 
   useEffect(() => {
@@ -198,40 +277,28 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
           : null;
       const recover =
         credential && (!targetCode || targetCode === credential.code);
-      if (!recover && !(targetCode && savedName)) return;
+      if (recover) {
+        await recoverSession(credential, () => cancelled);
+        return;
+      }
+      if (!(targetCode && savedName)) return;
       setBusy(true);
       try {
-        const session = recover
-          ? await intent(apiURL, `/api/rooms/${credential.code}/reconnect`, {
-              token: credential.token,
-            })
-          : await intent(apiURL, `/api/rooms/${targetCode}/join`, {
-              name: savedName,
-            });
-        // Persist a rotated token even if the component unmounted while HTTP completed.
+        const session = await intent(apiURL, `/api/rooms/${targetCode}/join`, {
+          name: savedName,
+        });
         remember({ code: session.lobby.code, token: session.token });
         if (!cancelled) {
           accept(session);
-          if (!recover) notify("Room joined!", "info");
+          notify("Room joined!", "info");
         }
       } catch (err) {
-        const limited = err instanceof TooManyRequestsError;
-        // A limited reconnect says nothing about the session, so a reload can use it.
-        if (recover && !limited) remember(null);
-        if (!cancelled && recover && limited) {
-          notify(
-            `Too many attempts from your network. Reload this page ${err.wait} to return to your room.`,
-            "error",
-            { persistent: true },
-          );
-        } else if (!cancelled) {
+        if (!cancelled) {
           setSharedCode(null);
           notify(
-            recover
-              ? "Your previous room has expired. Create or join a room below."
-              : err instanceof Error
-                ? err.message
-                : "Unable to reach the server. Try again.",
+            err instanceof Error
+              ? err.message
+              : "Unable to reach the server. Try again.",
             "error",
           );
         }
@@ -242,12 +309,16 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
     return () => {
       cancelled = true;
     };
+    // Runs once per mount (guarded by `restored`); recoverSession reads only apiURL,
+    // notify and state setters, so a newer copy would behave the same.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiURL, notify]);
 
   useEffect(() => {
     if (!credential) return;
     let stopped = false;
     let retries = 0;
+    let lostAt: number | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     let current: WebSocket | null = null;
@@ -306,6 +377,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
               );
             }
             retries = 0;
+            lostAt = null;
             setLobby(message.payload);
             setGame(null);
             setConnection("connected");
@@ -317,6 +389,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
             isGameState(message.payload)
           ) {
             retries = 0;
+            lostAt = null;
             setGame(message.payload);
             setConnection("connected");
           } else if (
@@ -336,7 +409,15 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
       ws.onclose = (event: CloseEvent) => {
         if (heartbeat) clearInterval(heartbeat);
         if (stopped) return;
-        setConnection("disconnected");
+        // Only 1008 means the session ended. Any other close, including 1006 for a
+        // refused upgrade or a sleeping host and 1013, keeps the seat and retries.
+        const now = Date.now();
+        lostAt ??= now;
+        const delay =
+          event.code === 1008
+            ? null
+            : nextRetryDelay(retries + 1, now - lostAt);
+        setConnection(delay === null ? "disconnected" : "reconnecting");
         if (event.code === 1008) {
           remember(null);
           setCredential(null);
@@ -347,9 +428,9 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
             "Your room session ended. You can create or join a room again.",
             "error",
           );
-        } else if (retries < 3) {
+        } else if (delay !== null) {
           retries += 1;
-          timer = setTimeout(connect, 1000 * retries);
+          timer = setTimeout(connect, delay);
         } else {
           notify(
             "Connection lost. Try reconnecting, or return home to join again.",
@@ -442,6 +523,39 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
     dismiss();
     setRetry((v) => v + 1);
   }
+  function retryRecovery() {
+    if (!recovery) return;
+    let saved: unknown = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
+    } catch {
+      // Without storage the seat cannot be recovered; returning home is the way out.
+    }
+    if (
+      typeof saved !== "object" ||
+      saved === null ||
+      !("code" in saved) ||
+      saved.code !== recovery.code ||
+      !("token" in saved) ||
+      typeof saved.token !== "string"
+    ) {
+      abandonRecovery();
+      return;
+    }
+    dismiss();
+    void recoverSession(
+      { code: recovery.code, token: saved.token },
+      () => !mounted.current,
+    );
+  }
+  function abandonRecovery() {
+    remember(null);
+    setRecovery(null);
+    setSharedCode(null);
+    setCode("");
+    window.history.replaceState(null, "", "/");
+    dismiss();
+  }
   async function copyRoomLink() {
     try {
       await navigator.clipboard.writeText(shareURL);
@@ -449,6 +563,15 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
     } catch {
       notify("Unable to copy the room link. Please try again.", "error");
     }
+  }
+  if (!lobby && recovery) {
+    return (
+      <RoomRecovery
+        recovery={recovery}
+        onRetry={retryRecovery}
+        onHome={abandonRecovery}
+      />
+    );
   }
   if (!lobby) {
     return (
@@ -482,11 +605,22 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
       />
       {game ? (
         <>
+          {/* Fixed, so that a brief drop does not shift the game. */}
+          {connection === "reconnecting" && (
+            <p
+              role="status"
+              className="fixed top-4 left-4 z-40 rounded-base border-2 border-border bg-background px-3 py-1 text-sm shadow-shadow"
+            >
+              Reconnecting…
+            </p>
+          )}
           {connection === "disconnected" && (
-            // Fixed, so that a brief drop does not shift the game.
-            <Button className="fixed top-4 left-4 z-40" onClick={reconnect}>
-              Reconnect
-            </Button>
+            <div className="fixed top-4 left-4 z-40 flex gap-2">
+              <Button onClick={reconnect}>Reconnect</Button>
+              <Button variant="neutral" onClick={leave}>
+                Return home
+              </Button>
+            </div>
           )}
           <SonkGame
             state={game}

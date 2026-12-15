@@ -315,8 +315,16 @@ alone do not constitute a deployment or a completed playtest.
   missing from that image. Vercel is unaffected; fix before Lightsail (found 2026-12-11).
 - [ ] Set `CLIENT_IP_HEADER` on Render and run the live check in
   [DEPLOYMENT.md](DEPLOYMENT.md#client-addresses); per-client limits are off until then (2026-12-14).
-- [ ] An automatic reconnect that fails with 503 or a network error still clears the saved
+- [x] An automatic reconnect that fails with 503 or a network error still clears the saved
   session, as if the room had expired. Only 429 keeps it (found 2026-12-14).
+  Fixed 2026-12-14: only 404, 401 and socket close 1008 clear it; other failures keep it and
+  retry for up to 90 seconds behind a "Reconnecting…" state. The backend no longer closes
+  with 1008 when it cannot check a session. Verified in a browser against a stopped and a
+  paused backend; evidence in [VERIFICATION.md](VERIFICATION.md).
+- [ ] A reconnect whose success response is lost (the connection drops after the server
+  rotated the token) leaves the client with the old token, which the next try reports as 401,
+  so the seat is cleared. Rare; consider accepting the previous token for a short time
+  (found 2026-12-14).
 - [ ] Rehearse capacity on the Render free plan and adjust `MAX_SOCKETS`; its default is
   calculated, not measured (2026-12-14).
 - [x] During a game, `game_state` did not reset the client's reconnect count, so a fourth

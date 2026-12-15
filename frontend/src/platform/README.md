@@ -4,10 +4,16 @@
 The Go protocol is mirrored in `src/lib/protocol.ts`. Public room views contain
 player IDs/names/connection state; bearer tokens stay in tab sessionStorage.
 
-Admission errors are visible. Reload uses HTTP reconnect and rotates the token;
-transient socket disconnects retry the existing token up to three times in a row; any
-lobby or game update resets the count. While disconnected, the lobby and the game both
-show a Reconnect button. An
+Admission errors are visible. Reload uses HTTP reconnect and rotates the token.
+`reconnect.ts` holds the retry policy: wait 1, 2 and 3 seconds, then every 5 seconds,
+for up to 90 seconds after the connection was lost. Only a 404 or 401 from the reconnect
+intent, or socket close 1008, clears the saved session; 5xx, 429, network errors,
+timeouts and other socket closes keep it and retry. While a reload retries,
+`room-recovery.tsx` shows "Reconnecting to room …" in place of admission, then Try again
+and Return home once the budget runs out (or at once for another 4xx). A dropped socket
+retries the existing token and shows "Reconnecting…" in the lobby footer or at the top
+of the game; any lobby or game update resets the count. When retries run out, the lobby
+shows Reconnect beside Leave room and the game shows Reconnect and Return home. An
 invalid/revoked session returns to admission. Storage-disabled browsers can play,
 but cannot recover their credential after a reload. New tabs should join with a
 fresh name; duplicating a tab may copy sessionStorage and replace its socket.
