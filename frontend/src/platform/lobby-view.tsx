@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Brand } from "@/components/brand";
-import { ZingerLogo } from "@/components/zinger-logo";
+import { SonkLogo } from "@/components/sonk-logo";
 import { ChoiceGrid } from "@/components/choice-grid";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,7 +13,7 @@ import type { ClientMessage, Lobby, Player } from "@/lib/protocol";
 type Tab = "lobby" | "room" | "game";
 type Props = {
   lobby: Lobby;
-  connection: "connecting" | "connected" | "disconnected";
+  connection: "connecting" | "connected" | "reconnecting" | "disconnected";
   shareURL: string;
   onCopyLink: () => void;
   onSend: (message: ClientMessage) => void;
@@ -113,6 +113,13 @@ export function LobbyView({
   const currentGame = lobby.games.find((game) => game.id === lobby.gameId);
   const selectedPacks = new Set(lobby.selectedPackSlugs);
 
+  function kick(playerId: string) {
+    // The focused Remove button leaves with the player. Hand focus to the players panel
+    // first, so it does not fall to the page; a panel cannot kick anyone on a repeat Enter.
+    document.getElementById("panel-lobby")?.focus();
+    onSend({ type: "kick_player", payload: { playerId } });
+  }
+
   function selectTab(tab: Tab) {
     setMobileTab(tab);
     if (tab !== "lobby") setSettingsTab(tab);
@@ -188,9 +195,7 @@ export function LobbyView({
             className="shrink-0 rounded-full shadow-none"
             disabled={connection !== "connected"}
             aria-label={`Remove ${player.name}`}
-            onClick={() =>
-              onSend({ type: "kick_player", payload: { playerId: player.id } })
-            }
+            onClick={() => kick(player.id)}
           >
             <Icon name="x" />
           </Button>
@@ -349,7 +354,7 @@ export function LobbyView({
                       }
                       className="relative h-24 min-w-0 px-3 text-lg whitespace-normal [overflow-wrap:anywhere]"
                     >
-                      {game.id === "zinger" ? <ZingerLogo /> : game.title}
+                      {game.id === "sonk" ? <SonkLogo /> : game.title}
                     </Button>
                   ))}
                 </ChoiceGrid>
@@ -405,7 +410,12 @@ export function LobbyView({
           </div>
         </div>
         <div className="flex justify-end border-t-2 border-border bg-input-background px-5 py-4 sm:px-7">
-          <div className="flex gap-3">
+          <div className="flex items-center gap-3">
+            {connection === "reconnecting" && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Reconnecting…
+              </p>
+            )}
             {connection === "disconnected" && (
               <Button onClick={onReconnect}>Reconnect</Button>
             )}

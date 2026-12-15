@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"example.com/soc-party/backend/internal/config"
-	"example.com/soc-party/backend/internal/games/zinger"
+	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/gamestore"
 	"example.com/soc-party/backend/internal/httpapi"
 	"example.com/soc-party/backend/internal/platform"
@@ -86,6 +86,15 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	// Delete closed rooms and their player names after platform.PurgeAfter. The purge
+	// stops before the pool closes.
+	purgeCtx, stopPurge := context.WithCancel(ctx)
+	purgeDone := make(chan struct{})
+	go func() {
+		defer close(purgeDone)
+		platform.Purger{Store: repo, Now: time.Now, Log: log}.Run(purgeCtx, platform.PurgeInterval)
+	}()
+	defer func() { stopPurge(); <-purgeDone }()
 	officialPacks := httpapi.NewCachedPacks(gamestore.New(gamePool), log, time.Now)
 	rooms := platform.NewRegistry(repo, func(ctx context.Context) ([]protocol.Game, error) {
 		// Register each future game with its own content source here. Lobby UI and
@@ -98,24 +107,36 @@ func run(log *slog.Logger) error {
 		for _, row := range rows {
 			packs = append(packs, protocol.Pack{Slug: row.Slug, Title: row.Title})
 		}
-		return []protocol.Game{{ID: "zinger", Title: "Zinger", Packs: packs}}, nil
+		return []protocol.Game{{ID: "sonk", Title: "sonk", Packs: packs}}, nil
 	})
-	if err := rooms.RegisterGame(zinger.Module{Config: zinger.DefaultConfig()}, func(ctx context.Context, slugs []string) ([]zinger.Prompt, error) {
+	if err := rooms.RegisterGame(sonk.Module{Config: sonk.DefaultConfig()}, func(ctx context.Context, slugs []string) ([]sonk.Prompt, error) {
 		queries := gamestore.New(gamePool)
-		prompts := []zinger.Prompt{}
+		prompts := []sonk.Prompt{}
 		for _, slug := range slugs {
 			rows, err := queries.ListApprovedPrompts(ctx, slug)
 			if err != nil {
 				return nil, err
 			}
 			for _, row := range rows {
-				prompts = append(prompts, zinger.Prompt{ID: fmt.Sprint(row.ID), Text: row.Text})
+				prompts = append(prompts, sonk.Prompt{ID: fmt.Sprint(row.ID), Text: row.Text})
 			}
 		}
 		return prompts, nil
 	}); err != nil {
 		return err
 	}
+	// Save anonymous usage totals. Deferred before rooms.Close, so it runs after it:
+	// the writer stops only once every room is closed, then saves what is left.
+	usageCtx, stopUsage := context.WithCancel(context.Background())
+	usageDone := make(chan struct{})
+	go func() {
+		defer close(usageDone)
+		ticker := time.NewTicker(platform.UsageInterval)
+		defer ticker.Stop()
+		writer := platform.UsageWriter{Usage: rooms.Usage(), Store: repo, Now: time.Now, Log: log}
+		writer.Run(usageCtx, ticker.C)
+	}()
+	defer func() { stopUsage(); <-usageDone }()
 	defer rooms.Close()
 	if cfg.ClientIPHeader == "" {
 		log.Warn("per-client limits are off: CLIENT_IP_HEADER is not set")

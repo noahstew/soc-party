@@ -6,8 +6,9 @@ of how the system works, start with [README.md](README.md).
 ## The project
 
 Browser multiplayer party games. Each player uses their own device, joins a room by code
-or link, and there is no host screen. The first game is **Zinger** (working title). All
-game content must be original.
+or link, and there is no host screen. The first game is **sonk**, sonk.party's original
+game (written in lowercase, like the brand; it was called Zinger until #71). All game
+content must be original.
 
 The product is branded **sonk.party** in the frontend; the repository, backend and Go
 module are named `soc-party`. See [frontend/AGENTS.md](frontend/AGENTS.md) for naming and
@@ -17,8 +18,9 @@ browser-storage rules.
 
 | Area | Status |
 | --- | --- |
-| M0 bootstrap, M1 rooms and lobby, M2 Zinger gameplay | Done and verified (M2 includes M3's content retrieval) |
+| M0 bootstrap, M1 rooms and lobby, M2 sonk gameplay | Done and verified (M2 includes M3's content retrieval) |
 | M4 ad-free playtest deployment preparation | **Current milestone** (authorized 2026-11-14) |
+| Anonymous hourly usage and game totals (#35), private dashboard (#29) | Authorized 2026-12-14; totals recorded. No third-party analytics or tracking of people |
 | Accounts, ads, community content, additional games | Deferred; do not start |
 | Hosting | Free Vercel + Render + Neon test environment, DNS on Cloudflare |
 | AWS Lightsail production host | Deferred until after demo/feedback sessions; size and budget undecided |
@@ -35,7 +37,7 @@ browser-storage rules.
 | `backend/cmd/` | Entry points: `server`, `migrate`, `seed` |
 | `backend/internal/httpapi/` | HTTP routes and WebSocket handling |
 | `backend/internal/platform/` | Rooms, sessions and presence (game-independent services) |
-| `backend/internal/games/` | Game module interface; `zinger/` holds the rules engine |
+| `backend/internal/games/` | Game module interface; `sonk/` holds the rules engine |
 | `backend/internal/protocol/` | Wire message types (authoritative) |
 | `backend/internal/{store,gamestore}/` | Generated sqlc code; never edit by hand |
 | `backend/{migrations,game_migrations}/` | Goose schema for the platform and game databases |
@@ -56,9 +58,11 @@ browser-storage rules.
 | System boundaries | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | WebSocket messages | [docs/PROTOCOL.md](docs/PROTOCOL.md) |
 | Page metadata, search and share previews | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#page-metadata-and-search) |
-| Game rules | [docs/games/zinger.md](docs/games/zinger.md) |
+| Game rules | [docs/games/sonk.md](docs/games/sonk.md) |
 | Why something is the way it is, or why a dependency exists | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Deploying and rolling back | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Online safety, children's privacy, prompt suitability | [docs/SAFETY.md](docs/SAFETY.md) |
+| Where media and dependencies come from, and their licences | [docs/licenses/ASSETS.md](docs/licenses/ASSETS.md) |
 | Acceptance evidence | [docs/VERIFICATION.md](docs/VERIFICATION.md) |
 
 ## Commands

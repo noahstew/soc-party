@@ -23,7 +23,7 @@ const (
 )
 
 func testGames(context.Context) ([]protocol.Game, error) {
-	return []protocol.Game{{ID: "zinger", Title: "Zinger", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}}}}, nil
+	return []protocol.Game{{ID: "sonk", Title: "sonk", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}}}}, nil
 }
 
 func TestClientKey(t *testing.T) {

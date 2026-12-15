@@ -59,6 +59,8 @@ export type GameState = {
   multiplierPermille: number;
   deadlineMs?: number;
   serverNowMs: number;
+  /** Server epoch ms when the game ended; `game_over` only, optional for older servers. */
+  endedAtMs?: number;
   players: GamePlayer[];
   prompts?: GamePrompt[];
   prompt?: GamePrompt;
@@ -200,6 +202,9 @@ export function isGameState(value: unknown): value is GameState {
       (typeof state.votingOpensAtMs === "number" &&
         Number.isFinite(state.votingOpensAtMs))) &&
     (state.deadlineMs === undefined || typeof state.deadlineMs === "number") &&
+    (state.endedAtMs === undefined ||
+      (typeof state.endedAtMs === "number" &&
+        Number.isFinite(state.endedAtMs))) &&
     Array.isArray(state.players) &&
     state.players.every(
       (player) =>

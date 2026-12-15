@@ -51,7 +51,25 @@ The server limits open sockets in total, for each client address and before
 authentication. It refuses an upgrade over a limit with 429 (this client's address) or 503
 (the server), and `Retry-After`. Browsers do not show that status: scripts see only close
 code 1006, like any network failure. The web client retries after 1, 2 and 3 seconds, then
-stops until the player selects Reconnect; a lobby or game update resets the count.
+every 5 seconds, and stops once the next try would start more than 90 seconds after the
+connection was lost; the player can then select Reconnect. A lobby or game update resets the
+count.
+
+### Session end and close status
+
+After `session_auth`, a room or seat that no longer exists, or an invalid or expired token,
+closes the socket with 1008: the client forgets its saved session. If the server cannot check
+the session at that moment (for example, the database does not answer), it closes with 1013
+instead, and the session stays valid. Every status other than 1008 keeps the session.
+The HTTP reconnect intent follows the same rule: 404 (room gone) and 401 (seat or token not
+valid) end the session; 5xx and 429 do not.
+
+A successful reconnect rotates the token: the reply carries a new one. If that reply is lost,
+retry with the token you sent. The reconnect intent (and only it) still accepts the previous
+token for 2 minutes after the rotation, and answers with the same seat and another new token.
+The previous token stops working as soon as the new one is used anywhere (`session_auth`, a
+command or another reconnect), when the 2 minutes end (retries do not extend them), or when
+the seat is kicked, leaves or expires.
 
 ## Server messages
 
@@ -70,6 +88,11 @@ before `votingOpensAtMs` fail with `wrong_phase`. Reconnecting clients skip past
 entrances using `serverNowMs`. Omission means voting is already open (zero-intro
 test/custom configurations). Avatar IDs remain in the platform lobby projection;
 reveals associate them using the authorized answer `authorId`.
+
+`game_over` includes optional `endedAtMs` (server epoch milliseconds): when the game ended.
+Clients place the podium ceremony from `serverNowMs - endedAtMs`, so a page reload continues
+it, or shows final scores once it is over, instead of replaying it. Both values are server
+clock, so client clock skew does not matter. Older servers omit it.
 
 `error` carries `{code, message}` and echoes a supplied envelope `id`. Stable gameplay
 codes include `not_enough_prompts`, `wrong_phase`, `invalid_answer`,

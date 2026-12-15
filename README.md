@@ -3,7 +3,7 @@
 ## [Click to Play @ sonk.party](https://sonk.party)
 
 Multiplayer party-game website where every player uses their own browser; there is
-no host screen. **Zinger** (working title) is playable end to end through two
+no host screen. **sonk**, sonk.party's original game, is playable end to end through two
 head-to-head rounds and a shared-prompt final. Rooms support links/codes, reconnect,
 owner controls and selected official prompt packs. The current game defines the
 ad-free playtest MVP; deployment preparation is the current milestone. Accounts,
@@ -23,7 +23,7 @@ ads and additional games are deferred.
 5. **Finish.** The podium shows the winners and the owner can return everyone to the lobby.
 
 A player who refreshes or drops has 60 seconds to reconnect. Rooms last at most two hours.
-Full rules are in [docs/games/zinger.md](docs/games/zinger.md).
+Full rules are in [docs/games/sonk.md](docs/games/sonk.md).
 
 ## System architecture
 
@@ -37,11 +37,11 @@ flowchart LR
     API["HTTP API + WebSocket"]
     Registry["Room registry"]
     Room["Room actor<br/>one goroutine per room"]
-    Game["Zinger engine<br/>pure game rules"]
+    Game["sonk engine<br/>pure game rules"]
   end
   subgraph Postgres
     Platform[("party<br/>rooms, players")]
-    Content[("zinger<br/>prompt packs")]
+    Content[("sonk<br/>prompt packs")]
   end
 
   Browser -->|loads pages| Next
@@ -67,7 +67,7 @@ sequenceDiagram
   participant P as Player
   participant S as WebSocket handler
   participant R as Room actor
-  participant G as Zinger engine
+  participant G as sonk engine
   participant O as Everyone in the room
 
   P->>S: submit_answer
@@ -87,7 +87,7 @@ sequenceDiagram
   needs no locks.
 - **Game rules are pure.** Time and randomness are passed in, which makes games
   deterministic and easy to test. A game plugs in through the module interface, although
-  the room runtime still refers to Zinger types directly, so a second game will need
+  the room runtime still refers to sonk types directly, so a second game will need
   changes there too.
 - **Live games are held in memory.** A backend restart or deploy ends active rooms, and
   only one backend process can run. PostgreSQL does not restore them.
@@ -196,7 +196,7 @@ and which doc to read for what. Current tasks are in the [plan](docs/PLAN.md).
 
 `DATABASE_URL` identifies the platform database (default `party`). Startup migration
 creates `zinger` on the same PostgreSQL instance and migrates it separately.
-This legacy database name stores Zinger content; the game ID is `zinger`.
+This legacy database name (kept when the game was renamed, see DECISIONS) stores sonk content; the game ID is `sonk`.
 The migration role needs CREATEDB to provision it. Existing platform content is
 preserved for data retention; new content and `/api/packs` use the game database.
 `make seed` idempotently loads **Original** with all 50 original comedy prompts.
@@ -224,7 +224,7 @@ intentionally not persisted; there is no public answer/vote/history CRUD API.
 
 Open http://localhost:3000, enter a name and choose **Create a room**. Join from two
 other browsers/tabs with different names using the code or shared link. All players
-appear live. The owner selects packs and starts **Zinger** once three players are
+appear live. The owner selects packs and starts **sonk** once three players are
 connected. **Coming soon** is disabled until another
 game is available. Anyone can leave. Refreshing within the reconnect grace restores identity.
 The page shows readiness at three connected players; a game includes all three rounds.
@@ -235,3 +235,8 @@ For phones on your LAN, set `API_PUBLIC_URL=http://YOUR_LAN_IP:8080` and
 use HTTPS/WSS for any shared deployment. `API_INTERNAL_URL` remains Docker-only.
 Room credentials live in sessionStorage per tab. Joining a fresh tab creates a new
 player; duplicating a tab may copy its credential and replace the original socket.
+
+## Licence
+
+All rights reserved; see [LICENSE](LICENSE). The code is public to read, not to reuse.
+Third-party notices are in [docs/licenses/](docs/licenses/).

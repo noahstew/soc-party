@@ -285,7 +285,7 @@ fully represented by the new schema.
 
 The external M2 prompt now authorizes gameplay and selected-pack DB retrieval,
 previously planned for M3. Preserve the existing zinger ID/package and write the
-specification at docs/games/zinger.md rather than introducing a second game identity.
+specification at docs/games/zinger.md (now docs/games/sonk.md) rather than introducing a second game identity.
 Keep the existing games.Module transition/project contract with supplied time/RNG;
 resolve content through a room-side provider using existing sqlc queries. No live
 game/result persistence. Keep room audit persistence and its failure semantics.
@@ -483,7 +483,8 @@ Design choices:
   GSAP only ever moves wrappers, never `Button` (it has `transition-all`).
 - Scenes derive their position from `deadline - serverNow` and the known phase length
   (`motion.ts` mirrors zinger.Config), so a mount mid-phase marks earlier cues done without
-  motion or sound. The podium has no deadline, so a module-level memory resumes it across
+  motion or sound. The podium has no deadline; it is placed from the server's `endedAtMs`
+  (added 2026-12-14, #37), falling back to a module-level memory that resumes it across
   remounts within one page load and is cleared when any non-`game_over` phase renders.
 - Reduced motion creates no timelines and no confetti; cues still reveal content in order.
 - The old `scene-*` and `podium-*` keyframes and transitions were deleted so CSS and GSAP never
@@ -560,7 +561,8 @@ Design choices:
   not measurements, and are constants until a playtest shows a need to tune them.
 - Refused requests cost nothing, so retrying early never extends the wait.
 - The frontend keeps the saved session after a 429 and does not retry by itself. It asks the
-  player to reload after the wait.
+  player to reload after the wait. (Superseded for reconnects: see "Reconnects keep the seat
+  until the server says it is gone" below; it now waits for `Retry-After` and retries.)
 - The limiter is about 60 lines of standard library; `golang.org/x/time/rate` has no
   per-client expiry or size limit, so it was not added.
 
@@ -571,9 +573,39 @@ Design choices:
   limits, because the right total depends on the host's memory and CPU.
 - Over a cap, the server refuses before the upgrade instead of closing an accepted socket,
   which would cost the memory the cap protects. The browser then sees only close code 1006;
-  the client already backs off and stops after three retries, so it was not changed.
+  the client already backs off and stops after three retries, so it was not changed. (The
+  retry budget is now 90 seconds; see "Reconnects keep the seat until the server says it is
+  gone".)
 - The existing socket of a player who reconnects is not evicted early. The room actor
   closes it when the new one authenticates, and the caps leave room for the overlap.
+
+## 2026-12-15 - Socket caps measured for Render's free plan (#24)
+
+- Defaults are now `MAX_SOCKETS=320`, `MAX_SOCKETS_PER_CLIENT=80`, `MAX_SOCKETS_PENDING=128`
+  (were 2560, 320 and 512, calculated). Evidence: "Render capacity rehearsal" in
+  VERIFICATION.md.
+- CPU is the limit, not memory: about 0.0015 CPU per playing room of 8, against 60 KB per
+  socket. On the documented 0.1 CPU, 32 full rooms playing at once stayed under 100 ms p95, 64
+  used the whole CPU (games that started together waited seconds) and 128 collapsed. The old
+  2560 would have let the server reach that collapse long before the cap.
+- 320 is the old formula applied to the measured 32 rooms: 32 × 8 players plus a quarter for
+  reconnect overlap. It is sized for the worst case: the documented 0.1 CPU, although Render's
+  metrics show a 0.15 limit, and every room playing with games starting together. Lobbies and
+  smaller rooms cost much less, so in practice there is more headroom.
+- The cap counts sockets, not rooms, because a playing room's cost grows with its players
+  (each move is projected and sent to every player). The 256-room cap stays as it is; it
+  can no longer be reached with full rooms (#32 makes it configurable).
+- Per client: a quarter of the total, 8 parties of 8 with overlap, instead of half or the
+  old 1/8. One address (a school, or a mobile network behind shared IPv4) still fits a big
+  event, and one abuser cannot take more than a quarter. Pending stays above the per-client
+  cap, so one address cannot fill it, and leaves the rest for others reconnecting at once.
+- Defaults rather than Render settings: an unset variable then gives a safe value on the
+  smallest host, and Render needs no change. A larger host raises them by environment after
+  its own rehearsal.
+- The load tool is `backend/cmd/loadtest`, not a separate module under `scripts/`: inside the
+  backend module it reuses the authoritative protocol and game view types and the existing
+  WebSocket library, so it needs no new dependency and is linted and vetted by `make check`.
+  It is not built into any image.
 
 ## 2026-12-14 - Home help modal
 
@@ -592,3 +624,296 @@ Design choices:
 - Release PRs use a merge commit, not a squash, so `dev` can fast-forward to `master`
   afterwards. Branch protection and the deploy workflow are unchanged; checks still gate
   every release. Steps are in [DEPLOYMENT.md](DEPLOYMENT.md#releasing-a-version).
+
+## 2026-12-14 - Purge closed rooms and player names (#16)
+
+- Closed rooms and their `room_players` rows (display names, avatars, token hashes) are
+  deleted **24 hours after the room was created**. Rooms close within the 2-hour lifetime,
+  so this is never more than 24 hours after close and leaves most of a day for debugging.
+  The published numbers are in [DEPLOYMENT.md](DEPLOYMENT.md#data-retention).
+- The age comes from the existing `rooms.created_at`, so no migration was needed. A new
+  `closed_at` column would measure from close exactly, but it needs a migration and a
+  fallback for rows closed by a backend that does not set it, for at most two hours'
+  difference. Only `status = 'closed'` rows are deleted, so a live room never is; the
+  existing `ON DELETE CASCADE` removes the players.
+- The backend purges at startup and every 15 minutes, in its own goroutine
+  (`platform.Purger`) that never takes the registry lock. One run deletes at most 20
+  batches of 500 rooms, each a short statement with a 10-second timeout; the next run
+  takes any remainder. Logs carry only the count.
+- Alternatives: deleting when the room closes leaves nothing to debug and would add a
+  database write to the room actor's close path; a Neon `pg_cron` job would also run while
+  Render sleeps, but adds an extension and a second place for the policy. With Render's
+  free plan asleep nothing is purged until the next start, which the retention table states.
+- Purged room codes can be issued again. The 32^6 code space makes a collision with an old
+  invitation link unlikely, and such a link would only reach a different lobby.
+- Neon's free plan keeps deleted rows in its restore history for 6 hours. Anonymous usage
+  totals (#35) must live outside `rooms` and `room_players` and carry no names or room IDs,
+  so this purge does not touch them.
+
+## 2026-12-14 - Podium placed from the server's end time (#37)
+
+- `game_over` now carries optional `endedAtMs`, set by the rules engine from the clock input
+  when the game ends. The client computes `serverNowMs - endedAtMs`, so a page reload continues
+  the ceremony or shows final scores. Both values are server clock, like `deadlineMs - serverNowMs`
+  elsewhere, so client clock skew does not matter.
+- A `game_over` deadline was not used instead: a deadline means a countdown and a phase change,
+  and the ceremony length is presentation that belongs to the frontend.
+- The field is optional both ways. An older frontend ignores it; with an older backend the client
+  keeps the in-page memory, which survives reconnects but not reloads. Remove that fallback once
+  every deployed backend sends the field.
+
+## 2026-12-14 - Terms of Use
+
+- `/terms` is plain text in short sections, written for a 13+ audience. The operator is described
+  as "an independent project based in Canada" without a personal name or address; the governing
+  law is Saskatchewan (owner decision, 2026-12-14); no personal name or entity is published.
+- Agreement is a line under Continue and Create Room ("By playing you agree to the Terms"), not a
+  checkbox: the form collects no email or account details. The link sits on each face of the
+  entry card, so the hidden, inert face never adds a second tab stop.
+- The terms allow for ads later but say none are shown today, and promise to update the terms
+  and privacy information before any start.
+- Policy pages share `components/legal-page.tsx` (frame, visible "Last updated" date and the
+  support link). A lawyer should review them before a public, non-playtest launch.
+
+## 2026-12-14 - Anonymous usage totals (#35)
+
+The owner authorized anonymous hourly usage and game totals on 2026-12-14, replacing the
+earlier daily-only idea; this is not approval for third-party analytics or tracking people.
+
+- **Platform database.** The totals describe rooms, players and capacity, which the
+  platform owns, and are counted in `internal/platform`. The game database holds one
+  game's content; putting the totals there would tie them to Zinger and make the counting
+  code reach across. Pack slugs are stored as text, like `rooms.selected_pack_slugs`.
+  The migration only adds tables, so the running backend is unaffected.
+- **Separate tables, no foreign keys.** `usage_hours`, `usage_games` and `usage_now` have
+  no link to `rooms`, so the purge (#16) cannot cascade into them. They hold counts, UTC
+  hours, pack slugs and a random game-record ID; an integration test pins the column list.
+- **Counting in the room actor after a save.** Joins are new members (the creator is part
+  of the created room, and a reconnect adds no member). A game starts when the room
+  changes to playing and finishes only when the module reports it completed, through the
+  optional `games.Completer`. Zinger sets `State.Completed` only after the final reveal,
+  so a game ended by too few players, or still running at a restart, stays unfinished.
+  Rejected and repeated requests are never saved, so they never count.
+- **Saved each minute, not when the hour closes.** Writing the hour's row only at the end
+  of the hour would write after the last room closed, and lose the hour in a crash. Each
+  minute with a room open adds that minute's sample to the hour's sums and keeps the
+  largest peak (`ON CONFLICT` upsert); averages are sums divided by 60, so minutes with no
+  room count as zero. The "right now" row needs a save each minute anyway. A second save
+  in the same minute (shutdown) updates peaks and counts only, and samples are capped at
+  60 for a restart within a minute.
+- **Idle database.** Nothing is written while no room is open, except one zero sample
+  when the last room closes so "right now" shows an empty server. Neon can then suspend.
+  Writes while rooms are open keep Neon awake for at most as long as the rooms, which
+  close after 30 idle minutes.
+- **Never blocking rooms.** Rooms update atomic counters and put game records on a queue
+  of 256 that drops when full. One writer goroutine saves with a 5-second limit. A failed
+  save is logged and not retried, because a retry after a timeout that did commit would
+  count twice; the issue accepts an occasional missed count over a double one.
+- **SQL instead of an endpoint.** The reports are parameterless sqlc queries in
+  `backend/queries/platform/usage.sql`, so they are integration-tested and can be pasted
+  into the Neon SQL editor. The dashboard (#29) will read the same tables with a
+  read-only login.
+- Alternatives: an in-memory hour flushed at the hour or on shutdown (writes while idle,
+  loses data in a crash); one row per minute (60 times the rows for no extra question
+  answered); third-party analytics (not authorized, and would see players' addresses).
+  No dependency was added.
+
+## 2026-12-14 - Minimum age 13+ and the safety approach
+
+- The minimum age is **13+** (owner decision in #18). It is stated in the Terms (and will be in
+  the Privacy Policy) and there is no age gate or age check: the service collects nothing that
+  would make one useful, and everyone gets the same high-privacy experience.
+- Safety relies on the design rather than moderation: private rooms reached by code, small
+  groups, short text only, no images, chat, DMs or profiles, answers never stored and names
+  deleted 24 hours after room creation. Kick, the Terms and reports to support@sonk.party
+  are the controls. The illegal-content risk assessment and the Children's Code
+  self-assessment are in [SAFETY.md](SAFETY.md); overall risk is low.
+- Owner decisions, same day: the NSFW pack is renamed **"Mature (18+)"** (slug `nsfw`
+  unchanged) and its prompt naming a real person in a child-abuse context is replaced. There is
+  **no filter** on display names or answers: rooms are invite-only by code or link, so kick and
+  email reports suffice. Details in SAFETY.md. Ads, third-party analytics, identifiers in the
+  usage totals, public rooms, accounts and community content each require SAFETY.md to be
+  revisited first.
+
+## 2026-12-14 - Privacy Policy and no consent banner
+
+- `/privacy` quotes the retention numbers in [DEPLOYMENT.md](DEPLOYMENT.md#data-retention), names
+  the current processors (Vercel, Render, Neon, Cloudflare) and their US regions, covers the
+  anonymous usage totals (#35) and gives support@sonk.party as the privacy contact required by
+  Quebec Law 25. It says no ads are shown and does not name an ad provider.
+- **No consent banner is needed today.** The site sets no cookies and loads no analytics, ads or
+  third-party scripts. Its four browser storage keys are strictly necessary (room reconnect) or
+  remember the player's own choices (name, volumes), and the usage totals are anonymous and
+  server-side. **Adding analytics, ads, cookies or any third-party script requires a consent
+  mechanism** (and updates to `/privacy` and [SAFETY.md](SAFETY.md)) before it ships.
+- The storage keys are listed once, in `browserStorageKeys` in `frontend/src/lib/site.ts`. A test
+  scans the frontend source and fails if a `sonk-party.*` key is missing from that list, so the
+  policy cannot silently fall behind the code.
+- Search: the policy is indexable like `/terms`. A lawyer should review both before a public,
+  non-playtest launch.
+
+## 2026-12-14 - Game hangs from the top, with fixed slots for controls (#38)
+
+- Cause of most layout shift: the page centres its content vertically, so every scene of a
+  different height moved the whole game card, its buttons and inputs included.
+- The game now fills the page from the top. On phones the card fills the screen, and the
+  waiting line and Return to lobby sit at its bottom, so they stay put while scenes swap above
+  them. Desktop keeps a top-aligned card of its content's height. The lobby and room entry
+  stay centred.
+- The head-to-head clock moved from above the answers into the header's clock slot, like
+  answering and final voting, so voting opening no longer pushes the answers down by about
+  90 px. The author's notice, Submit vote and Vote locked in share one reserved slot under the
+  answers.
+- Not done: crossfading scenes in an absolute overlay. The shift left after the changes above
+  is far below the target, and an overlay complicates focus, live regions and scrolling when
+  a scene is taller than the screen.
+- Measurement: `scripts/measure-cls` plays a real local game with three Playwright browsers.
+  Playwright (Apache-2.0) lives in that folder's own `package.json`, so the frontend's
+  dependencies, image and CI are unchanged; it is a development tool and does not ship.
+
+## 2026-12-14 - Repository licence: all rights reserved (#19)
+
+- The owner chose all rights reserved. `LICENSE` says so explicitly instead of relying on
+  the absence of a licence file, and covers the code, prompts and the owner's media.
+- The repository stays public to read. GitHub's terms still let users view and fork it on
+  GitHub, but grant no other right to reuse it.
+- Third-party code keeps its own licences; its notices stay in `docs/licenses/`.
+- Revisit before accepting outside contributions, which would need a contributor agreement.
+
+## 2026-12-14 - Accessibility scan and keyboard fixes (#21)
+
+- `scripts/a11y-scan` runs axe (WCAG 2.1 A and AA tags) on every page and every Zinger phase of a
+  real three-player game, plus scripted keyboard, focus, live-region and reduced-motion checks.
+  Like `scripts/measure-cls`, it has its own development-only `package.json`:
+  `@axe-core/playwright` 4.14.1 (MPL-2.0, bundles `axe-core`, MPL-2.0) and `playwright` 1.66.0
+  (Apache-2.0). The frontend's dependencies, image and CI are unchanged and nothing ships.
+  Re-run it before releases that change UI; it exits 1 on any axe violation or failed check.
+- Answer boxes are a `noValidate` form, so Enter submits like any single-field form. When the
+  submitted answer's editor goes away with focus in it, focus moves to the next answer box; it
+  never moves when focus is elsewhere, and the first box does not take focus when the phase
+  starts (on phones that would pop the keyboard over the prompt).
+- After a kick, focus moves to the players panel instead of falling to the page.
+- Phase changes are announced once in a visually hidden `aria-live="polite"` line in the game
+  header ("Write your answers", "Vote for your favourite answer", "Matchup results", ...).
+  Round changes keep their own line, the podium keeps its status line, and snapshots within a
+  phase change nothing. Before this, only round changes were announced.
+- The countdown is `role="timer"`. Its label changes every second, and a timer is implicitly
+  `aria-live="off"`, so it is read when a player reaches it and never announced on its own.
+
+## 2026-12-14 - Rename Zinger to sonk (#71)
+
+- A trademark check found a similar Steam game called "Zingers", so the owner renamed the
+  game to **sonk**, presented as sonk.party's original game. The site brand stays
+  sonk.party. Display text writes the name in lowercase, "sonk", to match the lowercase
+  brand and logo, including at the start of a sentence. Entries above this one keep the old
+  name as they were written.
+- The game ID, Go package (`internal/games/sonk`), protocol values, frontend catalog,
+  component and file names, and asset paths (`public/sonk/`, `audio/songs/sonk/`,
+  `audio/sound-effects/sonk/`) all change to `sonk`. The artwork itself is unchanged under
+  the new paths: `sonk/logo.png` still reads "ZINGER" until the owner's logo redesign.
+- `/games/zinger` was already submitted to Google Search Console, so `next.config.ts`
+  redirects it permanently (308) to `/games/sonk`, and `/og/zinger` to `/og/sonk` for
+  share previews that cached the old image URL. The sitemap lists only `/games/sonk`.
+- Platform migration `00009_sonk_game_id.sql` sets the `rooms.game_id` default to `sonk`
+  and rewrites `zinger` to `sonk` in `rooms` and `usage_games`. Prompt packs and prompts
+  are not keyed by game, so the seed data and the game database need no change, and the
+  release does not need to re-run the seed. The migration is backward compatible with the
+  backend still serving during a Render deploy: `rooms_game_id_check` has accepted any
+  registered-ID syntax since `00005`, so that backend can keep saving `zinger`. It never
+  reads rooms back (startup closes them), and live rooms end on deploy anyway. Rows it
+  writes during the overlap may keep `zinger`; the usage reports do not group by game, and
+  re-running the migration's two `UPDATE`s tidies them. Down reverses all three steps.
+- The physical game database keeps the name `zinger` (`database.GameDatabase`). It is
+  infrastructure, not shown to players. Renaming a PostgreSQL database needs every other
+  connection to it closed, which the old backend's pool prevents during a deploy, and it
+  would also mean changing the Neon setup. Revisit only with a planned maintenance window.
+
+## 2026-12-14 - Reconnects keep the seat until the server says it is gone
+
+- Only the server's answer that the room or seat is gone clears the saved session: 404 (room
+  not found or expired) or 401 (seat revoked, expired or unknown token) from
+  `POST /api/rooms/{code}/reconnect`, and close status 1008 on the socket. These are the only
+  statuses the backend uses for that (`roomError` and `socket` in `internal/httpapi/rooms.go`).
+- Everything else keeps it: 5xx, 408, 429, a network error, a timeout, a response that is not
+  JSON, and any other socket close. Players on phones switch between Wi-Fi and mobile data, and
+  the free Render host sleeps and restarts on deploys, answering 503 or nothing for 30 to 60
+  seconds. Before, those failures on a reload looked like an expired room, so the player
+  rejoined as someone new and lost their score.
+- Other 4xx (400, 403 for a wrong origin, 409) stop retrying at once, because retrying cannot
+  fix them, but keep the session: they do not say it is gone.
+- Retries wait 1, 2 and 3 seconds, then every 5 seconds (the existing first steps, capped), and
+  stop once the next try would start more than **90 seconds** after the connection was lost; a
+  429's `Retry-After` is honoured within that budget. 90 seconds outlasts a Render cold start
+  (about 60 seconds) plus one 8-second request timeout, so a waking server answers within it.
+  It is also past the server's 60-second `Grace`, after which a dropped seat is revoked anyway:
+  a live server will have answered 401 or 1008 by then, so retrying longer could not save the
+  seat. The 24-hour purge only deletes closed rooms' records and does not extend a seat, so it
+  is no reason to retry for longer. A restart ends every live room; the first answer from the
+  restarted server is then 404 or 1008, and clearing is correct.
+- After the budget the session stays saved and the player gets Try again and Return home (or
+  Reconnect beside Leave room in the lobby, and Reconnect and Return home in a game). Return home
+  clears it on purpose.
+- The backend closed a socket with 1008 whenever subscribing failed, including when the catalog
+  could not be loaded (`ErrUnavailable`, such as a sleeping database) or the request timed out.
+  Those now close with 1013, which the protocol already documents as "session still valid", so
+  no message or field changed.
+
+## 2026-12-15 - Launch checks the owner closed (#20, #21, #15, #34)
+
+- **Brand name (#20):** the owner's trademark check found no conflict for "sonk.party", so the
+  site keeps the name. Only the game needed a new name (see "Rename Zinger to sonk").
+- **Accessibility (#21):** the automated axe scan and keyboard pass in `scripts/a11y-scan` are
+  the launch check. Manual screen-reader passes (VoiceOver, NVDA), Windows high-contrast mode
+  and Safari and Firefox keyboard checks are not planned. Revisit if a player reports a barrier.
+- **Legal review (#15):** the owner reviewed `/terms` and `/privacy` and accepts them without a
+  lawyer's review. This replaces the "a lawyer should review" notes in the Terms of Use and
+  Privacy Policy entries above.
+- **Support address (#34):** the owner set up Cloudflare Email Routing for support@sonk.party
+  on 2026-12-15. The owner replies from their regular address, so replies show it; Email
+  Routing only forwards. The private inbox it forwards to stays out of this repository.
+
+## 2026-12-15 - Reconnect accepts the previous token after a lost reply
+
+- `POST /api/rooms/{code}/reconnect` rotates the seat's token. If the reply was lost (the
+  connection dropped after the room applied the rotation), the client still held only the old
+  token, its retry got 401, and it forgot the seat as if the room had expired.
+- The room now keeps the hash of the token each reconnect rotated away (`Member.PrevHash`) and
+  accepts it, **in the reconnect intent only**, for `PreviousTokenWindow` (2 minutes) from that
+  rotation. The retry gets the same seat and a fresh token; the token from the lost reply stops
+  working. 2 minutes outlasts the client's 90-second retry budget; the seat's own 60-second
+  `Grace` still applies on top of it.
+- Limits that keep the window small:
+  - Only one previous token per seat. A retry with it does not move or extend the window, so
+    holding an old token cannot keep it alive.
+  - The first use of the current token anywhere (`session_auth`, a command or a reconnect)
+    ends the previous one, so a client that received its new token closes the window at once.
+    A normal reconnect is followed immediately by `session_auth`.
+  - Sockets and commands never accept it, and kicked, left or expired seats accept no token.
+  - It is compared like the current token: SHA-256 hashes with `subtle.ConstantTimeCompare`,
+    both compared for every member. Raw tokens are never stored or logged.
+- No schema change. The previous hash lives only in the room actor's memory: live rooms are
+  never read back from the database and end on restart, so the stored `token_hash` (written
+  for audit) does not need a second column.
+- Considered: returning the same new token to a repeated request (idempotent rotation). The
+  server keeps only hashes, so it cannot resend the token without storing it raw; and an
+  idempotency key would have to be saved beside the token to survive a reload, giving no
+  extra protection. Also considered: not rotating until the new token is used. That keeps the
+  old token valid indefinitely if the new one is never used, which is worse.
+- Trade-off: someone who has stolen a token that a reconnect just rotated away can use it
+  for up to 2 minutes while the real client has not yet used the new one. Before, a stolen
+  current token was just as usable, and a stolen token never outlives the seat.
+- `TestLobbyAuthorizationReconnectAndRevocation` checked that the old token failed straight
+  after the rotation, which is the lost-reply case itself. It now checks that it fails once the
+  new token has been used.
+
+## 2026-12-15 - 18+ packs in the Terms, and an accessibility statement (#18, #21)
+
+- Owner decision: 18+ prompt packs are handled by a line in `/terms` (under Rooms): packs such
+  as "Mature (18+)" are for adults only, the room owner chooses the packs and is responsible
+  for picking ones that suit everyone, and players under 18 must not play with them. There is
+  still **no warning or confirmation in the pack picker**; the owner declined it. This revises
+  the 2026-12-14 "no extra Terms line" decision.
+- The accessibility statement lives in `/terms` as an "Accessibility" section rather than on its
+  own page. It states only what was verified (axe scans and a keyboard pass, reduced motion),
+  that timed phases cannot be extended, the untested areas (screen readers, Windows
+  high-contrast) and the barrier contact, which comes from `supportEmail`.

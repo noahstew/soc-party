@@ -12,7 +12,7 @@ sessions**; nothing in it is provisioned.
 | Domain + DNS | Cloudflare (registrar and DNS) | sonk.party. All records are DNS-only (grey cloud, not proxied): `@` and `www` CNAME to Vercel (`20e5cf98f148ac41.vercel-dns-017.com`); `api` CNAME to `soc-party-api.onrender.com` |
 | Frontend | Vercel Hobby, project `soc-party` (`prj_VPilN8UEHYSUwEHohkdohM1C5B7A`) | Root dir `frontend`, Next.js, Node 24.x, functions in `pdx1`. `sonk.party` is primary; `www.sonk.party` redirects with 308. Env: `API_PUBLIC_URL` and `API_INTERNAL_URL` are both `https://api.sonk.party`. `*.vercel.app` URLs require a Vercel login; the custom domain is public |
 | Backend | Render free web service `soc-party-api` (`srv-dcbilf67bikc73cpi99g`), Oregon | Docker, context `backend`, `backend/Dockerfile` (final `prod` stage). Custom domain `api.sonk.party`. Env: `DATABASE_URL`, `ALLOWED_ORIGINS=https://sonk.party`, `HTTP_ADDR=:10000`, `PORT=10000` (`PORT` is Render's own; the backend reads `HTTP_ADDR`). `CLIENT_IP_HEADER` must be added: see "Client addresses" |
-| Database | Neon free, project `soc-party` (`cool-wind-89214505`), `aws-us-west-2` | Postgres 17, role `party`, databases `party` and `zinger` (the migrator creates or renames `zinger`). Uses the direct (non-pooler) host with `sslmode=require` |
+| Database | Neon free, project `soc-party` (`cool-wind-89214505`), `aws-us-west-2` | Postgres 17, role `party`, databases `party` and `zinger` (game content for sonk; the legacy name is kept, see DECISIONS. The migrator creates `zinger` or renames the older `wit_parade`). Uses the direct (non-pooler) host with `sslmode=require` |
 
 ### How it works now
 
@@ -157,14 +157,29 @@ to 100,000, or a cap above `MAX_SOCKETS`, stops the server from starting.
 
 | Setting | Default | Reason |
 | --- | --- | --- |
-| `MAX_SOCKETS` | 2560 | 256 rooms of 8 players (2048), plus a quarter for old connections that overlap while players reconnect |
-| `MAX_SOCKETS_PER_CLIENT` | 320 | The same calculation for the 32 rooms one client may hold |
-| `MAX_SOCKETS_PENDING` | 512 | Sockets that have not authenticated, for at most about ten seconds. Above the per-client cap, so one address cannot block everyone |
+| `MAX_SOCKETS` | 320 | 32 rooms of 8 players playing at once (256), plus a quarter for old connections that overlap while players reconnect. Measured on a copy of Render's free instance (below) |
+| `MAX_SOCKETS_PER_CLIENT` | 80 | A quarter of the total: 8 parties of 8 on one network, with the same overlap. A school or a mobile network sharing one address can hold 8 parties at once |
+| `MAX_SOCKETS_PENDING` | 128 | Sockets that have not authenticated, for at most about five seconds. Above the per-client cap, so one address cannot block everyone |
 
-**These are calculated, not measured.** At an assumed 50 KB for each connection, 2560 use
-about 125 MB of the 512 MB on Render's free plan. Its 0.1 CPU will probably be the limit
-first. The capacity rehearsal that would measure this is separate work; lower `MAX_SOCKETS`
-if it finds a smaller number.
+**Measured 2026-12-15** (method and full results in
+[VERIFICATION.md](VERIFICATION.md#render-capacity-rehearsal-2026-12-15-24)). CPU runs out
+first; memory does not matter on this plan. Every playing room of 8 costs about 0.0015 CPU,
+and 2048 sockets waiting in lobbies used 136 MB of the 512 MB. On 0.1 CPU (Render's documented
+free size), 32 rooms of 8 playing at once kept the round trip p95 under 100 ms; 64 rooms
+used the whole CPU and games that started together waited up to 7 seconds; 128 rooms
+collapsed (p95 over 19 seconds). Render reports a 0.15 CPU limit for the instance, which
+moves each point up by about half, but the defaults do not rely on that.
+
+**Recommended Render values: leave the three settings unset**, so the defaults above apply.
+The release that contains this change lowers the effective cap from 2560 to 320 sockets
+(40 full rooms, or 32 with every player reconnecting). Nothing else needs to change.
+
+To raise the caps on a larger host (Lightsail), re-run the rehearsal there first: see
+"Repeat the rehearsal" in VERIFICATION.md. Keep `MAX_SOCKETS_PER_CLIENT` and
+`MAX_SOCKETS_PENDING` at or below `MAX_SOCKETS`; for example, setting only `MAX_SOCKETS=100`
+stops the server from starting, because the default pending cap (128) is above it. The
+room cap (256, not configurable yet; #32) is no longer the binding limit: 320 sockets
+fill at most 40 full rooms.
 
 The per-client cap needs `CLIENT_IP_HEADER` (above). Without it, one computer can use up the
 other two.
@@ -172,10 +187,80 @@ other two.
 ### Free-tier limits
 
 - Render free sleeps after about 15 minutes without traffic; the next request takes
-  roughly 30 to 60 seconds. Any restart, sleep or deploy ends live rooms (rooms are
+  roughly 30 to 60 seconds (Render's figure; measured 12 seconds to the first `/healthz`
+  answer on 2026-12-15). Any restart, sleep or deploy ends live rooms (rooms are
   in memory in one process).
 - Neon scales to zero when idle; the first query after idle is slightly slower.
-- No backups beyond Neon's free history window.
+- No backups beyond Neon's free history window (6 hours; see "Data retention").
+
+### Data retention
+
+These are the numbers the privacy policy quotes. Change them only together with the
+code and docs/DECISIONS.md ("Purge closed rooms and player names").
+
+| Data | Where | Kept for |
+| --- | --- | --- |
+| Room record (code, status, times) and each player's display name, avatar and hashed reconnect token | `party` database: `rooms`, `room_players` | Deleted **24 hours after the room was created** (`platform.PurgeAfter`). Rooms close within 2 hours, so this is at most 24 hours after close. The backend purges at startup and every 15 minutes while running (`platform.PurgeInterval`), so a deletion can come up to 15 minutes late. Render's free plan sleeps when idle; nothing is deleted while it sleeps, and the overdue rows go at the next start |
+| Answers, votes, scores and game state | Backend memory only | Until the room closes (at most 2 hours); never written to a database |
+| Deleted rows in database history | Neon point-in-time restore history | **6 hours** after deletion (`history_retention_seconds` = 21600 on the free plan, checked 2026-12-14). There is one branch (`main`) and no snapshots; any new branch or snapshot would keep a copy until it is deleted |
+| Backend logs | Render logs | The backend never logs display names, answers, votes or tokens. Request paths seen by hosting platforms can contain room codes, never names. Render's and Vercel's log retention on the free plans is not recorded here yet (see the plan's Backlog) |
+| Remembered name, room session and audio settings | The player's own browser (`localStorage`, `sessionStorage`) | Until the player clears them; the session token stops working when its room closes |
+| Anonymous hourly usage: peak and average connected players, open rooms and active games; rooms created, players joined and rooms refused | `party` database: `usage_hours` (one row per UTC hour with a room open) | **Kept indefinitely**; not purged. About 100 bytes an hour, under 1 MB a year. If the database plan nears its storage limit, delete the oldest rows by hand. No names, answers, room codes, room or player IDs or IP addresses |
+| Anonymous game totals: hour started, number of players, packs picked, replay or not, finished or not, length | `party` database: `usage_games` (one row per game started) | **Kept indefinitely**, as above; about 150 bytes a game. Its ID is random and only links a game's start to its finish |
+| Latest usage sample (players, rooms, active games, room limit) | `party` database: `usage_now` (one row) | Replaced each minute while rooms are open |
+
+Not purged: published prompt packs and the anonymous usage totals above. The totals have
+no foreign key to `rooms`, so the purge cannot reach them. Nothing about usage is stored
+in the browser.
+
+Logging rule: never log display names, answers, votes, guest tokens, room codes or
+database credentials. Log counts and error values only.
+
+### DNS records to keep
+
+Besides the web records in the table above, these records in Cloudflare DNS must survive any
+future DNS change (for example the Lightsail switch). Checked with `dig` on 2026-12-15.
+
+| Type | Host | Value | Purpose | Status |
+| --- | --- | --- | --- | --- |
+| MX | @ | `route1.mx.cloudflare.net`, `route2.mx.cloudflare.net`, `route3.mx.cloudflare.net` (priorities set by Cloudflare) | Cloudflare Email Routing for support@sonk.party (#34) | Present; Email Routing set up by the owner 2026-12-15 |
+| TXT | @ | `v=spf1 include:_spf.mx.cloudflare.net ~all` | SPF for Email Routing | Present |
+| TXT | `cf2024-1._domainkey` | DKIM key created by Cloudflare | DKIM for Email Routing | Present |
+| TXT | @ | `google-site-verification=HMGvmerEYLlg3Nv5HR8YeEhXWcBBiif4wP2Ti3_zdeI` | Google Search Console domain verification (#40) | Present; the site is verified and the sitemap was submitted (2026-12-14) |
+
+Email Routing only forwards mail. The private inbox it forwards to is configured in the
+Cloudflare dashboard and must never be written into this repository. Only one SPF TXT
+record may exist on `@`: if a sending service is added later, merge its `include:` into it.
+
+### Usage totals
+
+The backend records anonymous hourly usage and game totals in the `party` database (#35;
+design in [ARCHITECTURE.md](ARCHITECTURE.md#usage-totals)). There is no public endpoint
+or page; until the dashboard (#29) exists, read them with SQL. The reports are the
+parameterless queries in
+[backend/queries/platform/usage.sql](../backend/queries/platform/usage.sql), and each one
+runs as it is:
+
+| Query | Shows |
+| --- | --- |
+| `UsageNow` | The latest sample, the room limit and `stale` (older than 3 minutes: no current data) |
+| `UsageLast30Days` | One row per day: peak and average players and rooms, peak games, rooms created, players joined, rooms refused, games started, finished and replayed, players per game and average finished length |
+| `UsagePlayersByHourOfWeek` | Average and peak players for each weekday and hour over the last 28 days |
+| `UsageTopPacks` | Games that picked each pack in the last 30 days, most picked first |
+
+Reports use the owner's time zone, America/Vancouver; replace it in the query to change
+it. Averages divide by every minute of the period, so time with no open rooms counts as zero.
+
+- **Neon:** open the `soc-party` project in the Neon console, choose SQL Editor, pick the
+  `party` database, paste a query and run it. Reading wakes the database; it suspends again
+  after it is idle.
+- **psql:** `psql "$DATABASE_URL" -f query.sql` with the URL from the Neon console (direct
+  host, `sslmode=require`). Never commit or paste the URL anywhere else.
+- **Local:** `make psql`, then paste a query.
+
+The backend writes only while a room is open: one save a minute (and when the last room
+closes), plus one row when a game starts and an update when it finishes normally. Games
+cut short, by players leaving or by a restart, stay unfinished.
 
 ### Lightsail launch gates already covered, and not
 
@@ -194,7 +279,7 @@ after the demo and feedback sessions.
 AWS Lightsail is the selected M4 hosting provider (2026-11-14). Prepare one Linux
 instance running Docker Engine and Compose, with Caddy for HTTPS, the production
 Next frontend, exactly one Go backend and PostgreSQL containing both party and
-zinger. Deployment configuration and automation are still pending; no cloud
+the game database. Deployment configuration and automation are still pending; no cloud
 resources have been provisioned as part of this decision.
 
 EC2 plus RDS and the earlier ECR/ECS Fargate/ALB/CloudFront managed topology remain
@@ -290,7 +375,7 @@ intended record set:
 | CNAME | www | sonk.party | Optional alias; Caddy must serve TLS and redirect it to the canonical origin |
 
 Replace the Vercel/Render CNAMEs for these hosts, preserving any unrelated
-mail/TXT records. Do not publish an AAAA record until IPv6 routing,
+mail/TXT records (listed in "DNS records to keep" above). Do not publish an AAAA record until IPv6 routing,
 firewall rules and HTTPS have been verified. Redirect rules are not the application
 reverse proxy. No wildcard or separate API domain is required.
 
@@ -330,8 +415,8 @@ implemented by this document.
 - Reviewed deployment Compose/proxy configuration, production images, HTTPS/WSS,
   exact-origin enforcement, private service ports and durable volume storage.
 - Reviewed public admission/resource limits and logs that exclude guest tokens,
-  database credentials and private answers/votes.
-- Repeatable migration and idempotent seed steps for party and zinger;
+  database credentials, display names and private answers/votes.
+- Repeatable migration and idempotent seed steps for party and sonk;
   release and compatible-image rollback instructions. A code rollback does not
   automatically undo migrations; destructive rollback needs a verified backup.
 - Off-host backups of both databases with an actual disposable restore rehearsal;

@@ -330,7 +330,7 @@
     animation: none;
   }
 }
-/* Zinger scene motion is GSAP (see src/games/motion.ts); only layout lives here. */
+/* sonk scene motion is GSAP (see src/games/motion.ts); only layout lives here. */
 .scene-question-large {
   font-size: clamp(2rem, 5vw, 3rem);
   padding-block: 3rem;

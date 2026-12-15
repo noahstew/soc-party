@@ -17,6 +17,10 @@ remains the intended production host (one Compose host, GitHub Actions releases)
 is deferred until after the demo and feedback sessions. Final size/region and total
 budget remain pending. No Lightsail provisioning is authorized by documentation alone.
 
+On 2026-12-14 the owner also authorized anonymous hourly usage and game totals (#35), to
+be live before any marketing, and the private dashboard that shows them (#29). This does
+not authorize third-party analytics, campaign tracking or recognizing returning people.
+
 ## Milestones
 
 ### M0, Bootstrap [status: done]
@@ -61,9 +65,9 @@ budget remain pending. No Lightsail provisioning is authorized by documentation 
 
 **Done when:** Two independent browsers create/join, owner can kick, valid reconnect restores identity, expired rooms disappear, race and check suites pass.
 
-### M2, Zinger engine and UI [status: done]
+### M2, sonk engine and UI [status: done]
 
-**Goal:** Play the three-round original answer-and-vote game specified in docs/games/zinger.md.
+**Goal:** Play the three-round original answer-and-vote game specified in docs/games/sonk.md.
 
 **In scope:** Pure engine, selected-pack retrieval through sqlc, protocol, room lifecycle,
 mobile player views, privacy and full-game verification. No game/result persistence.
@@ -104,7 +108,7 @@ M3 complete before those checks pass. No separate in-memory prompt implementatio
 
 ### M4, Ad-free playtest MVP [status: in progress]
 
-**Goal:** Invited groups complete the existing Zinger on individual devices over
+**Goal:** Invited groups complete the existing sonk on individual devices over
 HTTPS. Current gameplay, official packs, guest identities and room controls define
 MVP feature scope. No new game features are required before test plays.
 
@@ -260,11 +264,34 @@ alone do not constitute a deployment or a completed playtest.
   environment (Render's free plan has no pre-deploy step; currently manual).
 - [ ] Run a full-game playtest on phones against the test environment, including
   behaviour after Render sleeps (not yet verified).
-- [ ] Verify the podium ceremony after a full page reload: `game_over` has no server
+- [x] Verify the podium ceremony after a full page reload: `game_over` has no server
   deadline, so a reload (unlike a socket reconnect) replays it from the start (found 2026-12-08).
-- [ ] Investigate layout shift during phase changes: a three-player phone run measured
+  Confirmed in a browser and fixed 2026-12-14 (#37): `game_over` now carries `endedAtMs`.
+- [x] Investigate layout shift during phase changes: a three-player phone run measured
   cumulative layout shift of about 2.5 to 3.3 on both master and this branch, from scenes
   swapping content, not from the new transform-only motion (found 2026-12-08).
+  Fixed 2026-12-14 (#38): the game hangs from the top with fixed slots for its controls.
+  Two measured games: every phase change at most 0.012, and no control moved.
+- [x] Owner: screen-reader pass with real VoiceOver (iOS Safari) and NVDA (Windows, Chrome or
+  Firefox) over a full game (#21). Listen for: phase lines announced once, the countdown never
+  announced unprompted, the room-entry card flip keeping focus, and whether names on plain
+  elements are read (room code `<p>`, "N people connected", "Players (n/8)", podium "Place N").
+  `scripts/a11y-scan` cannot hear a screen reader (found 2026-12-14).
+  Owner decision (2026-12-15), not planned: the automated scan and keyboard pass are enough
+  for launch; revisit if players report a barrier (#21).
+- [x] Owner decision (2026-12-14): no longer-timer option (WCAG 2.2.1 Timing Adjustable).
+  Real-time competitive games fall under its exception (#21).
+- [x] Owner decision (2026-12-14), left as is: at 200% zoom on a 1280 px window (640 CSS px), the fixed audio gear overlaps the right edge
+  of the lobby's "Game" tab; the tab is still usable (found 2026-12-14).
+- [x] Windows high-contrast (forced colors) is unverified: headless Chromium only emulates the
+  media query. Check the dotted background, `opacity` disabled states and focus rings on a real
+  Windows machine (#21).
+  Owner decision (2026-12-15), not planned, along with Safari and Firefox keyboard checks (#21).
+- [x] Optional: an accessibility statement with a contact for barriers, beside the privacy and
+  terms contact (#21). Done 2026-12-15: an Accessibility section in `/terms`.
+- [ ] Room entry and lobby shift on first load: up to 0.109 for entry -> lobby (390x844) and
+  0.086 when the entry form appears, with controls moving. Not a phase change, so outside
+  #38 (found 2026-12-14 with `scripts/measure-cls`).
 - [x] `room-lobby.test.tsx` "automatically joins a lobby URL with a remembered name"
   failed once under load (found 2026-12-08). Fixed 2026-12-14: the test checked for the socket
   before the effect that opens it had run. Under CPU load, three of three batches of 1,500
@@ -272,26 +299,106 @@ alone do not constitute a deployment or a completed playtest.
 - [x] Slim the in-game header to one line with a small logo and the round number (#36, decided
   2026-12-14). With phone gutters and final-reveal spacing also tightened, the 8-player final
   reveal fits 390x844 with typical 45-character answers.
-- [ ] Remaining phone scrolling with 8 players: final voting, the final reveal and final scores at
-  375x667, and the final reveal at 390x844 (about 48 px) when every row has a four-line answer
-  (measured 2026-12-14).
+- [x] Owner decision (2026-12-14): the remaining phone scrolling with 8 players is expected and
+  acceptable. It covers final voting, the final reveal and final scores at 375x667, and the
+  final reveal at 390x844 (about 48 px) when every row has a four-line answer (measured
+  2026-12-14).
 - [ ] After the metadata deploys, verify sonk.party in Google Search Console and submit
-  `/sitemap.xml` (2026-12-11).
+  `/sitemap.xml` (2026-12-11). The verification TXT record is live (checked 2026-12-14) and
+  listed in [DEPLOYMENT.md](DEPLOYMENT.md#dns-records-to-keep); confirming verification, the
+  sitemap submission and indexing requests remain owner steps (#40).
 - [x] Add a "?" help modal to `/` covering the site and joining friends (2026-12-14).
-- [ ] The home page deliberately has no links, so `/games/zinger` is reachable only through the
-  sitemap. A visible link would help search ranking; needs a design choice (2026-12-11).
+- [x] The home page deliberately has no links, so `/games/sonk` is reachable only through the
+  sitemap. A visible link would help search ranking; needs a design choice (2026-12-11). Done
+  2026-12-14: the site-wide footer links "How to play sonk" and "Feedback and support" (#40, #34).
+- [x] Owner: enable Cloudflare Email Routing for support@sonk.party, send a test email and decide
+  how to reply without exposing a personal address; then confirm the MX/TXT values in
+  [DEPLOYMENT.md](DEPLOYMENT.md#dns-records-to-keep). Do this before the next release to `master`, which publishes the footer link (#34).
+  Done 2026-12-15: the owner set up Email Routing; the MX, SPF and DKIM records are live and
+  listed in DEPLOYMENT.md.
 - [ ] The `prod` stage of `frontend/Dockerfile` does not copy `public/`, so logos and audio are
   missing from that image. Vercel is unaffected; fix before Lightsail (found 2026-12-11).
-- [ ] Set `CLIENT_IP_HEADER` on Render and run the live check in
-  [DEPLOYMENT.md](DEPLOYMENT.md#client-addresses); per-client limits are off until then (2026-12-14).
-- [ ] An automatic reconnect that fails with 503 or a network error still clears the saved
+- [x] Set `CLIENT_IP_HEADER` on Render and run the live check in
+  [DEPLOYMENT.md](DEPLOYMENT.md#client-addresses). Set to `CF-Connecting-IP`; all five steps passed 2026-12-14, including a phone on mobile data (#22).
+- [x] An automatic reconnect that fails with 503 or a network error still clears the saved
   session, as if the room had expired. Only 429 keeps it (found 2026-12-14).
-- [ ] Rehearse capacity on the Render free plan and adjust `MAX_SOCKETS`; its default is
-  calculated, not measured (2026-12-14).
+  Fixed 2026-12-14: only 404, 401 and socket close 1008 clear it; other failures keep it and
+  retry for up to 90 seconds behind a "Reconnecting…" state. The backend no longer closes
+  with 1008 when it cannot check a session. Verified in a browser against a stopped and a
+  paused backend; evidence in [VERIFICATION.md](VERIFICATION.md).
+- [x] A reconnect whose success response is lost (the connection drops after the server
+  rotated the token) leaves the client with the old token, which the next try reports as 401,
+  so the seat is cleared. Rare; consider accepting the previous token for a short time
+  (found 2026-12-14). Fixed 2026-12-15: the reconnect intent also accepts the seat's previous
+  token for 2 minutes, until the new token is first used, and rotates again; see
+  [DECISIONS.md](DECISIONS.md).
+- [x] `TestClientRoomLimit` (`internal/platform/client_test.go:57`) failed once in CI's
+  integration step with "room not found or expired" on `leave_room`, then passed on rerun
+  of the same commit (#75). Find the race and fix it (found 2026-12-14).
+  Fixed 2026-12-15: a command that closes its room (the last player leaving) is answered just
+  before the actor closes `done`, and a caller that found both ready let `select` pick at
+  random, so a successful leave was sometimes reported as not found. The caller now takes the
+  answer when there is one (5 of 192,000 stressed leaves failed before, 0 of 832,000 after).
+- [x] Rehearse capacity on the Render free plan and adjust `MAX_SOCKETS`; its default is
+  calculated, not measured (2026-12-14). Done 2026-12-15: CPU runs out first (64 full rooms
+  playing degrade 0.1 CPU); defaults are now 320/80/128 sockets; evidence in VERIFICATION.md.
+- [ ] Every game command, drafts included, saves the room and all its players to the database
+  inside the room actor (about 12 statements; 17 ms on Render with Neon), although game state
+  is never stored. Other messages in that room wait behind it (live p95 up to 250 ms with 6
+  rooms). Skip the save when only game state changed (found 2026-12-15).
+- [ ] The room cap (256) is fixed and no longer the binding limit, and the usage totals report
+  it as `room_limit`. Make it configurable and derive it from the socket cap (#32, 2026-12-15).
 - [x] During a game, `game_state` did not reset the client's reconnect count, so a fourth
   dropped connection was not retried, and the game screen had no Reconnect button
   (found and fixed 2026-12-14).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
+- [x] Owner: governing law is Saskatchewan. No personal name is published; the operator is
+  "sonk.party" and support@sonk.party is the privacy contact (#15, 2026-12-14).
+- [x] Owner decision: rename the NSFW pack "Mature (18+)" and replace its prompt that named a
+  real person; see [SAFETY.md](SAFETY.md#prompt-pack-review-for-13) (#18, 2026-12-14).
+  Production shows the new title and prompt only after the seed is re-run on release.
+- [x] Owner decision (2026-12-14): no warning when picking the Mature (18+) pack and no extra
+  Terms line; the pack name already says 18+ (#18). Revised 2026-12-15: still no picker
+  warning (owner declined it), but `/terms` now says 18+ packs are for adults and the room
+  owner picks the packs.
+- [x] Owner decision: no display-name or answer filter, because rooms are invite-only; see
+  [SAFETY.md](SAFETY.md#display-name-blocklist-17-decided-no-filter) (#17, 2026-12-14).
+- [x] Owner decision (2026-12-14), not now: there is no operator tool to close one room or block a player after a report; restarting
+  the backend ends every room. Rooms are invite-only and owners can kick; revisit with public rooms, accounts or community content (found 2026-12-14).
+- [ ] Revisit [SAFETY.md](SAFETY.md) before accounts, community content, ads, third-party
+  analytics or any identifier in the usage totals ship (#17, #18).
+- [x] Have a lawyer review `/terms` (and `/privacy` once added) before a public, non-playtest
+  launch (#15, 2026-12-14).
+  Owner decision (2026-12-15), not planned: the owner reviewed both and accepts them without a
+  lawyer (#15).
+- [ ] Decide the repository licence (#19). Every shipped sound effect, image and music file
+  now has a recorded source; see [ASSETS.md](licenses/ASSETS.md).
+- [x] Purge closed rooms and player names 24 hours after creation, at startup and every 15
+  minutes; extend the no-logging rule to display names; record retention in
+  [DEPLOYMENT.md](DEPLOYMENT.md#data-retention) (#16, 2026-12-14). No backend log call
+  included names.
+- [x] Quote the retention numbers in the privacy policy (#14; last task of #16). Done 2026-12-14
+  in `/privacy`.
+- [ ] Record Render's and Vercel's log retention on the free plans in the retention table;
+  not yet checked (found 2026-12-14).
+- [ ] Nothing is purged while Render's free backend sleeps. If a strict deadline is needed,
+  consider a database-side job such as Neon `pg_cron` (found 2026-12-14).
+- [x] Record anonymous hourly usage and game totals in the `party` database, with documented
+  SQL reports and no public endpoint (#35, authorized 2026-12-14). See
+  [DEPLOYMENT.md](DEPLOYMENT.md#usage-totals).
+- [x] The privacy policy (#14) must say that the service keeps anonymous hourly usage and
+  game totals with no names, answers, room codes or IP addresses. No `/privacy` page existed
+  on `dev` when #35 merged (2026-12-14). Done 2026-12-14: `/privacy` "Anonymous usage totals".
+- [ ] Update `/privacy` before any change to what is collected or who processes it: the
+  Lightsail move (processors), ads (Google, cookies, `sonk-party.last-ad`, consent message) or
+  analytics (#14, 2026-12-14).
+- [ ] The dashboard (#29) needs a read-only database login limited to `usage_hours`,
+  `usage_games` and `usage_now` (2026-12-14).
+- [x] `sonk-podium.test.tsx` "reveals third, second, drumroll, first..." failed twice in a
+  full `make check` on a loaded machine (`clearRect` of null inside canvas-confetti's frame
+  callback) and passed alone and in CI (found 2026-12-14).
+  Fixed 2026-12-14 (#37): jsdom has no 2D canvas, so the test now mocks canvas-confetti
+  like `sonk-motion.test.tsx`; confetti behaviour stays covered there.
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect
   the current 50 prompts, retain normalized uniqueness coverage, explicitly verify
@@ -307,7 +414,7 @@ alone do not constitute a deployment or a completed playtest.
   questions. Verify metadata, normalized cross-pack uniqueness, repeated-seed
   IDs/content, make check, make integration and live catalog (2026-11-14).
 
-- [x] Consolidate OG and Extended into the single Original Zinger pack, preserving
+- [x] Consolidate OG and Extended into the single Original sonk pack, preserving
   all 32 seed questions, question IDs and saved room selections. Verify migration
   regression coverage, repeated seed, make check and make integration (2026-11-14).
 
@@ -338,11 +445,11 @@ alone do not constitute a deployment or a completed playtest.
   window, respect reduced motion and verify regression coverage plus `make check`
   (requested 2026-11-13; authorized presentation work ahead of M9).
 
-- [x] Add modular Zinger selection/submission sound effects and an independent,
+- [x] Add modular sonk selection/submission sound effects and an independent,
   saved effects volume with an icon in audio settings; verify regression coverage
   and `make check` (requested 2026-11-13).
 
-- [x] Share a modular audio controller across lobby/gameplay, loop Zinger answering
+- [x] Share a modular audio controller across lobby/gameplay, loop sonk answering
   music and play voting once per voting phase; replace the music button with a
   gear menu containing volume and mute controls, with regression coverage and
   `make check` (requested 2026-11-13).
@@ -371,6 +478,16 @@ alone do not constitute a deployment or a completed playtest.
   pass each member's injected Seen timestamp through SQL before using it for analytics.
 
 - Upgrade ESLint/TypeScript when Next lint plugin peer ranges support current majors.
+
+- [x] Rename the game Zinger to sonk (#71, owner decision 2026-12-14, after a trademark check
+  found a similar Steam game called "Zingers"): game ID, package, routes, assets and docs, a
+  platform migration for stored game IDs and a permanent `/games/zinger` -> `/games/sonk`
+  redirect. See DECISIONS, "Rename Zinger to sonk".
+- [x] Owner: redesign the sonk logo. `frontend/public/sonk/logo.png` (game header, game page
+  and share images) now reads "classic sonk" (2026-12-14, #71).
+  Replaced 2026-12-15 with the owner's plain "sonk" logo, same size.
+- [ ] Owner: after the release, submit `/games/sonk` (or the sitemap again) in Google Search
+  Console and check that `/games/zinger` reports a redirect (#71).
 
 ## Requested frontend foundation work
 
@@ -415,10 +532,10 @@ Schema preparation does not complete or skip M2/M3 behavior and acceptance.
 
 ## Requested platform presentation updates
 
-- [x] Rename the first game to Zinger, preserving existing content.
+- [x] Rename the first game to Zinger, preserving existing content (renamed again to sonk in #71).
 - [x] Move home status card to /health.
 - [x] Make the home page a general Soc Party entry point.
-- [x] Add room game selection with Zinger and a disabled coming-soon option.
+- [x] Add room game selection with sonk and a disabled coming-soon option.
 
 One commit per task; gameplay remains outside this request.
 
@@ -476,8 +593,8 @@ One commit per task; gameplay remains outside this request.
 - [x] Remove the green selection indicator from Room tab game cards and center
   their content; verify regression coverage and `make check` (2026-11-13).
 
-- [x] Replace Zinger text branding in the lobby game tile and gameplay heading
-  with `/zinger/logo.png`, preserve accessible names, and verify `make check`
+- [x] Replace sonk text branding in the lobby game tile and gameplay heading
+  with `/sonk/logo.png`, preserve accessible names, and verify `make check`
   (83 frontend tests; requested 2026-11-13).
 
 - [x] Rename frontend branding and package to sonk.party, document planned domain
@@ -525,14 +642,14 @@ This does not complete M3 content sampling or authorize M2 gameplay/start phases
 
 ## Requested Extended seed pack
 
-- [x] Add the official Zinger Extended pack with three original prompts, include it
+- [x] Add the official sonk Extended pack with three original prompts, include it
   alongside OG in `make seed`, verify contents and repeated-seed idempotency, and
   apply the seed to the development database. Room selection/gameplay stays outside
   this seed-only request.
 
 ## Requested scalable lobby catalog
 
-- [x] Commit the Extended seed, load published Zinger packs into lobby projections,
+- [x] Commit the Extended seed, load published sonk packs into lobby projections,
   support registered game catalogs and persistent multiple-pack selections, and
   render game/pack buttons in bounded scroll grids with one disabled Coming Soon
   button as the final grid tile in each. Verify authorization, validation, catalog refresh, readiness,
@@ -564,7 +681,7 @@ if production catalogs exceed practical snapshot/rendering sizes.
   regression tests for quick, slow and unreachable servers, and documentation
   (2026-12-07). Real cold-start behaviour on Render is not yet verified.
 
-## Requested Zinger animations
+## Requested sonk animations
 
 - [x] Replace the CSS scene keyframes with GSAP game-show motion in the neobrutalist
   style (slam, drop, tilt, squash, small overshoot, then still): round intro stamp and

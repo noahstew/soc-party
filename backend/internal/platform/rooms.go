@@ -20,7 +20,7 @@ import (
 	"unicode/utf8"
 
 	"example.com/soc-party/backend/internal/games"
-	"example.com/soc-party/backend/internal/games/zinger"
+	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/protocol"
 )
 
@@ -34,6 +34,12 @@ var (
 )
 
 const Grace = time.Minute
+
+// PreviousTokenWindow is how long the reconnect intent still accepts a seat's previous
+// token after rotating it, in case the reply carrying the new token was lost. It
+// outlasts the client's 90-second retry budget. The window starts at the rotation and is
+// never extended, and the previous token stops working as soon as the new one is used.
+const PreviousTokenWindow = 2 * time.Minute
 const Lifetime = 2 * time.Hour
 const Idle = 30 * time.Minute
 const maxRooms = 256
@@ -52,9 +58,13 @@ type Member struct {
 	AvatarID         int
 	ID, Name, Status string
 	Hash             [32]byte
-	Connected        bool
-	Seen             time.Time
-	DraftAt          time.Time
+	// PrevHash is the hash of the token rotated away by the last reconnect, accepted only
+	// by Reconnect until PrevUntil. It is kept in memory only: live rooms end on restart.
+	PrevHash  [32]byte
+	PrevUntil time.Time
+	Connected bool
+	Seen      time.Time
+	DraftAt   time.Time
 }
 type Record struct {
 	SelectedPackSlugs         []string
@@ -98,14 +108,18 @@ type Registry struct {
 	wg       sync.WaitGroup // actors and in-flight creation saves
 	modules  *games.Modules
 	prompts  PromptSource
+	usage    *Usage // anonymous totals; atomic counters only, no I/O
 }
 
-type PromptSource func(context.Context, []string) ([]zinger.Prompt, error)
+type PromptSource func(context.Context, []string) ([]sonk.Prompt, error)
 
 func NewRegistry(repo Repository, catalog CatalogSource) *Registry {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Registry{rooms: make(map[string]*actor), reserved: make(map[string]struct{}), clients: make(map[Client]int), repo: repo, catalog: catalog, now: time.Now, code: NewCode, ctx: ctx, cancel: cancel, modules: games.NewModules()}
+	return &Registry{rooms: make(map[string]*actor), reserved: make(map[string]struct{}), clients: make(map[Client]int), repo: repo, catalog: catalog, now: time.Now, code: NewCode, ctx: ctx, cancel: cancel, modules: games.NewModules(), usage: NewUsage()}
 }
+
+// Usage returns the registry's anonymous usage counts, for a UsageWriter to save.
+func (r *Registry) Usage() *Usage { return r.usage }
 func (r *Registry) RegisterGame(module games.Module, prompts PromptSource) error {
 	if prompts == nil {
 		return fmt.Errorf("prompt source is required")
@@ -197,7 +211,11 @@ func (r *Registry) Create(ctx context.Context, name string, client Client) (prot
 	// Hold a capacity slot, and one of the client's, before any database work.
 	r.mu.Lock()
 	if r.ctx.Err() != nil || len(r.rooms)+r.creating >= maxRooms {
+		full := r.ctx.Err() == nil
 		r.mu.Unlock()
+		if full {
+			r.usage.refused.Add(1)
+		}
 		return protocol.Session{}, ErrUnavailable
 	}
 	if client != "" {
@@ -289,7 +307,8 @@ func (r *Registry) open(ctx context.Context, s Record, client Client) (string, e
 
 	s.Code = code
 	if err := r.repo.Save(ctx, s, true); err != nil {
-		// PostgreSQL also rejects historical code collisions. Never overwrite history.
+		// PostgreSQL also rejects codes of closed rooms it still keeps (see PurgeAfter).
+		// Never overwrite them.
 		if errors.Is(err, ErrConflict) {
 			return "", ErrConflict
 		}
@@ -302,6 +321,8 @@ func (r *Registry) open(ctx context.Context, s Record, client Client) (string, e
 	r.creating--
 	r.wg.Add(1)
 	r.mu.Unlock()
+	r.usage.created.Add(1)
+	r.usage.rooms.Add(1) // run removes it as the room stops
 	go r.run(a, s)
 	return code, nil
 }
@@ -320,11 +341,24 @@ func (r *Registry) call(ctx context.Context, code string, run func(*Record, map[
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
+	return await(ctx, req.reply, a.done)
+}
+
+// await waits for the actor's reply to a request it has received. A request that closes
+// the room, such as the last player leaving, is replied to just before done closes. When
+// both are ready select chooses at random, so the reply is checked again: done alone
+// means the room stopped without answering.
+func await(ctx context.Context, reply <-chan result, done <-chan struct{}) (any, error) {
 	select {
-	case res := <-req.reply:
+	case res := <-reply:
 		return res.value, res.err
-	case <-a.done:
-		return nil, ErrNotFound
+	case <-done:
+		select {
+		case res := <-reply:
+			return res.value, res.err
+		default:
+			return nil, ErrNotFound
+		}
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
@@ -337,6 +371,9 @@ func (r *Registry) persist(s Record) error {
 	}
 	return nil
 }
+
+// authenticate finds the active member holding token as its current token. Using the
+// current token proves the client has it, so the previous one stops working.
 func authenticate(s *Record, token string) (*Member, error) {
 	if len(token) != 64 {
 		return nil, ErrUnauthorized
@@ -345,10 +382,35 @@ func authenticate(s *Record, token string) (*Member, error) {
 	for i := range s.Members {
 		p := &s.Members[i]
 		if p.Status == "active" && subtle.ConstantTimeCompare(p.Hash[:], hash[:]) == 1 {
+			p.PrevHash, p.PrevUntil = [32]byte{}, time.Time{}
 			return p, nil
 		}
 	}
 	return nil, ErrUnauthorized
+}
+
+// authenticateReconnect is authenticate for the reconnect intent only. It also accepts a
+// member's previous token until its window ends, and reports whether it was that one.
+func authenticateReconnect(s *Record, token string, now time.Time) (*Member, bool, error) {
+	if len(token) != 64 {
+		return nil, false, ErrUnauthorized
+	}
+	hash := sha256.Sum256([]byte(token))
+	for i := range s.Members {
+		p := &s.Members[i]
+		if p.Status != "active" {
+			continue
+		}
+		current := subtle.ConstantTimeCompare(p.Hash[:], hash[:]) == 1
+		previous := subtle.ConstantTimeCompare(p.PrevHash[:], hash[:]) == 1
+		if current {
+			return p, false, nil
+		}
+		if previous && now.Before(p.PrevUntil) {
+			return p, true, nil
+		}
+	}
+	return nil, false, ErrUnauthorized
 }
 func project(s Record, you string) protocol.Lobby {
 	p := protocol.Lobby{Code: s.Code, OwnerID: s.OwnerID, YouID: you, GameID: s.GameID, Games: s.Games, SelectedPackSlugs: append([]string{}, s.SelectedPackSlugs...), MaxPlayers: s.MaxPlayers, ExpiresAt: s.Expires.UTC().Format(time.RFC3339), Players: []protocol.Player{}}
@@ -424,7 +486,7 @@ func (r *Registry) Reconnect(ctx context.Context, code, token string) (protocol.
 		return protocol.Session{}, err
 	}
 	value, err := r.call(ctx, code, func(s *Record, _ map[string]chan []byte) (any, error) {
-		p, err := authenticate(s, token)
+		p, previous, err := authenticateReconnect(s, token, r.now())
 		if err != nil {
 			return nil, err
 		}
@@ -432,6 +494,13 @@ func (r *Registry) Reconnect(ctx context.Context, code, token string) (protocol.
 			return nil, ErrUnauthorized
 		}
 		applyCatalog(s, games)
+		// The reply carrying next may be lost, so the presented token stays usable here
+		// for a while. A retry with the previous token keeps it, and its window, as is:
+		// it was never the client's newest token, and the window must not be renewable.
+		if !previous {
+			p.PrevHash = p.Hash
+			p.PrevUntil = r.now().Add(PreviousTokenWindow)
+		}
 		p.Hash = sha256.Sum256([]byte(next))
 		p.Seen = r.now()
 		s.Activity = r.now()
@@ -470,7 +539,7 @@ func (r *Registry) Subscribe(ctx context.Context, code, token string) (string, <
 		p.Connected = true
 		p.Seen = r.now()
 		if s.Status == "playing" {
-			if err := r.applyGame(s, zinger.Presence{PlayerID: p.ID, Connected: true}); err != nil {
+			if err := r.applyGame(s, sonk.Presence{PlayerID: p.ID, Connected: true}); err != nil {
 				return nil, err
 			}
 		}
@@ -495,7 +564,7 @@ func (r *Registry) Disconnect(code, id string, ch <-chan []byte) {
 				s.Members[i].Connected = false
 				s.Members[i].Seen = r.now()
 				if s.Status == "playing" {
-					_ = r.applyGame(s, zinger.Presence{PlayerID: id})
+					_ = r.applyGame(s, sonk.Presence{PlayerID: id})
 				}
 			}
 		}
@@ -512,7 +581,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 		}
 	}
 
-	var loaded []zinger.Prompt
+	var loaded []sonk.Prompt
 	if kind == "start_game" {
 		value, err := r.call(ctx, code, func(s *Record, _ map[string]chan []byte) (any, error) {
 			p, err := authenticate(s, token)
@@ -562,7 +631,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			return touch{}, nil
 		case "leave_room":
 			if s.Status == "playing" {
-				if err := r.applyGame(s, zinger.Presence{PlayerID: p.ID, Left: true}); err != nil {
+				if err := r.applyGame(s, sonk.Presence{PlayerID: p.ID, Left: true}); err != nil {
 					return nil, err
 				}
 			}
@@ -581,7 +650,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			for i := range s.Members {
 				if s.Members[i].ID == id && s.Members[i].Status == "active" {
 					if s.Status == "playing" {
-						if err := r.applyGame(s, zinger.Presence{PlayerID: id, Left: true}); err != nil {
+						if err := r.applyGame(s, sonk.Presence{PlayerID: id, Left: true}); err != nil {
 							return nil, err
 						}
 					}
@@ -647,10 +716,10 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			if !ok {
 				return nil, ErrUnavailable
 			}
-			players := []zinger.Player{}
+			players := []sonk.Player{}
 			for _, member := range s.Members {
 				if member.Status == "active" && member.Connected {
-					players = append(players, zinger.Player{ID: member.ID, Name: member.Name, Connected: true})
+					players = append(players, sonk.Player{ID: member.ID, Name: member.Name, Connected: true})
 				}
 			}
 			var seed [16]byte
@@ -658,7 +727,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 				return nil, ErrUnavailable
 			}
 			rng := mathrand.New(mathrand.NewPCG(binary.LittleEndian.Uint64(seed[:8]), binary.LittleEndian.Uint64(seed[8:])))
-			next, effects, err := module.Transition(nil, zinger.Start{Players: players, Prompts: loaded}, games.Input{Now: r.now(), Random: rng})
+			next, effects, err := module.Transition(nil, sonk.Start{Players: players, Prompts: loaded}, games.Input{Now: r.now(), Random: rng})
 			if err != nil {
 				return nil, err
 			}
@@ -667,34 +736,34 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			s.GameDeadline = deadline(effects)
 		case "update_draft", "submit_answer":
 			if s.Status != "playing" {
-				return nil, zinger.WrongPhase
+				return nil, sonk.WrongPhase
 			}
 			if kind == "update_draft" && r.now().Sub(p.DraftAt) < 100*time.Millisecond {
-				return nil, zinger.Code("rate_limited")
+				return nil, sonk.Code("rate_limited")
 			}
 			d := payload.(*protocol.Draft)
-			if err := r.applyGame(s, zinger.AnswerIntent{PlayerID: p.ID, PromptID: d.PromptID, Text: d.Text, Submit: kind == "submit_answer"}); err != nil {
+			if err := r.applyGame(s, sonk.AnswerIntent{PlayerID: p.ID, PromptID: d.PromptID, Text: d.Text, Submit: kind == "submit_answer"}); err != nil {
 				return nil, err
 			}
 			p.DraftAt = r.now()
 		case "cast_vote", "update_vote":
 			v := payload.(*protocol.Vote)
-			var event any = zinger.VoteIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
+			var event any = sonk.VoteIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
 			if kind == "update_vote" {
-				event = zinger.VoteDraftIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
+				event = sonk.VoteDraftIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
 			}
 			if err := r.applyGame(s, event); err != nil {
 				return nil, err
 			}
 		case "submit_final_votes":
 			v := payload.(*protocol.FinalVotes)
-			if err := r.applyGame(s, zinger.FinalVoteIntent{PlayerID: p.ID, AnswerIDs: v.AnswerIDs}); err != nil {
+			if err := r.applyGame(s, sonk.FinalVoteIntent{PlayerID: p.ID, AnswerIDs: v.AnswerIDs}); err != nil {
 				return nil, err
 			}
 		case "return_to_lobby":
-			state, ok := s.GameState.(*zinger.State)
-			if !ok || state.Phase != zinger.GameOver {
-				return nil, zinger.WrongPhase
+			state, ok := s.GameState.(*sonk.State)
+			if !ok || state.Phase != sonk.GameOver {
+				return nil, sonk.WrongPhase
 			}
 			if s.OwnerID != p.ID {
 				return nil, ErrForbidden
@@ -712,7 +781,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 
 func deadline(effects []any) time.Time {
 	for _, effect := range effects {
-		if scheduled, ok := effect.(zinger.Schedule); ok {
+		if scheduled, ok := effect.(sonk.Schedule); ok {
 			return scheduled.At
 		}
 	}
@@ -737,7 +806,7 @@ func (r *Registry) cleanup(s *Record) {
 		p := &s.Members[i]
 		if p.Status == "active" && !p.Connected && now.Sub(p.Seen) >= Grace {
 			if s.Status == "playing" {
-				_ = r.applyGame(s, zinger.Presence{PlayerID: p.ID, Left: true})
+				_ = r.applyGame(s, sonk.Presence{PlayerID: p.ID, Left: true})
 			}
 			p.Status = "left"
 		}
@@ -750,7 +819,9 @@ func (r *Registry) cleanup(s *Record) {
 func (r *Registry) run(a *actor, s Record) {
 	defer r.wg.Done()
 	subs := make(map[string]chan []byte)
+	var usage roomUsage
 	defer func() {
+		r.leaveUsage(&usage)
 		for _, ch := range subs {
 			close(ch)
 		}
@@ -812,15 +883,19 @@ func (r *Registry) run(a *actor, s Record) {
 				}
 			}
 			if changed && r.persist(next) == nil {
+				prev := s
 				s = next
+				r.observeUsage(&usage, prev, s)
 				resetGameTimer()
 				r.broadcast(s, subs)
 			}
 		case <-gameTimerC:
 			gameTimerC = nil
 			next := s
-			if err := r.applyGame(&next, zinger.Tick{}); err == nil {
+			if err := r.applyGame(&next, sonk.Tick{}); err == nil {
+				prev := s
 				s = next
+				r.observeUsage(&usage, prev, s)
 				resetGameTimer()
 				r.broadcast(s, subs)
 			}
@@ -844,7 +919,9 @@ func (r *Registry) run(a *actor, s Record) {
 				err = r.persist(next)
 			}
 			if err == nil {
+				prev := s
 				s = next
+				r.observeUsage(&usage, prev, s)
 				resetGameTimer()
 				switch effect := value.(type) {
 				case subscription:

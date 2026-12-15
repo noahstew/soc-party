@@ -9,7 +9,7 @@ import { playSoundEffect } from "@/lib/sound-effects";
 gsap.registerPlugin(useGSAP);
 export { gsap, useGSAP };
 
-// Server phase lengths (zinger.Config). Phases expose a deadline, not a start time,
+// Server phase lengths (sonk.Config). Phases expose a deadline, not a start time,
 // so scenes derive how far into the phase they mounted from `deadline - now`.
 export const INTRO_MS = 4000;
 export const REVEAL_MS = 7000;
@@ -78,9 +78,16 @@ export function useCueStage(
   return { stage, initial: fixed.initial };
 }
 
-// The podium has no server deadline, so a remount (reconnect) resumes from here.
+/**
+ * Milliseconds into the podium ceremony. The server's `endedAtMs` places it even after a
+ * page reload; both times are server clock, so client skew does not matter. A server
+ * that does not send it falls back to page memory, which survives only a remount
+ * (reconnect) and restarts on reload.
+ */
 let ceremony: { key: string; at: number } | null = null;
-export function ceremonyElapsed(key: string): number {
+export function ceremonyElapsed(state: GameState, key: string): number {
+  if (typeof state.endedAtMs === "number")
+    return Math.max(0, state.serverNowMs - state.endedAtMs);
   const now = Date.now();
   if (ceremony?.key !== key) ceremony = { key, at: now };
   return Math.max(0, now - ceremony.at);

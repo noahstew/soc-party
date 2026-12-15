@@ -25,7 +25,10 @@ describe("home", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Help" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    // The only links on the entry card are the Terms and Privacy notice under Continue.
+    expect(
+      screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ).toEqual(["/terms", "/privacy"]);
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(
       "sonk.party",
     );

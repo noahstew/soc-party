@@ -3,7 +3,7 @@
 Design notes for contributors. For a short overview, see "System architecture" in the
 [README](../README.md#system-architecture).
 
-**Implemented:** rooms and lobby, Zinger gameplay (live state in memory), platform and
+**Implemented:** rooms and lobby, sonk gameplay (live state in memory), platform and
 game databases, seeded prompt packs, and a deployed test environment
 ([DEPLOYMENT.md](DEPLOYMENT.md)).
 **Planned:** accounts (M5), user-submitted prompts (M6), ads (M7) and a second game (M8).
@@ -16,7 +16,7 @@ flowchart LR
   Browser[Player browser] -->|loads pages| Next[Next.js server]
   Next -->|"/health page: HTTP"| Go[Go API]
   Browser -->|HTTP room admission + WebSocket| Go
-  Go -->|pgx / sqlc| DB[(PostgreSQL<br/>party + zinger)]
+  Go -->|pgx / sqlc| DB[(PostgreSQL<br/>party + sonk)]
 ```
 
 There is no host screen: every participant's browser shows the shared game state and
@@ -41,11 +41,17 @@ flowchart LR
   Game -->|new state + next deadline| Actor
   Actor -->|per-player view| Writer[Bounded socket writers]
   Actor -->|room and membership records| DB[(party database)]
+  Actor -->|counts, never blocks| Usage[Usage counters + bounded queue]
+  Usage -->|"one writer goroutine: each minute while rooms are open"| DB
 ```
 
 - The registry is the only mutable state shared between rooms. Its lock is never held
   during I/O: creating a room reserves a capacity slot and a code, saves without the lock,
   then publishes the room. A reserved code is "not found" until then.
+- The registry also owns the anonymous usage counters (`platform.Usage`): atomic numbers
+  and a bounded queue that drops records when full. Rooms report to them after a change is
+  saved, and one `platform.UsageWriter` goroutine writes them to the database. See
+  [Usage totals](#usage-totals).
 - The actor applies each request to a copy of the room and commits it only if the change
   is saved to the database.
 - Each player's update channel holds only the newest view, so a slow connection cannot
@@ -59,7 +65,7 @@ flowchart LR
 | --- | --- |
 | Room code | 6 characters from a CSPRNG |
 | Players | 3 to 8; no new players once a game starts |
-| Reconnect grace | 60 seconds; the token rotates on HTTP reconnect |
+| Reconnect grace | 60 seconds; the token rotates on HTTP reconnect, and the reconnect intent accepts the previous token for 2 minutes until the new one is used |
 | Idle room | Closed after 30 minutes without activity |
 | Maximum lifetime | 2 hours |
 
@@ -103,9 +109,9 @@ flowchart LR
 ```
 
 [backend/internal/games](../backend/internal/games/) defines the module interface and
-registry; `zinger/` holds the rules engine, per-player projections and the adapter.
+registry; `sonk/` holds the rules engine, per-player projections and the adapter.
 The engine never reads a clock, database or network. Rules are specified in
-[games/zinger.md](games/zinger.md).
+[games/sonk.md](games/sonk.md).
 
 Starting a game:
 
@@ -119,7 +125,7 @@ During play the room routes player intents and presence changes to the module, k
 reschedulable timer for the next deadline, and sends each player their own `game_state`.
 Clients count down from server-supplied times and keep only unsent input locally.
 
-**Known coupling:** the room runtime in `platform/rooms.go` still uses Zinger's types
+**Known coupling:** the room runtime in `platform/rooms.go` still uses sonk's types
 directly (players, intents, deadlines). A second game needs that generalized, not just a
 new module.
 
@@ -133,7 +139,7 @@ mirrors it. Message reference: [PROTOCOL.md](PROTOCOL.md).
 
 Each room stores a `gameId` and its selected pack slugs, and includes the available
 games and packs in every lobby view. Only the owner can send `select_game` or
-`select_pack`, and the server rejects anything not in the catalog. Zinger is the only
+`select_pack`, and the server rejects anything not in the catalog. sonk is the only
 registered game; the UI shows a disabled "Coming soon" tile beside it. The catalog is
 registered in `backend/cmd/server/main.go`.
 
@@ -158,12 +164,13 @@ stay `no-store`.
 
 One PostgreSQL instance holds two databases, each with its own goose migrations and sqlc
 output package. The game database URL is derived from `DATABASE_URL` by replacing the
-database name with `zinger`; the migrator creates it if needed.
+database name with `zinger` (a legacy name kept when the game was renamed to sonk; see
+DECISIONS, "Rename Zinger to sonk"); the migrator creates it if needed.
 
 | Database | Tables in use | Present but unused |
 | --- | --- | --- |
-| `party` (platform) | `rooms`, `room_players` | Early `prompt_packs`, `prompts` |
-| `zinger` (game) | `prompt_packs`, `prompts` | `game_sessions`, `game_players`, `rounds`, `matchups`, `answers`, `votes` |
+| `party` (platform) | `rooms`, `room_players`, `usage_hours`, `usage_games`, `usage_now` | Early `prompt_packs`, `prompts` |
+| `zinger` (game, sonk content) | `prompt_packs`, `prompts` | `game_sessions`, `game_players`, `rounds`, `matchups`, `answers`, `votes` |
 
 ```mermaid
 erDiagram
@@ -171,12 +178,40 @@ erDiagram
   prompt_packs ||--o{ prompts : contains
 ```
 
-- The seed loads two official packs, **Original** and **NSFW**, with 50 prompts each.
+- The seed loads two official packs, **Original** and **Mature (18+)** (slug `nsfw`), with 50 prompts each.
 - Only published official packs and their approved prompts are served.
 - Game state, answers, votes and results are **not** persisted. Room and membership rows
   are audit records, not recovery data: a restart closes all rooms. Run exactly one
   backend process.
+- Closed rooms and their players' names are deleted 24 hours after the room was created
+  (`platform.Purger`, at startup and every 15 minutes). Retention numbers:
+  [DEPLOYMENT.md](DEPLOYMENT.md#data-retention).
 - IDs that cross the two databases have no foreign keys, so Go code must validate them.
+
+### Usage totals
+
+Anonymous totals for the owner (#35), read with the SQL in
+[usage.sql](../backend/queries/platform/usage.sql) (how: [DEPLOYMENT.md](DEPLOYMENT.md#usage-totals)).
+No table holds names, answers, room codes, room or player IDs or IP addresses, and none
+has a foreign key to `rooms`, so the purge never touches them. There is no HTTP endpoint.
+
+| Table | One row per | Written |
+| --- | --- | --- |
+| `usage_hours` | UTC hour with a room open: peak and summed per-minute samples of connected players, open rooms and active games; rooms created, players joined (not the creator, not reconnects) and rooms refused because the server was full | Once a minute while rooms are open, adding to the hour's row |
+| `usage_games` | Game started: its hour, players, packs, whether it was a replay in the same room, and its length once finished | At start, and again when it finishes normally |
+| `usage_now` | The latest sample and the room limit (a single row) | With each minute's save |
+
+- Counting happens in the room actor after a change is saved, so rejected or repeated
+  requests count nothing. A game is finished only when the module reports it completed
+  (`games.Completer`); one cut short, or ended by a restart, stays unfinished.
+- An hour's average is its sum divided by 60: minutes with no open rooms write nothing
+  and count as zero. A save in a minute already sampled updates peaks and counts only.
+- When the last room closes, one zero sample is written; then nothing until a room opens,
+  so Neon can suspend. A sample older than three minutes means "no current data".
+- Rooms never wait for the database: counts are atomic, and game records wait in a queue
+  of 256 that drops (and logs the number of) records when full. One writer goroutine does
+  every save with a 5-second limit; a failed save is logged and not retried, so nothing is
+  counted twice. Shutdown closes the rooms first, then the writer flushes within 5 seconds.
 
 ## Page metadata and search
 
@@ -199,6 +234,8 @@ Paths above are relative to [frontend/src](../frontend/src/).
 | --- | --- | --- | --- |
 | `/` | Site title | Yes | `/og` |
 | `/games/<id>` | Game title and tagline | Yes | `/og/<id>` |
+| `/terms` | "Terms of Use" | Yes | `/og` |
+| `/privacy` | "Privacy Policy" | Yes | `/og` |
 | `/lobby?room=CODE` | "Join room CODE on sonk.party" | No, rooms are temporary | `/og` |
 | `/health` | "System health" | No | None |
 | Anything else | "Page not found" (404, `app/not-found.tsx`) | No | None |
@@ -208,7 +245,7 @@ Paths above are relative to [frontend/src](../frontend/src/).
   Next replaces a layout's `openGraph` and `twitter` objects instead of merging them.
 - **Live tab titles** are set in the browser by `useDocumentTitle`, called from
   `platform/room-lobby.tsx`. The lobby shows the selected game and player count;
-  `games/zinger-title.ts` maps each Zinger phase to a title. Leaving a room restores the
+  `games/sonk-title.ts` maps each sonk phase to a title. Leaving a room restores the
   page's own title. Crawlers never see these.
 - **Share images** are rendered to PNG at build time from the logos in `public/`.
 - **`robots.txt`** allows everything: a crawler must be able to fetch a page to see its

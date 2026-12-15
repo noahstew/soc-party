@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/soc-party/backend/internal/games/zinger"
+	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/protocol"
 	"example.com/soc-party/backend/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -31,10 +31,10 @@ func TestPostgresStartPersistsPlayingStatus(t *testing.T) {
 	defer func() { _ = tx.Rollback(ctx) }()
 	r := NewRegistry(PostgresRepository{Pool: tx}, testCatalog)
 	defer r.Close()
-	if err := r.RegisterGame(zinger.Module{Config: zinger.DefaultConfig()}, func(context.Context, []string) ([]zinger.Prompt, error) {
-		prompts := make([]zinger.Prompt, 7)
+	if err := r.RegisterGame(sonk.Module{Config: sonk.DefaultConfig()}, func(context.Context, []string) ([]sonk.Prompt, error) {
+		prompts := make([]sonk.Prompt, 7)
 		for i := range prompts {
-			prompts[i] = zinger.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)}
+			prompts[i] = sonk.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)}
 		}
 		return prompts, nil
 	}); err != nil {
@@ -94,7 +94,7 @@ func TestPostgresRoomMembershipAndRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = r.Command(ctx, owner.Lobby.Code, owner.Token, "select_game", &protocol.GameSelection{GameID: "zinger"}); err != nil {
+	if err = r.Command(ctx, owner.Lobby.Code, owner.Token, "select_game", &protocol.GameSelection{GameID: "sonk"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.Command(ctx, owner.Lobby.Code, guest.Token, "select_avatar", &protocol.AvatarSelection{AvatarID: 7}); err != nil {
@@ -109,7 +109,7 @@ func TestPostgresRoomMembershipAndRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if record.GameID != "zinger" || record.OwnerID != owner.Lobby.YouID || len(players) != 2 {
+	if record.GameID != "sonk" || record.OwnerID != owner.Lobby.YouID || len(players) != 2 {
 		t.Fatal("membership/owner not persisted")
 	}
 	for _, p := range players {
@@ -136,7 +136,7 @@ func TestPostgresRoomMembershipAndRollback(t *testing.T) {
 		}
 	}
 	selected := true
-	if err = r.Command(ctx, owner.Lobby.Code, owner.Token, "select_pack", &protocol.PackSelection{GameID: "zinger", PackSlug: "extended", Selected: &selected}); err != nil {
+	if err = r.Command(ctx, owner.Lobby.Code, owner.Token, "select_pack", &protocol.PackSelection{GameID: "sonk", PackSlug: "extended", Selected: &selected}); err != nil {
 		t.Fatal(err)
 	}
 	record, err = q.GetRoom(ctx, owner.Lobby.Code)
@@ -159,5 +159,107 @@ func TestPostgresRoomMembershipAndRollback(t *testing.T) {
 	record, err = q.GetRoom(ctx, owner.Lobby.Code)
 	if err != nil || record.Status != "closed" {
 		t.Fatal("stale room remained active")
+	}
+}
+
+func TestPostgresPurgeDeletesClosedRoomsAndPlayerNames(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	repo := PostgresRepository{Pool: tx}
+	start := time.Now()
+	save := func(status string, names ...string) Record {
+		t.Helper()
+		s := Record{GameID: "sonk", SelectedPackSlugs: []string{}, MaxPlayers: 8, Status: status, Expires: start.Add(Lifetime)}
+		if s.ID, err = randomHex(16); err != nil {
+			t.Fatal(err)
+		}
+		if s.Code, err = NewCode(); err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range names {
+			m, _, err := newMember(name, start)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s.Members = append(s.Members, m)
+		}
+		s.OwnerID = s.Members[0].ID
+		if err := repo.Save(ctx, s, true); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	closed := save("closed", "Gone", "Also gone")
+	open := save("lobby", "Still here")
+	q := store.New(tx)
+	purge := func(now time.Time) {
+		t.Helper()
+		p := Purger{Store: repo, Now: func() time.Time { return now }}
+		for range 100 { // drain any older closed rooms already in the database
+			n, err := p.PurgeOnce(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if n == 0 {
+				return
+			}
+		}
+		t.Fatal("purge did not finish")
+	}
+	exists := func(s Record) (bool, int) {
+		t.Helper()
+		var rooms, players int
+		if err := tx.QueryRow(ctx, "SELECT count(*) FROM rooms WHERE id = $1", s.ID).Scan(&rooms); err != nil {
+			t.Fatal(err)
+		}
+		list, err := q.ListRoomPlayers(ctx, s.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		players = len(list)
+		return rooms == 1, players
+	}
+
+	// Within the retention window nothing is deleted, closed or not.
+	purge(start.Add(PurgeAfter - time.Hour))
+	if ok, players := exists(closed); !ok || players != 2 {
+		t.Fatalf("recent closed room purged early: room=%v players=%d", ok, players)
+	}
+
+	// After the window, the closed room and every player name in it are gone.
+	purge(start.Add(PurgeAfter + time.Hour))
+	if ok, players := exists(closed); ok || players != 0 {
+		t.Fatalf("closed room kept: room=%v players=%d", ok, players)
+	}
+	var names int
+	if err := tx.QueryRow(ctx, "SELECT count(*) FROM room_players WHERE name IN ('Gone', 'Also gone')").Scan(&names); err != nil {
+		t.Fatal(err)
+	}
+	if names != 0 {
+		t.Fatalf("%d player names kept", names)
+	}
+	// A room that is not closed is never purged, however old.
+	if ok, players := exists(open); !ok || players != 1 {
+		t.Fatalf("open room purged: room=%v players=%d", ok, players)
+	}
+	// The code of a purged room can be used again.
+	reuse := closed
+	reuse.ID, _ = randomHex(16)
+	reuse.Members = nil
+	m, _, _ := newMember("New", start)
+	reuse.Members = append(reuse.Members, m)
+	reuse.OwnerID = m.ID
+	if err := repo.Save(ctx, reuse, true); err != nil {
+		t.Fatalf("purged code not reusable: %v", err)
 	}
 }

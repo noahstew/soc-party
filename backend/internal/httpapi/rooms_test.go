@@ -3,11 +3,13 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,7 +23,7 @@ type roomRepo struct{}
 func (roomRepo) Save(context.Context, platform.Record, bool) error { return nil }
 func TestRoomHTTPAndSockets(t *testing.T) {
 	rooms := platform.NewRegistry(roomRepo{}, func(context.Context) ([]protocol.Game, error) {
-		return []protocol.Game{{ID: "zinger", Title: "Zinger", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}}}}, nil
+		return []protocol.Game{{ID: "sonk", Title: "sonk", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}}}}, nil
 	})
 	defer rooms.Close()
 	server := httptest.NewServer(New(fakeDB{}, fakePacks{}, slog.New(slog.NewTextHandler(io.Discard, nil)), RoomOptions{Registry: rooms, Origins: []string{"http://localhost:3000"}}))
@@ -146,5 +148,109 @@ func TestRoomHTTPAndSockets(t *testing.T) {
 	status, _ = post("/api/rooms/"+owner.Lobby.Code+"/reconnect", `{"token":"`+guest.Token+`"}`, "http://localhost:3000")
 	if status != 401 {
 		t.Fatalf("kicked reconnect=%d", status)
+	}
+}
+
+// A socket that cannot subscribe because the server is briefly unavailable must not
+// look like an ended session: clients clear their saved seat on 1008 and keep it on 1013.
+func TestSocketAuthCloseStatus(t *testing.T) {
+	var unavailable atomic.Bool
+	rooms := platform.NewRegistry(roomRepo{}, func(context.Context) ([]protocol.Game, error) {
+		if unavailable.Load() {
+			return nil, errors.New("database asleep")
+		}
+		return []protocol.Game{{ID: "sonk", Title: "sonk", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}}}}, nil
+	})
+	defer rooms.Close()
+	const origin = "http://localhost:3000"
+	server := httptest.NewServer(New(fakeDB{}, fakePacks{}, slog.New(slog.NewTextHandler(io.Discard, nil)), RoomOptions{Registry: rooms, Origins: []string{origin}}))
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	owner, err := rooms.Create(ctx, "Owner", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := strings.Replace(server.URL, "http://", "ws://", 1) + "/api/rooms/"
+	authenticate := func(code, token string) *websocket.Conn {
+		t.Helper()
+		conn, _, err := websocket.Dial(ctx, base+code+"/ws", &websocket.DialOptions{HTTPHeader: http.Header{"Origin": []string{origin}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = conn.CloseNow() })
+		if err = conn.Write(ctx, websocket.MessageText, protocol.Message("session_auth", "", protocol.Auth{Token: token})); err != nil {
+			t.Fatal(err)
+		}
+		return conn
+	}
+	closeStatus := func(conn *websocket.Conn) websocket.StatusCode {
+		t.Helper()
+		_, _, err := conn.Read(ctx)
+		if err == nil {
+			t.Fatal("socket stayed open")
+		}
+		return websocket.CloseStatus(err)
+	}
+
+	unavailable.Store(true)
+	if got := closeStatus(authenticate(owner.Lobby.Code, owner.Token)); got != websocket.StatusTryAgainLater {
+		t.Fatalf("unavailable close status=%d want=%d", got, websocket.StatusTryAgainLater)
+	}
+	unavailable.Store(false)
+	for _, tc := range []struct{ name, code, token string }{
+		{"wrong token", owner.Lobby.Code, strings.Repeat("f", 64)},
+		{"missing room", "ZZZZZZ", owner.Token},
+	} {
+		if got := closeStatus(authenticate(tc.code, tc.token)); got != websocket.StatusPolicyViolation {
+			t.Fatalf("%s close status=%d want=%d", tc.name, got, websocket.StatusPolicyViolation)
+		}
+	}
+	// The seat survived the outage: the same token subscribes once the server recovers.
+	if _, _, err = authenticate(owner.Lobby.Code, owner.Token).Read(ctx); err != nil {
+		t.Fatalf("session lost after a transient failure: %v", err)
+	}
+}
+
+// A reconnect reply that never reaches the client leaves it with the old token. Its retry
+// must get the same seat back (201), not 401, which would make the client forget the seat.
+func TestReconnectRetryAfterLostReply(t *testing.T) {
+	rooms := platform.NewRegistry(roomRepo{}, func(context.Context) ([]protocol.Game, error) {
+		return []protocol.Game{{ID: "sonk", Title: "sonk", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}}}}, nil
+	})
+	defer rooms.Close()
+	server := httptest.NewServer(New(fakeDB{}, fakePacks{}, slog.New(slog.NewTextHandler(io.Discard, nil)), RoomOptions{Registry: rooms, Origins: []string{"http://localhost:3000"}}))
+	defer server.Close()
+	reconnect := func(code, token string) (int, protocol.Session) {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodPost, server.URL+"/api/rooms/"+code+"/reconnect", strings.NewReader(`{"token":"`+token+`"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Origin", "http://localhost:3000")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		var session protocol.Session
+		if resp.StatusCode == 201 {
+			if err := json.NewDecoder(resp.Body).Decode(&session); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return resp.StatusCode, session
+	}
+	owner, err := rooms.Create(context.Background(), "Owner", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code := owner.Lobby.Code
+	if status, _ := reconnect(code, owner.Token); status != 201 {
+		t.Fatalf("first reconnect=%d", status)
+	}
+	status, retried := reconnect(code, owner.Token)
+	if status != 201 || retried.Lobby.YouID != owner.Lobby.YouID || retried.Token == owner.Token {
+		t.Fatalf("retry with previous token=%d", status)
 	}
 }

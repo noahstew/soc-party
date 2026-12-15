@@ -16,11 +16,11 @@ const lobby: Lobby = {
   code: "ABCDEF",
   ownerId: "owner",
   youId: "owner",
-  gameId: "zinger",
+  gameId: "sonk",
   games: [
     {
-      id: "zinger",
-      title: "Zinger",
+      id: "sonk",
+      title: "sonk",
       packs: [
         { slug: "og", title: "OG" },
         { slug: "extended", title: "Extended" },
@@ -65,6 +65,9 @@ function limited(error: string, retryAfter: string) {
     headers: { "Retry-After": retryAfter },
   });
 }
+// Automatic retries wait 1, 2 and 3 seconds, then every 5 seconds, and stop once the
+// next try would start more than 90 seconds after the connection was lost.
+const retryDelays = [1000, 2000, 3000, ...Array<number>(16).fill(5000)];
 async function createRoom() {
   fireEvent.change(screen.getByLabelText("Player Name"), {
     target: { value: "Alex" },
@@ -143,7 +146,7 @@ describe("room lobby", () => {
     render(<RoomLobby apiURL="http://localhost:8080" />);
     expect(document.title).toBe("Home title");
     const socket = await createRoom();
-    expect(document.title).toBe("Zinger lobby (1/8) · sonk.party");
+    expect(document.title).toBe("sonk lobby (1/8) · sonk.party");
     const phase = (phase: string, round: number) =>
       act(() =>
         socket.onmessage?.({
@@ -161,11 +164,11 @@ describe("room lobby", () => {
         }),
       );
     phase("answering", 2);
-    expect(document.title).toBe("Write your answers · Round 2 · Zinger");
+    expect(document.title).toBe("Write your answers · Round 2 · sonk");
     phase("final_answering", 3);
-    expect(document.title).toBe("Write your answer · Final round · Zinger");
+    expect(document.title).toBe("Write your answer · Final round · sonk");
     act(() => socket.update(lobby));
-    expect(document.title).toBe("Zinger lobby (1/8) · sonk.party");
+    expect(document.title).toBe("sonk lobby (1/8) · sonk.party");
     fireEvent.click(screen.getByRole("button", { name: "Leave room" }));
     expect(document.title).toBe("Home title");
   });
@@ -385,7 +388,7 @@ describe("room lobby", () => {
     fireEvent.click(pack);
     expect(JSON.parse(socket.send.mock.calls.at(-1)![0])).toEqual({
       type: "select_pack",
-      payload: { gameId: "zinger", packSlug: "og", selected: false },
+      payload: { gameId: "sonk", packSlug: "og", selected: false },
     });
     expect(pack).toHaveAttribute("aria-pressed", "true");
     act(() =>
@@ -401,7 +404,7 @@ describe("room lobby", () => {
     fireEvent.click(pack);
     expect(JSON.parse(socket.send.mock.calls.at(-1)![0])).toEqual({
       type: "select_pack",
-      payload: { gameId: "zinger", packSlug: "og", selected: true },
+      payload: { gameId: "sonk", packSlug: "og", selected: true },
     });
     act(() => socket.update({ ...lobby, selectedPackSlugs: ["og"] }));
     expect(screen.getByRole("img", { name: "Pack selected" })).toBeVisible();
@@ -463,7 +466,7 @@ describe("room lobby", () => {
     fireEvent.click(extended);
     expect(JSON.parse(socket.send.mock.calls.at(-1)![0])).toEqual({
       type: "select_pack",
-      payload: { gameId: "zinger", packSlug: "extended", selected: true },
+      payload: { gameId: "sonk", packSlug: "extended", selected: true },
     });
     act(() =>
       socket.update({ ...lobby, selectedPackSlugs: ["og", "extended"] }),
@@ -577,13 +580,88 @@ describe("room lobby", () => {
     act(() => socket.onerror?.());
     fireEvent.click(screen.getByRole("tab", { name: "Room" }));
     expect(screen.getByLabelText("Room size")).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Zinger/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /sonk/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
     await waitFor(() => expect(FakeSocket.instances).toHaveLength(2));
     expect(socket.close).toHaveBeenCalled();
     expect(sessionStorage.getItem("sonk-party.guest")).not.toBeNull();
   });
 
+  describe("connection loss during a game", () => {
+    const gameState = (socket: FakeSocket) =>
+      socket.onmessage?.({
+        data: JSON.stringify({
+          type: "game_state",
+          payload: {
+            phase: "answering",
+            round: 1,
+            multiplierPermille: 1000,
+            serverNowMs: Date.now(),
+            players: [],
+            prompts: [],
+          },
+        }),
+      });
+    async function startGame() {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(response({ token, lobby })),
+      );
+      render(<RoomLobby apiURL="http://localhost:8080" />);
+      const socket = await createRoom();
+      vi.useFakeTimers();
+      act(() => gameState(socket));
+      return socket;
+    }
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("keeps retrying after any number of recovered drops", async () => {
+      let socket = await startGame();
+      for (let drop = 1; drop <= 5; drop += 1) {
+        act(() => socket.onclose?.({ code: 1006 }));
+        act(() => vi.advanceTimersByTime(1000));
+        expect(FakeSocket.instances).toHaveLength(drop + 1);
+        socket = FakeSocket.instances.at(-1)!;
+        act(() => {
+          socket.open();
+          gameState(socket);
+        });
+      }
+    });
+    it("offers Reconnect once automatic retries run out", async () => {
+      const first = await startGame();
+      expect(
+        screen.queryByRole("button", { name: "Reconnect" }),
+      ).not.toBeInTheDocument();
+      act(() => first.onclose?.({ code: 1006 }));
+      for (const delay of retryDelays) {
+        expect(screen.getByText("Reconnecting…")).toBeVisible();
+        expect(
+          screen.queryByRole("button", { name: "Reconnect" }),
+        ).not.toBeInTheDocument();
+        act(() => vi.advanceTimersByTime(delay));
+        act(() => FakeSocket.instances.at(-1)!.onclose?.({ code: 1006 }));
+      }
+      act(() => vi.advanceTimersByTime(600_000));
+      expect(FakeSocket.instances).toHaveLength(retryDelays.length + 1);
+      expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Return home" })).toBeVisible();
+      expect(sessionStorage.getItem("sonk-party.guest")).not.toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+      expect(FakeSocket.instances).toHaveLength(retryDelays.length + 2);
+      const next = FakeSocket.instances.at(-1)!;
+      act(() => {
+        next.open();
+        gameState(next);
+      });
+      expect(
+        screen.queryByRole("button", { name: "Reconnect" }),
+      ).not.toBeInTheDocument();
+    });
+  });
   it("creates a room, authenticates one socket, and renders live arrivals", async () => {
     const fetch = vi.fn().mockResolvedValue(response({ token, lobby }));
     vi.stubGlobal("fetch", fetch);
@@ -622,7 +700,7 @@ describe("room lobby", () => {
     expect(screen.getByLabelText("2 people connected")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Room owner" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Room" }));
-    const game = screen.getByRole("button", { name: /Zinger/ });
+    const game = screen.getByRole("button", { name: /sonk/ });
     expect(game).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByLabelText("Game selected")).not.toBeInTheDocument();
     expect(game).toBeEnabled();
@@ -637,7 +715,7 @@ describe("room lobby", () => {
     fireEvent.click(game);
     expect(JSON.parse(socket.send.mock.calls.at(-1)![0])).toEqual({
       type: "select_game",
-      payload: { gameId: "zinger" },
+      payload: { gameId: "sonk" },
     });
     fireEvent.click(screen.getByRole("combobox", { name: "Room size" }));
     const fourPlayers = await screen.findByRole("option", {
@@ -657,6 +735,25 @@ describe("room lobby", () => {
       type: "kick_player",
       payload: { playerId: "guest" },
     });
+  });
+  it("keeps keyboard focus in the players panel after removing a player", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response({ token, lobby })),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    const socket = await createRoom();
+    const sam = { id: "guest", name: "Sam", avatarId: 2, connected: true };
+    act(() => socket.update({ ...lobby, players: [...lobby.players, sam] }));
+    const remove = screen.getByRole("button", { name: "Remove Sam" });
+    remove.focus();
+    fireEvent.click(remove);
+    // The server removes Sam, and the focused button goes with him.
+    act(() => socket.update(lobby));
+    expect(
+      screen.queryByRole("button", { name: "Remove Sam" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("tabpanel", { name: "Lobby" })).toHaveFocus();
   });
   it("disables room sizes below current membership", async () => {
     vi.stubGlobal(
@@ -729,7 +826,7 @@ describe("room lobby", () => {
     ).toHaveAttribute("data-event", "info");
     fireEvent.click(screen.getByRole("tab", { name: "Room" }));
     expect(screen.getByLabelText("Room size")).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Zinger/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /sonk/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("tab", { name: "Lobby" }));
     expect(screen.getByRole("img", { name: "Room owner" })).toBeInTheDocument();
     expect(
@@ -881,20 +978,176 @@ describe("room lobby", () => {
       token,
     );
   });
-  it("keeps the saved session when an automatic reconnect is rate limited", async () => {
-    const saved = JSON.stringify({ code: "ABCDEF", token });
-    sessionStorage.setItem("sonk-party.guest", saved);
-    const fetch = vi.fn().mockResolvedValue(limited("too many attempts", "3"));
-    vi.stubGlobal("fetch", fetch);
-    render(<RoomLobby apiURL="http://localhost:8080" />);
-    await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        "Reload this page in 3 seconds to return to your room.",
-      ),
+  describe("automatic reconnect after a reload", () => {
+    const saved = JSON.stringify({ code: "ABCDEF", token: "b".repeat(64) });
+    const reconnectURL = "http://localhost:8080/api/rooms/ABCDEF/reconnect";
+    // Runs timers and the promises they release, such as mocked fetch responses.
+    const elapse = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    beforeEach(() => {
+      sessionStorage.setItem("sonk-party.guest", saved);
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    const waking = () =>
+      new Response("<html>Service Unavailable</html>", { status: 503 });
+
+    it("keeps the saved session when an automatic reconnect is rate limited", async () => {
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(limited("too many attempts", "3"))
+        .mockResolvedValueOnce(response({ token, lobby }));
+      vi.stubGlobal("fetch", fetch);
+      render(<RoomLobby apiURL="http://localhost:8080" />);
+      await elapse(0);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(sessionStorage.getItem("sonk-party.guest")).toBe(saved);
+      expect(
+        screen.getByRole("region", { name: "Room recovery" }),
+      ).toHaveTextContent("Reconnecting to room ABCDEF…");
+      // Waits for Retry-After, which is longer than the first backoff step.
+      await elapse(2999);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await elapse(1);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(screen.getByLabelText("Room code ABCDEF")).toBeVisible();
+      expect(
+        JSON.parse(sessionStorage.getItem("sonk-party.guest")!).token,
+      ).toBe(token);
+    });
+
+    it("keeps the session and retries through 5xx, network errors and timeouts", async () => {
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(waking())
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockRejectedValueOnce(
+          new DOMException("The operation timed out.", "TimeoutError"),
+        )
+        .mockResolvedValueOnce(response({ error: "bad gateway" }, 502))
+        .mockResolvedValueOnce(response({ token, lobby }));
+      vi.stubGlobal("fetch", fetch);
+      render(<RoomLobby apiURL="http://localhost:8080" />);
+      await elapse(0);
+      for (const [attempt, delay] of retryDelays.slice(0, 4).entries()) {
+        expect(fetch).toHaveBeenCalledTimes(attempt + 1);
+        expect(sessionStorage.getItem("sonk-party.guest")).toBe(saved);
+        expect(
+          screen.getByRole("region", { name: "Room recovery" }),
+        ).toHaveTextContent("Reconnecting to room ABCDEF…");
+        expect(
+          screen.queryByRole("button", { name: "Continue" }),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByRole("alert")?.textContent ?? "").toBe("");
+        await elapse(delay - 1);
+        expect(fetch).toHaveBeenCalledTimes(attempt + 1);
+        await elapse(1);
+      }
+      expect(fetch).toHaveBeenCalledTimes(5);
+      for (const [url, init] of fetch.mock.calls) {
+        expect(url).toBe(reconnectURL);
+        expect(init.body).toBe(JSON.stringify({ token: "b".repeat(64) }));
+      }
+      expect(screen.getByLabelText("Room code ABCDEF")).toBeVisible();
+      expect(
+        JSON.parse(sessionStorage.getItem("sonk-party.guest")!).token,
+      ).toBe(token);
+    });
+
+    it.each([
+      [404, "room not found or expired"],
+      [401, "session expired or revoked; join again"],
+    ])(
+      "clears the session when the server answers %i",
+      async (status, error) => {
+        const fetch = vi.fn().mockResolvedValue(response({ error }, status));
+        vi.stubGlobal("fetch", fetch);
+        render(<RoomLobby apiURL="http://localhost:8080" />);
+        await elapse(0);
+        expect(sessionStorage.getItem("sonk-party.guest")).toBeNull();
+        expect(screen.getByRole("alert")).toHaveTextContent(
+          "Your previous room has expired.",
+        );
+        expect(screen.getByLabelText("Player Name")).toBeVisible();
+        await elapse(600_000);
+        expect(fetch).toHaveBeenCalledTimes(1);
+      },
     );
-    expect(sessionStorage.getItem("sonk-party.guest")).toBe(saved);
-    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
-    expect(fetch).toHaveBeenCalledTimes(1);
+
+    it("clears the session once a waking server says the room ended", async () => {
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(waking())
+        .mockResolvedValueOnce(waking())
+        .mockResolvedValue(
+          response({ error: "room not found or expired" }, 404),
+        );
+      vi.stubGlobal("fetch", fetch);
+      render(<RoomLobby apiURL="http://localhost:8080" />);
+      await elapse(0);
+      await elapse(1000);
+      expect(sessionStorage.getItem("sonk-party.guest")).toBe(saved);
+      await elapse(2000);
+      expect(fetch).toHaveBeenCalledTimes(3);
+      expect(sessionStorage.getItem("sonk-party.guest")).toBeNull();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Your previous room has expired.",
+      );
+    });
+
+    it("gives up after 90 seconds, keeps the seat and offers Try again", async () => {
+      const fetch = vi.fn().mockResolvedValue(waking());
+      vi.stubGlobal("fetch", fetch);
+      render(<RoomLobby apiURL="http://localhost:8080" />);
+      await elapse(0);
+      for (const [attempt, delay] of retryDelays.entries()) {
+        expect(fetch).toHaveBeenCalledTimes(attempt + 1);
+        expect(
+          screen.queryByRole("button", { name: "Try again" }),
+        ).not.toBeInTheDocument();
+        await elapse(delay);
+      }
+      expect(fetch).toHaveBeenCalledTimes(retryDelays.length + 1);
+      expect(
+        screen.getByRole("region", { name: "Room recovery" }),
+      ).toHaveTextContent("Room ABCDEF is not answering.");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Unable to reach your room.",
+      );
+      expect(sessionStorage.getItem("sonk-party.guest")).toBe(saved);
+      await elapse(600_000);
+      expect(fetch).toHaveBeenCalledTimes(retryDelays.length + 1);
+
+      fetch.mockResolvedValueOnce(response({ token, lobby }));
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await elapse(0);
+      expect(fetch).toHaveBeenCalledTimes(retryDelays.length + 2);
+      expect(screen.getByLabelText("Room code ABCDEF")).toBeVisible();
+    });
+
+    it("stops at once on a refusal that retrying cannot fix, and Return home clears", async () => {
+      const fetch = vi
+        .fn()
+        .mockResolvedValue(response({ error: "origin not allowed" }, 403));
+      vi.stubGlobal("fetch", fetch);
+      render(<RoomLobby apiURL="http://localhost:8080" />);
+      await elapse(0);
+      expect(
+        screen.getByRole("region", { name: "Room recovery" }),
+      ).toHaveTextContent("Room ABCDEF is not answering.");
+      expect(sessionStorage.getItem("sonk-party.guest")).toBe(saved);
+      await elapse(600_000);
+      expect(fetch).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "Return home" }));
+      expect(sessionStorage.getItem("sonk-party.guest")).toBeNull();
+      expect(window.location.pathname).toBe("/");
+      expect(screen.getByLabelText("Player Name")).toBeVisible();
+    });
   });
   it("does not repeat an automatic join that is rate limited", async () => {
     window.history.replaceState(null, "", "/lobby?room=ABCDEF");
@@ -947,6 +1200,38 @@ describe("room lobby", () => {
     ).toBeInTheDocument();
     expect(sessionStorage.getItem("sonk-party.guest")).toBeNull();
   });
+  it("shows Reconnecting while a dropped socket retries, then clears once the server ends the session", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response({ token, lobby })),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    const socket = await createRoom();
+    vi.useFakeTimers();
+    try {
+      act(() => socket.onclose?.({ code: 1006 }));
+      expect(screen.getByText("Reconnecting…")).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Reconnect" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+      // A sleeping or restarting host refuses connections for about a minute.
+      for (const delay of retryDelays.slice(0, 13)) {
+        act(() => vi.advanceTimersByTime(delay));
+        act(() => FakeSocket.instances.at(-1)!.onclose?.({ code: 1006 }));
+      }
+      expect(sessionStorage.getItem("sonk-party.guest")).not.toBeNull();
+      expect(screen.getByText("Reconnecting…")).toBeVisible();
+      // The restarted backend no longer has the room.
+      act(() => vi.advanceTimersByTime(5000));
+      act(() => FakeSocket.instances.at(-1)!.onclose?.({ code: 1008 }));
+      expect(screen.getByRole("alert")).toHaveTextContent("room session ended");
+      expect(sessionStorage.getItem("sonk-party.guest")).toBeNull();
+      expect(screen.getByLabelText("Player Name")).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("keeps the session and waits before reconnecting after a rate limit close", async () => {
     vi.stubGlobal(
       "fetch",
@@ -983,7 +1268,7 @@ describe("room lobby", () => {
     try {
       // A refused upgrade never opens; browsers report it only as close code 1006.
       act(() => first.onclose?.({ code: 1006 }));
-      for (const [attempt, delay] of [1000, 2000, 3000].entries()) {
+      for (const [attempt, delay] of retryDelays.entries()) {
         act(() => vi.advanceTimersByTime(delay - 1));
         expect(FakeSocket.instances).toHaveLength(attempt + 1);
         act(() => vi.advanceTimersByTime(1));
@@ -995,7 +1280,7 @@ describe("room lobby", () => {
         });
       }
       act(() => vi.advanceTimersByTime(600_000));
-      expect(FakeSocket.instances).toHaveLength(4);
+      expect(FakeSocket.instances).toHaveLength(retryDelays.length + 1);
       expect(sessionStorage.getItem("sonk-party.guest")).not.toBeNull();
       expect(screen.getByRole("button", { name: "Reconnect" })).toBeEnabled();
     } finally {

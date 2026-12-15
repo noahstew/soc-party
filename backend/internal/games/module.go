@@ -22,6 +22,13 @@ type Module interface {
 	Project(state any, playerID string, now time.Time) (view any, err error)
 }
 
+// Completer is optionally implemented by a Module for the anonymous usage totals.
+// Completed reports whether state is a game that reached its normal end, as opposed to
+// one cut short (for example by players leaving). Like Transition, it must be pure.
+type Completer interface {
+	Completed(state any) bool
+}
+
 type Modules struct{ byID map[string]Module }
 
 func NewModules() *Modules { return &Modules{byID: make(map[string]Module)} }

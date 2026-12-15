@@ -117,3 +117,20 @@ func TestClientLimitCountsUnfinishedCreations(t *testing.T) {
 	assertClients(t, r, map[Client]int{})
 	assertNoReservations(t, r, 0)
 }
+
+// A request that closes its room is answered just before done closes. When the caller
+// finds both ready, it must still get the answer, not ErrNotFound (#75's flake).
+func TestAwaitPrefersReplyOverClosedRoom(t *testing.T) {
+	done := make(chan struct{})
+	close(done)
+	for range 200 { // select picks at random, so one pass could hide the bug
+		reply := make(chan result, 1)
+		reply <- result{value: "left"}
+		if value, err := await(context.Background(), reply, done); err != nil || value != "left" {
+			t.Fatalf("answered request reported (%v, %v)", value, err)
+		}
+	}
+	if _, err := await(context.Background(), make(chan result, 1), done); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("room stopped without an answer: %v", err)
+	}
+}

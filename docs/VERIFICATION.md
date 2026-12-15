@@ -797,3 +797,318 @@ optional `RENDER_API_KEY` path, and a rollback.
   scroll; Submit votes and Return to lobby were reachable. All other phases fit.
 - The round text changed once per round change, entrances still moved, and nothing moved with
   reduced motion. Not verified: real devices, mobile browser toolbars, screen-reader speech.
+
+## Purge closed rooms and player names (2026-12-14, #16)
+
+- `make integration` exit 0. `TestPostgresPurgeDeletesClosedRoomsAndPlayerNames` saves a closed
+  room with two players and an open room against real Postgres, then purges with a fake clock:
+  at 23 hours both are kept; at 25 hours the closed room and both names are gone, the open room
+  and its player remain, and the purged code can be saved again.
+- Unit tests with a fake clock and store cover the 24-hour cutoff, batches of 500 that stop at
+  a short batch, the 20-batch cap per run, stopping on an error, the purge at start and on each
+  interval, and count-only log lines.
+- `make check`: Go lint, tests and sqlc drift passed. The frontend suite failed twice on an
+  unrelated podium animation test under load from parallel stacks; that file passed alone.
+- Neon settings read through its API on 2026-12-14: `history_retention_seconds` 21600 (6 hours),
+  one branch, no snapshots.
+- Reviewed every backend log call: none logs names, answers, votes, codes or tokens.
+- Not verified: the purge on the deployed Render backend (it runs after the next release).
+
+## Podium after a page reload (2026-12-14, #37)
+
+- Local Docker stack, headless Chromium. Three scripted players played a full game over the
+  real API; the browser took over one player's session during the final reveal.
+- Before the fix: after the ceremony ended, a reload showed "The podium" again (replayed).
+- After the fix: the first load played from "Here come your champions…"; a reload about 2.6 s
+  in resumed at "And your winner is…" with third and second already standing; a reload after
+  the ceremony showed "Final scores" directly.
+- Regression tests: Go `TestGameOverViewCarriesEndTime` (both ways a game ends), protocol
+  mirror tests, and frontend reload tests (mid-ceremony, after it, server clock far from the
+  local clock, and a later game playing in full). The two reload tests fail without the fix.
+- Not verified: sound and confetti by ear and eye (covered by tests), real phones, Safari and
+  Firefox.
+
+## Layout shift on phase changes (2026-12-14, #38)
+
+- Method: `scripts/measure-cls/measure.mjs` plays a real local game (Docker stack, dev frontend)
+  with three Playwright Chromium players: 390x844, 375x667, and 390x844 with reduced motion.
+  Each page records `layout-shift` entries (excluding `hadRecentInput`, reported separately)
+  and the scene shown, and the script sums shift per phase change and lists the moved elements.
+- Cause: the page centres its content vertically, so every scene of another height moved the
+  whole game card, its buttons and inputs included; the voting clock also pushed the answers
+  down about 90 px when voting opened.
+- One game before (total CLS per player, excluding input): 390x844 1.69, 375x667 2.75.
+  Worst transitions before: reveal -> voting 0.41, answering -> voting 0.35,
+  reveal -> podium 0.15, reveal -> scoreboard 0.11, all moving controls except the last.
+- Final measurement after rebasing on `dev`, including the podium column and keyed
+  final-scores fix: `node measure.mjs --runs 2 --sources`, two full games. Worst CLS of each
+  phase change per player, run 1 / run 2 (target at most 0.1):
+
+  | Phase change | 390x844 | 375x667 | 390x844 reduced motion |
+  | --- | --- | --- | --- |
+  | lobby -> intro | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+  | intro -> answering | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+  | answering -> voting | 0.000 / 0.000 | 0.000 / 0.000 | 0.006 / 0.006 |
+  | voting -> reveal | 0.001 / 0.001 | 0.001 / 0.001 | 0.001 / 0.001 |
+  | reveal -> voting | 0.000 / 0.000 | 0.000 / 0.000 | 0.006 / 0.012 |
+  | reveal -> scoreboard | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+  | scoreboard -> intro | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+  | answering -> final-voting | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+  | final-voting -> reveal | 0.001 / 0.001 | 0.002 / 0.002 | 0.001 / 0.001 |
+  | reveal -> podium | 0.001 / 0.001 | 0.002 / 0.002 | 0.001 / 0.001 |
+  | podium -> lobby | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+
+  Every phase change met the target (worst 0.012), and no control moved in any phase change.
+- Whole-session totals, run 1 / run 2: 390x844 0.107 / 0.177, 375x667 0.100 / 0.100, reduced
+  motion 0.115 / 0.123. Nearly all of it is room entry and lobby, which are not phase changes:
+  the entry form appearing (up to 0.086) and entry -> lobby (up to 0.109, 390x844 run 2), both
+  moving controls. Logged in the plan's Backlog.
+- `make check` passed after the rebase (gofmt, go vet, golangci-lint, race tests; ESLint,
+  Prettier, tsc, 186 frontend tests; sqlc drift).
+- Not verified: real phones, Safari, Firefox, 8 players, and the production build (measured
+  against the dev server).
+
+## Accessibility scan and keyboard pass (2026-12-14, #21)
+
+- Method: `scripts/a11y-scan/scan.mjs` against the local Docker stack (dev frontend), Chromium
+  via Playwright. axe 4.14.1 with the `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa` tags (the
+  Next.js dev indicator excluded). `node scan.mjs --frontend <url>`; exits 1 on any violation or
+  failed check.
+- Scanned, at 390x844 and 1280x800: `/`, the help modal, the room-code card, `/games/zinger`,
+  `/privacy`, `/terms`, the 404 page and the footer on each. In a real game with three players
+  (desktop keyboard-only owner, 390x844 phone, 390x844 phone with reduced motion) and a fourth
+  who is kicked: the owner's lobby, the guest's Lobby, Room and Game tabs, the audio menu open
+  on both sizes, and every Zinger phase once per player: answering, answers submitted, voting,
+  reveal, round scores, final voting, podium and final scores. 46 or 47 axe scans per run
+  ("answers submitted" is only seen when a player finishes before the others).
+- axe: **no violations** in any scan, before or after the fixes.
+- Keyboard (scripted): Tab order walked on home, room-code card, owner lobby and final scores,
+  each stop checked for a visible focus change and for not being hidden or inside
+  `aria-hidden`/`inert`, and the order cycles (no trap). The help modal opens with Enter, keeps
+  Tab and Shift+Tab inside, closes with Escape and returns focus to "?". Enter on the name moves
+  focus to the room code; Back returns it. Mobile lobby tabs move with the arrow keys. Avatar
+  change, kick and Start game by keyboard. Audio menu: Enter opens, Tab reaches the sliders,
+  arrows change the volume, clicks on the "Sound effects" label and a slider keep it open (#10,
+  Chromium), Escape closes and returns focus to the gear, tabbing out closes. The owner played
+  the whole game by keyboard only: answers, head-to-head votes (Space), final votes, Return to
+  lobby.
+- Found and fixed (each with a unit test that fails without the fix):
+  - Enter in an answer box did nothing (it was not in a form); it now submits.
+  - Submitting an answer removed the focused control with it and dropped focus to the page; focus
+    now moves to the next answer box.
+  - Kicking a player dropped focus to the page with the removed Remove button; focus now moves to
+    the players panel.
+  - Phase changes were silent to screen readers apart from round changes; a hidden live line now
+    announces each phase once.
+  - The countdown's per-second `aria-label` was on a role-less `<span>` (a name on a generic
+    element); it is now `role="timer"`, which is never announced on its own.
+- Live regions over a full game, after the fixes: 44 to 47 text changes per player, at most 9 in
+  any 10 seconds, when the scripted players all answer within a second of each other; the podium
+  reveal makes 6 in 5 seconds. The clock never appears in a live region.
+- Final run after rebasing on `dev` (with #65): 46 scans, no violations, 68 of 68 checks passed.
+- Reduced motion: no element moves (transform) once each scene settles for the reduced-motion
+  player; the same check sees motion for the other phone, so it does detect it.
+- `make check` passed after the rebase (gofmt, go vet, golangci-lint, race tests; ESLint,
+  Prettier, tsc, 192 frontend tests; sqlc drift).
+- Not verified: real screen readers (VoiceOver on iOS, NVDA), Safari and Firefox, Windows
+  forced colors (headless Chromium only emulates the media query), the production build. At
+  200% zoom on a 1280 px window the audio gear overlaps the lobby's "Game" tab (still usable).
+  These are in the plan's Backlog.
+
+## Rename Zinger to sonk (2026-12-14, #71)
+
+- `make check` passed (gofmt, go vet, golangci-lint, race tests; ESLint, Prettier, tsc, 194
+  frontend tests; sqlc drift, no query changes). `make integration` passed, including the new
+  `TestSonkGameIDMigration`: in a private schema it applies platform migrations 1 to 8, writes
+  rooms and usage records as `zinger`, applies `00009_sonk_game_id.sql`, checks that rooms and
+  usage records now say `sonk`, that the old backend's `SaveRoom`/`StartUsageGame` with `zinger`
+  is still accepted after the migration and new rooms default to `sonk`, that re-running it
+  tidies those rows, and that Down then Up round-trips the rows and the column default.
+- Local Docker stack (isolated project, ports 8484/3484) after `make seed`: `/games/sonk` 200
+  with title "sonk — The funny-answer party game | sonk.party"; `/games/zinger` and
+  `/og/zinger` answer 308 to `/games/sonk` and `/og/sonk`; `/og/sonk` is a PNG; the sitemap
+  lists `/games/sonk` and no `zinger` URL; `/sonk/logo.png`, `/sonk/players/1.png`,
+  `/audio/songs/sonk/gameplay.mp3` and `/audio/sound-effects/sonk/select.mp3` load.
+- `scripts/a11y-scan` played one full three-player game on that stack (including
+  `/games/sonk`): 44 axe scans with no violations, 68 of 68 checks passed. Afterwards the
+  platform database held `rooms.game_id = 'sonk'` and one finished `usage_games` row for `sonk`.
+- `git grep -i zinger` afterwards finds only the redirect and its test, the new migration and
+  its test, the legacy game database name (`database.GameDatabase`), applied migrations,
+  historical DECISIONS/VERIFICATION/PLAN text and the rename notes.
+- Not verified: the production build and the deployed environment (the release runs the
+  migration on Render).
+
+## 2026-12-14 - Reconnects keep the seat through outages
+
+- Root cause: on a reload, `room-lobby.tsx` cleared the saved session after any failed HTTP
+  reconnect except 429, so a 503, network error, timeout or non-JSON proxy page looked like an
+  expired room. The socket also gave up after three retries (6 seconds), and the backend closed
+  with 1008 ("session ended") when it could not load the catalog.
+- Now only 404/401 and close 1008 clear the session; everything else keeps it and retries
+  (1, 2, 3 s, then every 5 s, up to 90 s) behind a "Reconnecting…" state, then offers
+  Try again / Return home. Decision and the 90-second reasoning in DECISIONS.md.
+- Tests that fail without the fix: Go `TestSocketAuthCloseStatus` (1013 when the catalog is
+  unavailable, 1008 for a wrong token or missing room, and the seat still subscribes
+  afterwards); frontend reload tests for 503 (HTML body), `TypeError`, `TimeoutError` and 502
+  retrying with the same token, 429 honouring `Retry-After`, a waking server that then answers
+  404, the 90-second give-up with Try again, and a 403 that stops at once and Return home; a
+  socket test that keeps retrying through a minute of 1006 and clears on a later 1008. The
+  two socket give-up tests and the 429 reload test now assert the new schedule. 404 and 401
+  clearing tests (which also pass on the old code) and `reconnect.test.ts` guard the policy.
+- `make fmt` and `make check` passed (gofmt, go vet, golangci-lint 0 issues; ESLint, Prettier,
+  tsc; Go race tests; 213 frontend tests; sqlc drift).
+- Browser (Playwright Chromium, isolated stack `socparty-reconnect` on ports 3383/8383):
+  - Lobby, `docker compose stop backend` for 24 s: the footer showed "Reconnecting…", no
+    Reconnect button or error toast, and the session stayed saved for the whole outage. After
+    `start`, the restarted backend had no room; the next try got 1008 and the client returned
+    home with "Your room session ended", session cleared.
+  - Lobby, `docker compose pause backend`, then reload: the recovery card showed "Reconnecting
+    to room YQS3SZ…" while requests hung and timed out, session kept. After `unpause` (35 s),
+    the client rejoined the same room as the same player within 3 s with a rotated token.
+- Not verified: a real phone switching networks, the Render free host's actual cold start,
+  and the 90-second give-up in a browser (covered by unit tests with fake timers).
+
+## Render capacity rehearsal (2026-12-15, #24)
+
+Question: how many players can the Render free instance serve, and what should the socket
+caps be? Answer: CPU runs out first. The socket defaults are now 320 total, 80 per client and
+128 pending (were 2560, 320 and 512). Decision in DECISIONS.md; settings in
+[DEPLOYMENT.md](DEPLOYMENT.md#connection-limits).
+
+**Render free resources.** Render's [free docs](https://render.com/docs/free) give
+"0.1 CPU / 512 MB RAM", sleep after 15 minutes without inbound traffic, and about a minute to
+spin up; [pricing](https://render.com/pricing) lists 512 MB. Render's own metrics for
+`soc-party-api` report a memory limit of 512 MiB and a **CPU limit of 0.15** (read
+2026-12-15). The defaults assume the documented 0.1.
+
+**Tool.** `backend/cmd/loadtest` (Go, no new dependency; it reuses the backend's protocol types
+and `github.com/coder/websocket`). It ramps through cumulative room counts. Each room is one
+`POST /api/rooms` and seven `/join`s, then one WebSocket per player that authenticates, pings
+every 20 seconds like the web client, and every 10 seconds sends a probe the server refuses
+with an error before any database work (`kick_player` on yourself), so the probe's round trip
+measures the room actor and the network. `-save-probe` instead changes the avatar in a lobby,
+which includes one database save. With `-play`, every room plays sonk continuously: the owner
+starts when all 8 are connected (`-start-jitter` spreads starts), players think 3 to 12
+seconds, send three drafts 300 ms apart and submit, vote after voting opens and submit final
+picks, and the owner returns to the lobby after game over. Names are `load01` to `load08`. At
+the end every player sends `leave_room`, seats whose socket was refused are reconnected and
+left, and each room must then answer 404 to a reconnect. It stops the ramp when a step's probe
+p95 or error rate passes `-max-p95` / `-max-error-rate`.
+
+**Local setup.** The `prod` image built from this branch ran as its own container
+(`sonk-loadtest-backend`) on the Compose network with `--cpus` and `--memory 512m
+--memory-swap 512m`, against a separate `loadtest` platform database on the shared Postgres
+(dropped afterwards). `CLIENT_IP_HEADER` was unset, so the per-client limits were off and one
+driver could act as every player; no setting was raised. The driver ran unthrottled in a
+container on the same network. CPU and memory come from `docker stats` every 4 seconds
+(Docker's CPU % is of one core; ×0.01 gives CPU). Two models:
+
+- **A, worst case:** `--cpus 0.1`, games in all new rooms start together, local database
+  (about 0.1 ms away).
+- **C, Render-like:** `--cpus 0.15 --cpuset-cpus 0,1` (two visible cores, so the pgx pool has
+  its minimum of 4 connections), 1 ms added to every packet to the database with `tc netem`
+  (a save then took 24 ms locally against 17 ms extra on Render, see below), and game starts
+  spread over 60 seconds.
+
+Each step was held 60 to 90 seconds. Probe latency is over the hold; join and connect cover
+that step's new rooms.
+
+A, 0.1 CPU, every room playing, starts together:
+
+| Rooms | Sockets | CPU avg | Memory | Probe p50 / p95 / max | Join p95 | Errors |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8 | 64 | 0.031 | 14 MiB | 0.8 / 2.0 / 67 ms | 6 ms | 0 |
+| 16 | 128 | 0.036 | 19 MiB | 0.7 / 1.7 / 228 ms | 9 ms | 1 |
+| 32 | 256 | 0.073 | 28 MiB | 0.6 / 72 / 1023 ms | 18 ms | 1 |
+| 64 | 512 | 0.090 (at the limit) | 49 MiB | 4.5 / 1136 / 7266 ms | 54 ms | 2 |
+| 128 | 1024 | 0.100 (at the limit) | 86 MiB | 89 / 19310 / 37290 ms | 852 ms | 5 |
+
+At 64 rooms the 32 games that started together pushed p95 to 3.9 seconds for about 20
+seconds before it settled near 60 ms. At 128 the ramp itself took 3 minutes and latency kept
+growing: **this is where it breaks**. The few errors are all `rate_limited` answers to a bot
+draft sent within 100 ms of another, not server failures.
+
+A, 0.1 CPU, lobbies only (ping and probe, no games):
+
+| Rooms | Sockets | CPU avg | Memory | Probe p50 / p95 / max | Errors |
+| --- | --- | --- | --- | --- | --- |
+| 32 | 256 | 0.023 | 27 MiB | 0.7 / 1.3 / 5 ms | 0 |
+| 64 | 512 | 0.042 | 44 MiB | 0.7 / 1.4 / 129 ms | 0 |
+| 128 | 1024 | 0.062 | 79 MiB | 0.5 / 1.2 / 144 ms | 0 |
+| 192 | 1536 | 0.078 | 104 MiB | 0.4 / 109 / 879 ms | 0 |
+| 256 | 2048 | 0.092 | 136 MiB | 0.5 / 315 / 1255 ms | 0 |
+
+About 60 KB of memory per socket. The probe sends twice the web client's idle traffic, so real
+lobbies cost less. Memory never mattered.
+
+C, Render-like, every room playing, starts spread:
+
+| Rooms | Sockets | CPU avg | Memory | Probe p50 / p95 / max | Join p95 | Errors |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16 | 128 | 0.048 | 16 MiB | 0.6 / 1.3 / 62 ms | 25 ms | 0 |
+| 32 | 256 | 0.068 | 27 MiB | 0.5 / 1.7 / 97 ms | 48 ms | 0 |
+| 40 | 320 | 0.081 | 32 MiB | 0.5 / 1.3 / 100 ms | 30 ms | 0 |
+| 48 | 384 | 0.090 | 36 MiB | 0.5 / 3.9 / 175 ms | 26 ms | 0 |
+| 64 | 512 | 0.104 | 44 MiB | 0.4 / 3.5 / 145 ms | 39 ms | 1 |
+| 96 | 768 | 0.102 | 62 MiB | 0.3 / 25 / 298 ms | 146 ms | 0 |
+| 128 | 1024 | 0.142 (at the limit) | 80 MiB | 0.4 / 67 / 1121 ms | 69 ms | 11 |
+
+(Selected steps: 16 to 64 from one run, 96 and 128 from a second that started at 64 rooms;
+the 24- and 80-room steps were in line.) Model C holds
+twice as many rooms as A, because it has half again as much CPU and games do not start
+together; 128 rooms reached its limit.
+
+**New defaults, model A.** The rebuilt image with no socket settings, 0.1 CPU, 40 rooms
+whose games all started together: 320 sockets, CPU 0.078 on average, probe p95 25 ms (one
+10-second window reached 109 ms, max 583 ms), no errors besides one bot `rate_limited`. A 41st
+room was created and joined over HTTP, but all 8 of its sockets were refused before the
+upgrade, as designed.
+
+**Live check on Render** (`https://api.sonk.party`, origin `https://sonk.party`, from one home
+connection within the normal per-client limits; no forwarded headers were sent):
+
+- Wake-up: the service was asleep (no metrics in the previous hour). The first `/healthz`
+  answered 200 after **12.4 seconds**; Render's log shows the server starting 5 seconds
+  after the request. The next request took 0.13 seconds.
+- Run 1, 1, 3 and then 6 rooms of 8 playing (48 sockets), 2 minutes each: probe p50 39 to
+  41 ms throughout (the network round trip from the test machine); p95 47 ms with 1 and 3
+  rooms and 131 ms with 6 (max 264 ms). Create p50 66 to 111 ms, join 62 to 65 ms, socket
+  connect and first state 228 to 233 ms (TLS and upgrade). No errors, no restart, no app log
+  lines. Render metrics: CPU 0.001 to 0.019 against the 0.15 limit, memory 3 to 11 MB.
+- Run 2, 4 lobbies of 8 (32 sockets) with `-save-probe`, 2 minutes: a save's round trip p50
+  57 ms and p95 72 ms (max 312 ms), so a save on Render and Neon adds about 17 ms to the
+  40 ms network round trip. No errors.
+- The 6 rooms with games in run 1 show the same CPU per room as model C (about 0.002 to
+  0.003 at that size, mostly fixed cost), so the local model is realistic and, against the
+  documented 0.1 CPU, conservative. The higher tail with 6 rooms comes from saves queueing in
+  each room's actor, not from CPU (logged in the plan's Backlog).
+- Clean-up: all 10 live rooms were left; the `party` database on Neon shows all 10 rooms
+  created 17:13 to 17:22 UTC as `closed` (read-only query). Their rows go with the 24-hour
+  purge. The 6 games started in run 1 are in the anonymous
+  `usage_games` and `usage_hours` totals for 2026-12-15 17:00 UTC; ignore that hour when
+  reading usage.
+
+Not verified: the Render instance under its CPU limit (the live check stayed under 15% of it
+by design), behaviour when Render throttles a burst, and Neon's free compute under many
+rooms. Repeat the live part only within the per-client limits, never with forged
+client-address headers.
+
+### Repeat the rehearsal
+
+From `backend/`, with the Compose `db` running and migrated:
+
+```sh
+docker build --target prod -t sonk-loadtest-backend:local .
+docker run -d --name sonk-loadtest-backend --network sonk-party_default \
+  --cpus 0.1 --memory 512m --memory-swap 512m \
+  -e DATABASE_URL='postgres://USER:PASSWORD@db:5432/loadtest?sslmode=disable' \
+  -e ALLOWED_ORIGINS=http://loadtest.local sonk-loadtest-backend:local
+docker run --rm --network sonk-party_default -v "$PWD":/src -w /src golang:1.27.3-bookworm \
+  go run ./cmd/loadtest -api http://sonk-loadtest-backend:8080 -origin http://loadtest.local \
+  -steps 8,16,32,64 -hold 60s -play
+docker stats sonk-loadtest-backend   # in another terminal
+```
+
+Create the `loadtest` database first and run `/app/migrate` from the image against it, so
+test rooms stay out of the development data. `go run ./cmd/loadtest -h` lists every flag.
+Remove the container and database afterwards.
