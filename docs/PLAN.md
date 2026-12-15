@@ -287,8 +287,8 @@ alone do not constitute a deployment or a completed playtest.
   media query. Check the dotted background, `opacity` disabled states and focus rings on a real
   Windows machine (#21).
   Owner decision (2026-12-15), not planned, along with Safari and Firefox keyboard checks (#21).
-- [ ] Optional: an accessibility statement with a contact for barriers, beside the privacy and
-  terms contact (#21).
+- [x] Optional: an accessibility statement with a contact for barriers, beside the privacy and
+  terms contact (#21). Done 2026-12-15: an Accessibility section in `/terms`.
 - [ ] Room entry and lobby shift on first load: up to 0.109 for entry -> lobby (390x844) and
   0.086 when the entry form appears, with controls moving. Not a phase change, so outside
   #38 (found 2026-12-14 with `scripts/measure-cls`).
@@ -351,7 +351,9 @@ alone do not constitute a deployment or a completed playtest.
   real person; see [SAFETY.md](SAFETY.md#prompt-pack-review-for-13) (#18, 2026-12-14).
   Production shows the new title and prompt only after the seed is re-run on release.
 - [x] Owner decision (2026-12-14): no warning when picking the Mature (18+) pack and no extra
-  Terms line; the pack name already says 18+ (#18).
+  Terms line; the pack name already says 18+ (#18). Revised 2026-12-15: still no picker
+  warning (owner declined it), but `/terms` now says 18+ packs are for adults and the room
+  owner picks the packs.
 - [x] Owner decision: no display-name or answer filter, because rooms are invite-only; see
   [SAFETY.md](SAFETY.md#display-name-blocklist-17-decided-no-filter) (#17, 2026-12-14).
 - [x] Owner decision (2026-12-14), not now: there is no operator tool to close one room or block a player after a report; restarting
