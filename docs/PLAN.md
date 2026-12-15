@@ -450,8 +450,8 @@ alone do not constitute a deployment or a completed playtest.
   found a similar Steam game called "Zingers"): game ID, package, routes, assets and docs, a
   platform migration for stored game IDs and a permanent `/games/zinger` -> `/games/sonk`
   redirect. See DECISIONS, "Rename Zinger to sonk".
-- [ ] Owner: redesign the sonk logo. `frontend/public/sonk/logo.png` (game header, game page
-  and share images) still reads "ZINGER" (#71).
+- [x] Owner: redesign the sonk logo. `frontend/public/sonk/logo.png` (game header, game page
+  and share images) now reads "classic sonk" (2026-12-14, #71).
 - [ ] Owner: after the release, submit `/games/sonk` (or the sitemap again) in Google Search
   Console and check that `/games/zinger` reports a redirect (#71).
 
