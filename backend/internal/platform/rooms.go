@@ -331,11 +331,24 @@ func (r *Registry) call(ctx context.Context, code string, run func(*Record, map[
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
+	return await(ctx, req.reply, a.done)
+}
+
+// await waits for the actor's reply to a request it has received. A request that closes
+// the room, such as the last player leaving, is replied to just before done closes. When
+// both are ready select chooses at random, so the reply is checked again: done alone
+// means the room stopped without answering.
+func await(ctx context.Context, reply <-chan result, done <-chan struct{}) (any, error) {
 	select {
-	case res := <-req.reply:
+	case res := <-reply:
 		return res.value, res.err
-	case <-a.done:
-		return nil, ErrNotFound
+	case <-done:
+		select {
+		case res := <-reply:
+			return res.value, res.err
+		default:
+			return nil, ErrNotFound
+		}
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
