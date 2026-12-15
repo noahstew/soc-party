@@ -25,7 +25,10 @@ export function Countdown({
     Math.ceil((deadlineMs - (now + serverOffset)) / 1000),
   );
   return (
+    // A timer is never announced by itself (implicit aria-live="off"), so the label can
+    // change every second without flooding; it is read when the player reaches it.
     <span
+      role="timer"
       aria-label={`${seconds} seconds remaining`}
       className={`relative inline-flex shrink-0 items-center justify-center font-heading tabular-nums ${compact ? "-my-2 size-12 sm:my-0 sm:size-20" : "size-20"}`}
     >

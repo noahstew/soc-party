@@ -25,6 +25,32 @@ import { Pop } from "./pop";
 import { Slab } from "./slab";
 import { GameOver } from "./zinger-podium";
 
+/**
+ * What a screen reader hears when the phase changes. Intros are covered by the round
+ * line and the podium by its own status; snapshots within a phase leave the text alone.
+ */
+function phaseAnnouncement(state: GameState): string {
+  switch (state.phase) {
+    case "answering":
+    case "final_answering":
+      return "Write your answers";
+    case "matchup_voting":
+      return state.canVote
+        ? "Vote for your favourite answer"
+        : "Your answers are up for a vote";
+    case "matchup_reveal":
+      return "Matchup results";
+    case "round_scoreboard":
+      return "Round scores";
+    case "final_voting":
+      return "Final vote";
+    case "final_reveal":
+      return "Final results";
+    default:
+      return "";
+  }
+}
+
 export function ZingerGame({
   state,
   youId,
@@ -98,6 +124,10 @@ export function ZingerGame({
                 className="text-sm whitespace-nowrap text-muted-foreground sm:text-lg"
               >
                 {`Round ${state.round}`}
+              </p>
+              {/* Phase changes are otherwise silent; out of the layout, so nothing moves. */}
+              <p aria-live="polite" className="sr-only">
+                {phaseAnnouncement(state)}
               </p>
             </div>
             {(["answering", "final_answering"].includes(state.phase) ||
@@ -415,7 +445,12 @@ function Answering({
       <p className="text-sm text-muted-foreground" aria-live="polite">
         Question {nextIndex + 1} of {prompts.length}
       </p>
-      <AnswerEditor key={prompt.id} prompt={prompt} onSend={onSend} />
+      <AnswerEditor
+        key={prompt.id}
+        prompt={prompt}
+        onSend={onSend}
+        takeFocus={nextIndex > 0}
+      />
     </div>
   );
 }
@@ -423,18 +458,37 @@ function Answering({
 function AnswerEditor({
   prompt,
   onSend,
+  takeFocus = false,
 }: {
   prompt: GamePrompt;
   onSend: (message: ClientMessage) => void;
+  /** Move focus here when the previous answer's editor took it away with it. */
+  takeFocus?: boolean;
 }) {
   const [text, setText] = useState(prompt.draft ?? "");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // Only when focus fell to the page, so it never jumps out of another control.
+    // Browsers may still report the removed element until their focus fixup runs.
+    const active = document.activeElement;
+    const lost = !active || active === document.body || !active.isConnected;
+    if (takeFocus && lost) input.current?.focus();
+  }, [takeFocus]);
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
     },
     [],
   );
+  const submit = () => {
+    if (prompt.submitted || text.trim().length === 0) return;
+    if (timer.current) clearTimeout(timer.current);
+    onSend({
+      type: "submit_answer",
+      payload: { promptId: prompt.id, text },
+    });
+  };
   const update = (raw: string) => {
     const value = Array.from(raw.replace(/[\r\n\u2028\u2029]/g, ""))
       .slice(0, 45)
@@ -451,11 +505,19 @@ function AnswerEditor({
     );
   };
   return (
-    <section>
+    // A form, so Enter in the box submits like any single-field form.
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
       <label className="block font-heading" htmlFor={`answer-${prompt.id}`}>
         {prompt.text}
       </label>
       <input
+        ref={input}
         type="text"
         id={`answer-${prompt.id}`}
         value={text}
@@ -469,18 +531,12 @@ function AnswerEditor({
           {Array.from(text).length}/45
         </span>
         <Button
+          type="submit"
           disabled={prompt.submitted || text.trim().length === 0}
-          onClick={() => {
-            if (timer.current) clearTimeout(timer.current);
-            onSend({
-              type: "submit_answer",
-              payload: { promptId: prompt.id, text },
-            });
-          }}
         >
           {prompt.submitted ? "Submitted" : "Submit answer"}
         </Button>
       </div>
-    </section>
+    </form>
   );
 }

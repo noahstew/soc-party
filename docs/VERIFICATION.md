@@ -867,3 +867,50 @@ optional `RENDER_API_KEY` path, and a rollback.
   Prettier, tsc, 186 frontend tests; sqlc drift).
 - Not verified: real phones, Safari, Firefox, 8 players, and the production build (measured
   against the dev server).
+
+## Accessibility scan and keyboard pass (2026-12-14, #21)
+
+- Method: `scripts/a11y-scan/scan.mjs` against the local Docker stack (dev frontend), Chromium
+  via Playwright. axe 4.14.1 with the `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa` tags (the
+  Next.js dev indicator excluded). `node scan.mjs --frontend <url>`; exits 1 on any violation or
+  failed check.
+- Scanned, at 390x844 and 1280x800: `/`, the help modal, the room-code card, `/games/zinger`,
+  `/privacy`, `/terms`, the 404 page and the footer on each. In a real game with three players
+  (desktop keyboard-only owner, 390x844 phone, 390x844 phone with reduced motion) and a fourth
+  who is kicked: the owner's lobby, the guest's Lobby, Room and Game tabs, the audio menu open
+  on both sizes, and every Zinger phase once per player: answering, answers submitted, voting,
+  reveal, round scores, final voting, podium and final scores. 46 or 47 axe scans per run
+  ("answers submitted" is only seen when a player finishes before the others).
+- axe: **no violations** in any scan, before or after the fixes.
+- Keyboard (scripted): Tab order walked on home, room-code card, owner lobby and final scores,
+  each stop checked for a visible focus change and for not being hidden or inside
+  `aria-hidden`/`inert`, and the order cycles (no trap). The help modal opens with Enter, keeps
+  Tab and Shift+Tab inside, closes with Escape and returns focus to "?". Enter on the name moves
+  focus to the room code; Back returns it. Mobile lobby tabs move with the arrow keys. Avatar
+  change, kick and Start game by keyboard. Audio menu: Enter opens, Tab reaches the sliders,
+  arrows change the volume, clicks on the "Sound effects" label and a slider keep it open (#10,
+  Chromium), Escape closes and returns focus to the gear, tabbing out closes. The owner played
+  the whole game by keyboard only: answers, head-to-head votes (Space), final votes, Return to
+  lobby.
+- Found and fixed (each with a unit test that fails without the fix):
+  - Enter in an answer box did nothing (it was not in a form); it now submits.
+  - Submitting an answer removed the focused control with it and dropped focus to the page; focus
+    now moves to the next answer box.
+  - Kicking a player dropped focus to the page with the removed Remove button; focus now moves to
+    the players panel.
+  - Phase changes were silent to screen readers apart from round changes; a hidden live line now
+    announces each phase once.
+  - The countdown's per-second `aria-label` was on a role-less `<span>` (a name on a generic
+    element); it is now `role="timer"`, which is never announced on its own.
+- Live regions over a full game, after the fixes: 44 to 47 text changes per player, at most 9 in
+  any 10 seconds, when the scripted players all answer within a second of each other; the podium
+  reveal makes 6 in 5 seconds. The clock never appears in a live region.
+- Final run after rebasing on `dev` (with #65): 46 scans, no violations, 68 of 68 checks passed.
+- Reduced motion: no element moves (transform) once each scene settles for the reduced-motion
+  player; the same check sees motion for the other phone, so it does detect it.
+- `make check` passed after the rebase (gofmt, go vet, golangci-lint, race tests; ESLint,
+  Prettier, tsc, 192 frontend tests; sqlc drift).
+- Not verified: real screen readers (VoiceOver on iOS, NVDA), Safari and Firefox, Windows
+  forced colors (headless Chromium only emulates the media query), the production build. At
+  200% zoom on a 1280 px window the audio gear overlaps the lobby's "Game" tab (still usable).
+  These are in the plan's Backlog.

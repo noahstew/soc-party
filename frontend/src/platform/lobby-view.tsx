@@ -113,6 +113,13 @@ export function LobbyView({
   const currentGame = lobby.games.find((game) => game.id === lobby.gameId);
   const selectedPacks = new Set(lobby.selectedPackSlugs);
 
+  function kick(playerId: string) {
+    // The focused Remove button leaves with the player. Hand focus to the players panel
+    // first, so it does not fall to the page; a panel cannot kick anyone on a repeat Enter.
+    document.getElementById("panel-lobby")?.focus();
+    onSend({ type: "kick_player", payload: { playerId } });
+  }
+
   function selectTab(tab: Tab) {
     setMobileTab(tab);
     if (tab !== "lobby") setSettingsTab(tab);
@@ -188,9 +195,7 @@ export function LobbyView({
             className="shrink-0 rounded-full shadow-none"
             disabled={connection !== "connected"}
             aria-label={`Remove ${player.name}`}
-            onClick={() =>
-              onSend({ type: "kick_player", payload: { playerId: player.id } })
-            }
+            onClick={() => kick(player.id)}
           >
             <Icon name="x" />
           </Button>

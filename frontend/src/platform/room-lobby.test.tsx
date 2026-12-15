@@ -726,6 +726,25 @@ describe("room lobby", () => {
       payload: { playerId: "guest" },
     });
   });
+  it("keeps keyboard focus in the players panel after removing a player", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response({ token, lobby })),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    const socket = await createRoom();
+    const sam = { id: "guest", name: "Sam", avatarId: 2, connected: true };
+    act(() => socket.update({ ...lobby, players: [...lobby.players, sam] }));
+    const remove = screen.getByRole("button", { name: "Remove Sam" });
+    remove.focus();
+    fireEvent.click(remove);
+    // The server removes Sam, and the focused button goes with him.
+    act(() => socket.update(lobby));
+    expect(
+      screen.queryByRole("button", { name: "Remove Sam" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("tabpanel", { name: "Lobby" })).toHaveFocus();
+  });
   it("disables room sizes below current membership", async () => {
     vi.stubGlobal(
       "fetch",

@@ -89,6 +89,8 @@ list including development tools (420 packages) adds only permissive licences pl
 
 `scripts/measure-cls` has its own development-only package: `playwright` 1.66.0
 (Apache-2.0), which drives browsers to measure layout shift. It does not ship.
+`scripts/a11y-scan` likewise has `playwright` 1.66.0 and `@axe-core/playwright` 4.14.1
+(MPL-2.0, with `axe-core` 4.14.1, MPL-2.0), which run accessibility checks. It does not ship.
 
 The copied neobrutalism.dev components are MIT; their notice is in
 [neobrutalism-components.txt](neobrutalism-components.txt).

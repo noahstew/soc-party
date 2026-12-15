@@ -748,3 +748,23 @@ earlier daily-only idea; this is not approval for third-party analytics or track
   GitHub, but grant no other right to reuse it.
 - Third-party code keeps its own licences; its notices stay in `docs/licenses/`.
 - Revisit before accepting outside contributions, which would need a contributor agreement.
+
+## 2026-12-14 - Accessibility scan and keyboard fixes (#21)
+
+- `scripts/a11y-scan` runs axe (WCAG 2.1 A and AA tags) on every page and every Zinger phase of a
+  real three-player game, plus scripted keyboard, focus, live-region and reduced-motion checks.
+  Like `scripts/measure-cls`, it has its own development-only `package.json`:
+  `@axe-core/playwright` 4.14.1 (MPL-2.0, bundles `axe-core`, MPL-2.0) and `playwright` 1.66.0
+  (Apache-2.0). The frontend's dependencies, image and CI are unchanged and nothing ships.
+  Re-run it before releases that change UI; it exits 1 on any axe violation or failed check.
+- Answer boxes are a `noValidate` form, so Enter submits like any single-field form. When the
+  submitted answer's editor goes away with focus in it, focus moves to the next answer box; it
+  never moves when focus is elsewhere, and the first box does not take focus when the phase
+  starts (on phones that would pop the keyboard over the prompt).
+- After a kick, focus moves to the players panel instead of falling to the page.
+- Phase changes are announced once in a visually hidden `aria-live="polite"` line in the game
+  header ("Write your answers", "Vote for your favourite answer", "Matchup results", ...).
+  Round changes keep their own line, the podium keeps its status line, and snapshots within a
+  phase change nothing. Before this, only round changes were announced.
+- The countdown is `role="timer"`. Its label changes every second, and a timer is implicitly
+  `aria-live="off"`, so it is read when a player reaches it and never announced on its own.

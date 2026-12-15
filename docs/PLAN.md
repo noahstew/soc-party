@@ -272,6 +272,20 @@ alone do not constitute a deployment or a completed playtest.
   swapping content, not from the new transform-only motion (found 2026-12-08).
   Fixed 2026-12-14 (#38): the game hangs from the top with fixed slots for its controls.
   Two measured games: every phase change at most 0.012, and no control moved.
+- [ ] Owner: screen-reader pass with real VoiceOver (iOS Safari) and NVDA (Windows, Chrome or
+  Firefox) over a full game (#21). Listen for: phase lines announced once, the countdown never
+  announced unprompted, the room-entry card flip keeping focus, and whether names on plain
+  elements are read (room code `<p>`, "N people connected", "Players (n/8)", podium "Place N").
+  `scripts/a11y-scan` cannot hear a screen reader (found 2026-12-14).
+- [ ] Decide whether the room owner can choose longer timers (WCAG 2.2.1 Timing Adjustable).
+  Real-time competitive games fall under its exception, so this is a product choice (#21).
+- [ ] At 200% zoom on a 1280 px window (640 CSS px), the fixed audio gear overlaps the right edge
+  of the lobby's "Game" tab; the tab is still usable. Needs a layout choice (found 2026-12-14).
+- [ ] Windows high-contrast (forced colors) is unverified: headless Chromium only emulates the
+  media query. Check the dotted background, `opacity` disabled states and focus rings on a real
+  Windows machine (#21).
+- [ ] Optional: an accessibility statement with a contact for barriers, beside the privacy and
+  terms contact (#21).
 - [ ] Room entry and lobby shift on first load: up to 0.109 for entry -> lobby (390x844) and
   0.086 when the entry form appears, with controls moving. Not a phase change, so outside
   #38 (found 2026-12-14 with `scripts/measure-cls`).
