@@ -234,6 +234,7 @@ Paths above are relative to [frontend/src](../frontend/src/).
 | `/` | Site title | Yes | `/og` |
 | `/games/<id>` | Game title and tagline | Yes | `/og/<id>` |
 | `/terms` | "Terms of Use" | Yes | `/og` |
+| `/privacy` | "Privacy Policy" | Yes | `/og` |
 | `/lobby?room=CODE` | "Join room CODE on sonk.party" | No, rooms are temporary | `/og` |
 | `/health` | "System health" | No | None |
 | Anything else | "Page not found" (404, `app/not-found.tsx`) | No | None |

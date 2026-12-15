@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage, LegalSection, SupportLink } from "@/components/legal-page";
 import { pageMetadata, siteName } from "@/lib/site";
 
@@ -84,7 +85,11 @@ export default function TermsPage() {
         <p>
           The site does not show ads today. We may add ads, or other ways to pay
           for the service, in the future. If we do, we will update these terms
-          and our privacy information before they start.
+          and our{" "}
+          <Link href="/privacy" className="underline">
+            Privacy Policy
+          </Link>{" "}
+          before they start.
         </p>
       </LegalSection>
 

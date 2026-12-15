@@ -27,6 +27,13 @@ function PlayAgreement() {
         className="text-foreground underline hover:text-main-ink"
       >
         Terms
+      </Link>{" "}
+      and{" "}
+      <Link
+        href="/privacy"
+        className="text-foreground underline hover:text-main-ink"
+      >
+        Privacy Policy
       </Link>
       .
     </p>

@@ -55,6 +55,7 @@ describe("search and share metadata", () => {
       "https://sonk.party",
       ...games.map((game) => `https://sonk.party/games/${game.id}`),
       "https://sonk.party/terms",
+      "https://sonk.party/privacy",
     ]);
     expect(robots().sitemap).toBe("https://sonk.party/sitemap.xml");
   });
