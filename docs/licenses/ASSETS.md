@@ -118,9 +118,8 @@ copyleft is LGPL `libvips` on the server, and GSAP is free but proprietary.
    file outright. Until then, the site ships audio it has no licence for.
 2. **Keep the project files** for the music, logos and avatars. They show that these are
    your own work if anyone ever asks.
-3. **Decide the repository's own licence.** The repository is public with no `LICENSE`
-   file, which means all rights reserved: others may read the code but not reuse it. That
-   may be what you want. Record the choice in [DECISIONS.md](../DECISIONS.md) either way.
+3. **Repository licence: decided 2026-12-14.** All rights reserved, stated in the root
+   [`LICENSE`](../../LICENSE) and recorded in [DECISIONS.md](../DECISIONS.md).
 4. **Decide whether the site needs a credits line** (the footer is planned in #14).
    Nothing confirmed so far requires in-app credit: the MIT, ISC, BSD and Apache notices are
    satisfied by keeping licence files with the code (check the GSAP terms for any credit
