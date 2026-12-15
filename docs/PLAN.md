@@ -272,18 +272,21 @@ alone do not constitute a deployment or a completed playtest.
   swapping content, not from the new transform-only motion (found 2026-12-08).
   Fixed 2026-12-14 (#38): the game hangs from the top with fixed slots for its controls.
   Two measured games: every phase change at most 0.012, and no control moved.
-- [ ] Owner: screen-reader pass with real VoiceOver (iOS Safari) and NVDA (Windows, Chrome or
+- [x] Owner: screen-reader pass with real VoiceOver (iOS Safari) and NVDA (Windows, Chrome or
   Firefox) over a full game (#21). Listen for: phase lines announced once, the countdown never
   announced unprompted, the room-entry card flip keeping focus, and whether names on plain
   elements are read (room code `<p>`, "N people connected", "Players (n/8)", podium "Place N").
   `scripts/a11y-scan` cannot hear a screen reader (found 2026-12-14).
+  Owner decision (2026-12-15), not planned: the automated scan and keyboard pass are enough
+  for launch; revisit if players report a barrier (#21).
 - [x] Owner decision (2026-12-14): no longer-timer option (WCAG 2.2.1 Timing Adjustable).
   Real-time competitive games fall under its exception (#21).
 - [x] Owner decision (2026-12-14), left as is: at 200% zoom on a 1280 px window (640 CSS px), the fixed audio gear overlaps the right edge
   of the lobby's "Game" tab; the tab is still usable (found 2026-12-14).
-- [ ] Windows high-contrast (forced colors) is unverified: headless Chromium only emulates the
+- [x] Windows high-contrast (forced colors) is unverified: headless Chromium only emulates the
   media query. Check the dotted background, `opacity` disabled states and focus rings on a real
   Windows machine (#21).
+  Owner decision (2026-12-15), not planned, along with Safari and Firefox keyboard checks (#21).
 - [ ] Optional: an accessibility statement with a contact for barriers, beside the privacy and
   terms contact (#21).
 - [ ] Room entry and lobby shift on first load: up to 0.109 for entry -> lobby (390x844) and
@@ -347,8 +350,10 @@ alone do not constitute a deployment or a completed playtest.
   the backend ends every room. Rooms are invite-only and owners can kick; revisit with public rooms, accounts or community content (found 2026-12-14).
 - [ ] Revisit [SAFETY.md](SAFETY.md) before accounts, community content, ads, third-party
   analytics or any identifier in the usage totals ship (#17, #18).
-- [ ] Have a lawyer review `/terms` (and `/privacy` once added) before a public, non-playtest
+- [x] Have a lawyer review `/terms` (and `/privacy` once added) before a public, non-playtest
   launch (#15, 2026-12-14).
+  Owner decision (2026-12-15), not planned: the owner reviewed both and accepts them without a
+  lawyer (#15).
 - [ ] Decide the repository licence (#19). Every shipped sound effect, image and music file
   now has a recorded source; see [ASSETS.md](licenses/ASSETS.md).
 - [x] Purge closed rooms and player names 24 hours after creation, at startup and every 15
