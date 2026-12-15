@@ -76,6 +76,31 @@ describe("room entry", () => {
     );
   });
 
+  it("shows one reachable Terms notice under Continue, then under Create Room", () => {
+    render(<Entry />);
+    const continueButton = screen.getByRole("button", { name: "Continue" });
+    let terms = screen.getByRole("link", { name: "Terms" });
+    expect(terms).toHaveAttribute("href", "/terms");
+    expect(terms.closest("p")).toHaveTextContent(
+      "By playing you agree to the Terms.",
+    );
+    expect(
+      continueButton.compareDocumentPosition(terms) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Player Name"), {
+      target: { value: "Alex" },
+    });
+    fireEvent.submit(continueButton.closest("form")!);
+    // The hidden face is inert, so only the visible face's link can be reached.
+    terms = screen.getByRole("link", { name: "Terms" });
+    expect(
+      screen
+        .getByRole("button", { name: "Create Room" })
+        .compareDocumentPosition(terms) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("sizes the card to the active face in both directions", () => {
     const height = vi
       .spyOn(HTMLElement.prototype, "offsetHeight", "get")

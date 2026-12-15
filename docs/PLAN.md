@@ -299,6 +299,11 @@ alone do not constitute a deployment or a completed playtest.
   dropped connection was not retried, and the game screen had no Reconnect button
   (found and fixed 2026-12-14).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
+- [ ] Owner: confirm the governing-law province and the operator name or legal entity for the
+  Terms. `/terms` currently says "an independent project based in Canada" and "the laws of
+  Canada and of the province in which the operator resides" (#15, 2026-12-14).
+- [ ] Have a lawyer review `/terms` (and `/privacy` once added) before a public, non-playtest
+  launch (#15, 2026-12-14).
 - [ ] Replace all ten sound effects, which came from a meme soundboard and have no licence,
   with the owner's own or CC0 sounds before marketing, and decide the repository licence
   (#19). The music, logos and avatars are the owner's own work; see

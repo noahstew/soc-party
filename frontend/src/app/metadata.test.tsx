@@ -54,6 +54,7 @@ describe("search and share metadata", () => {
     expect(sitemap().map((entry) => entry.url)).toEqual([
       "https://sonk.party",
       ...games.map((game) => `https://sonk.party/games/${game.id}`),
+      "https://sonk.party/terms",
     ]);
     expect(robots().sitemap).toBe("https://sonk.party/sitemap.xml");
   });

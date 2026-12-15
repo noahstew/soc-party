@@ -12,6 +12,10 @@ describe("site footer", () => {
     expect(
       nav.getByRole("link", { name: "How to play Zinger" }),
     ).toHaveAttribute("href", "/games/zinger");
+    expect(nav.getByRole("link", { name: "Terms" })).toHaveAttribute(
+      "href",
+      "/terms",
+    );
   });
 
   it("uses plain links that stay in the tab order", () => {
