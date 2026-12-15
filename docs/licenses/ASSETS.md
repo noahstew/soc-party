@@ -31,20 +31,28 @@ tags; the files hold only LAME encoder headers.
 
 ### Sound effects
 
-Played once by `frontend/src/lib/sound-effects.ts`. Tag values are quoted exactly.
+Played once by `frontend/src/lib/sound-effects.ts`. The Pixabay rows rest on a SHA-256
+match, checked 2026-12-14, between the shipped file and a download that kept Pixabay's
+file name (uploader, title and id). The licence is Pixabay's
+[Content License](https://pixabay.com/service/license-summary/): free for commercial use
+without credit, but the files may not be sold or distributed on their own. This repository
+is public and holds the raw files; the [terms](https://pixabay.com/service/terms/) do not
+say whether that counts.
 
 | Path | What it is | Creator / source | Licence | Commercial use | Attribution | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| `audio/sound-effects/zinger/reveal-answer.mp3` | Answer reveal | Meme soundboard; original creator unknown. **Tags name a commercial sound library:** artist `Hollywood Edge`, album `Cartoon Trax`, title `539 Various Swishes (8)` | None known | Not established | Unknown | ID3 tags; converted with FFmpeg (`Lavf58.76.100`). Added in `e51a879` |
-| `audio/sound-effects/zinger/first.mp3` | Podium: first place | Meme soundboard; original creator unknown. Exported from FL Studio | None known | Not established | Unknown | ID3 `TENC` `LAME in FL Studio 2024`, `TYER` `2024`. Added in `e51a879` |
-| `audio/sound-effects/zinger/second.mp3` | Podium: second place | Meme soundboard; original creator unknown. Converted from an MP4 container | None known | Not established | Unknown | ID3 `TXXX` `iso6mp41`; LAME 3.100. Added in `e51a879` |
-| `audio/sound-effects/zinger/third.mp3` | Podium: third place | Meme soundboard; original creator unknown. Converted with FFmpeg from an MP4 whose major brand is `dash` (the MPEG-DASH streaming format), so possibly taken from a streamed video | None known | Not established | Unknown | ID3 `TXXX` `major_brand` `dash`; `Lavf60.16.100`. Added in `e51a879` |
-| `audio/sound-effects/zinger/select.mp3` | Tap when voting or submitting an answer | Meme soundboard; original creator unknown. Converted with FFmpeg from an MP4 recorded or edited on an Android 10 device | None known | Not established | Unknown | ID3 `TXXX` `com.android.version` `10`; `Lavf57.83.100`. Added in `e51a879` |
-| `audio/sound-effects/zinger/add-points.mp3` | Points added after a vote reveal | Meme soundboard; original creator unknown | None known | Not established | Unknown | No tags. Added in `e51a879` |
-| `audio/sound-effects/zinger/drumroll.mp3` | Podium drumroll before first place | Meme soundboard; original creator unknown | None known | Not established | Unknown | ID3 `TSSE` `LAME 64bits version 3.98.2`. Added in `e51a879` |
-| `audio/sound-effects/zinger/reveal-votes.mp3` | Vote reveal | Meme soundboard; original creator unknown | None known | Not established | Unknown | ID3 `TSSE` `Lavf60.16.100` only. Added in `e51a879` |
+| `audio/sound-effects/zinger/reveal-answer.mp3` | Answer reveal | Pixabay, uploader `universfield` | Pixabay Content License | Yes | None needed | Identical to the owner's download `universfield-swoosh-015-383769.mp3` |
+| `audio/sound-effects/zinger/reveal-votes.mp3` | Vote reveal | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-firework-cluster-90480.mp3` |
+| `audio/sound-effects/zinger/add-points.mp3` | Points added after a vote reveal | Pixabay, uploader `freesound_gamestudio` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_gamestudio-drop-coin-384921.mp3` |
+| `audio/sound-effects/zinger/select.mp3` | Tap when voting or submitting an answer | Pixabay, uploader `lightningbulb` | Pixabay Content License | Yes | None needed | Identical to the owner's download `lightningbulb-spacebar-click-keyboard-199448.mp3` |
+| `audio/sound-effects/zinger/third.mp3` | Podium: third place | Pixabay, uploader `dragon-studio` | Pixabay Content License | Yes | None needed | Identical to the owner's download `dragon-studio-quick-swipe-405450.mp3` |
+| `audio/sound-effects/zinger/second.mp3` | Podium: second place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-hee-squeak-103100.mp3` |
+| `audio/sound-effects/zinger/drumroll.mp3` | Podium drumroll before first place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-tadaa-47995.mp3` |
+| `audio/sound-effects/zinger/first.mp3` | Podium: first place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-fireworkblast-106275.mp3` |
 | `audio/sound-effects/zinger/round-start.mp3` | Round intro | Meme soundboard; original creator unknown | None known | Not established | Unknown | No tags. Added in `efe6abc` |
-| `audio/sound-effects/zinger/show-question.mp3` | Question entrance. **Unused** since `efe6abc` removed it from `sound-effects.ts`, but still deployed | Meme soundboard; original creator unknown | None known | Not established | Unknown | No tags. Added in `dc81607` |
+
+The earlier meme soundboard clips, including the unused `show-question.mp3`, are no longer
+deployed but remain in git history.
 
 ### Images
 
@@ -60,11 +68,8 @@ records the tool that made the commit, not who made the images.
 
 ### Highest risk
 
-**Every sound effect.** Meme soundboard clips are usually copied from films, TV, games or
-commercial sound libraries, and come with no licence to use them on a website. The tags
-agree: `reveal-answer.mp3` names Hollywood Edge's _Cartoon Trax_ library, and `third.mp3`
-was converted from a streamed video. AGENTS.md also requires all game content to be
-original. Replace all of them before marketing.
+**`round-start.mp3`.** It still comes from a meme soundboard and has no licence to be used
+on a website. Replace it before marketing.
 
 The music and images are the owner's own work and carry no known risk.
 
@@ -112,10 +117,8 @@ copyleft is LGPL `libvips` on the server, and GSAP is free but proprietary.
 
 ## Owner decisions
 
-1. **Replace the sound effects before marketing.** Make them yourself (for example in FL
-   Studio, as with the music) or use sounds under a licence such as CC0 that needs no
-   credit, then update the rows above. Deleting the unused `show-question.mp3` removes one
-   file outright. Until then, the site ships audio it has no licence for.
+1. **Replace `round-start.mp3` before marketing** with a sound of your own or one under a
+   licence that allows it, then update its row above.
 2. **Keep the project files** for the music, logos and avatars. They show that these are
    your own work if anyone ever asks.
 3. **Decide the repository's own licence.** The repository is public with no `LICENSE`
