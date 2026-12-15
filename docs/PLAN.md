@@ -305,9 +305,11 @@ alone do not constitute a deployment or a completed playtest.
   not yet checked (found 2026-12-14).
 - [ ] Nothing is purged while Render's free backend sleeps. If a strict deadline is needed,
   consider a database-side job such as Neon `pg_cron` (found 2026-12-14).
-- [ ] `zinger-podium.test.tsx` "reveals third, second, drumroll, first..." failed twice in a
+- [x] `zinger-podium.test.tsx` "reveals third, second, drumroll, first..." failed twice in a
   full `make check` on a loaded machine (`clearRect` of null inside canvas-confetti's frame
   callback) and passed alone and in CI (found 2026-12-14).
+  Fixed 2026-12-14 (#37): jsdom has no 2D canvas, so the test now mocks canvas-confetti
+  like `zinger-motion.test.tsx`; confetti behaviour stays covered there.
 
 - [x] Resolve the TestOriginalPack fixture-count blocker (2026-11-15): expect
   the current 50 prompts, retain normalized uniqueness coverage, explicitly verify
