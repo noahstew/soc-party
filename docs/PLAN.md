@@ -276,10 +276,16 @@ alone do not constitute a deployment or a completed playtest.
   375x667, and the final reveal at 390x844 (about 48 px) when every row has a four-line answer
   (measured 2026-12-14).
 - [ ] After the metadata deploys, verify sonk.party in Google Search Console and submit
-  `/sitemap.xml` (2026-12-11).
+  `/sitemap.xml` (2026-12-11). The verification TXT record is live (checked 2026-12-14) and
+  listed in [DEPLOYMENT.md](DEPLOYMENT.md#dns-records-to-keep); confirming verification, the
+  sitemap submission and indexing requests remain owner steps (#40).
 - [x] Add a "?" help modal to `/` covering the site and joining friends (2026-12-14).
-- [ ] The home page deliberately has no links, so `/games/zinger` is reachable only through the
-  sitemap. A visible link would help search ranking; needs a design choice (2026-12-11).
+- [x] The home page deliberately has no links, so `/games/zinger` is reachable only through the
+  sitemap. A visible link would help search ranking; needs a design choice (2026-12-11). Done
+  2026-12-14: the site-wide footer links "How to play Zinger" and "Feedback and support" (#40, #34).
+- [ ] Owner: enable Cloudflare Email Routing for support@sonk.party, send a test email and decide
+  how to reply without exposing a personal address; then confirm the MX/TXT values in
+  [DEPLOYMENT.md](DEPLOYMENT.md#dns-records-to-keep). Do this before the next release to `master`, which publishes the footer link (#34).
 - [ ] The `prod` stage of `frontend/Dockerfile` does not copy `public/`, so logos and audio are
   missing from that image. Vercel is unaffected; fix before Lightsail (found 2026-12-11).
 - [ ] Set `CLIENT_IP_HEADER` on Render and run the live check in

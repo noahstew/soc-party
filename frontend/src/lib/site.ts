@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 // The canonical public origin. Search engines and share previews need absolute URLs.
 export const siteURL = "https://sonk.party";
 export const siteName = "sonk.party";
+// One address for feedback, problem and content reports, and privacy requests.
+export const supportEmail = "support@sonk.party";
 export const siteTitle = "sonk.party — free online party games with friends";
 export const siteDescription =
   "Free party games in your browser. Create a room, share the link and play together, each on your own device. No app, no account, no host screen.";

@@ -196,6 +196,23 @@ must not hold names or room IDs.
 Logging rule: never log display names, answers, votes, guest tokens, room codes or
 database credentials. Log counts and error values only.
 
+### DNS records to keep
+
+Besides the web records in the table above, these records in Cloudflare DNS must survive any
+future DNS change (for example the Lightsail switch). Checked with `nslookup` against
+1.1.1.1 on 2026-12-14.
+
+| Type | Host | Value | Purpose | Status |
+| --- | --- | --- | --- | --- |
+| MX | @ | `route1.mx.cloudflare.net`, `route2.mx.cloudflare.net`, `route3.mx.cloudflare.net` (priorities set by Cloudflare) | Cloudflare Email Routing for support@sonk.party (#34) | **Not set up yet**: no MX record exists. Cloudflare creates these when Email Routing is enabled; the owner must confirm the values afterwards |
+| TXT | @ | `v=spf1 include:_spf.mx.cloudflare.net ~all` | SPF for Email Routing | **Not set up yet**; created with the MX records |
+| TXT | `cf2024-1._domainkey` | DKIM key created by Cloudflare | DKIM for Email Routing | **Not set up yet**; created with the MX records if Cloudflare adds one |
+| TXT | @ | `google-site-verification=HMGvmerEYLlg3Nv5HR8YeEhXWcBBiif4wP2Ti3_zdeI` | Google Search Console domain verification (#40) | Present. Whether verification and the sitemap submission are complete is not recorded yet |
+
+Email Routing only forwards mail. The private inbox it forwards to is configured in the
+Cloudflare dashboard and must never be written into this repository. Only one SPF TXT
+record may exist on `@`: if a sending service is added later, merge its `include:` into it.
+
 ### Lightsail launch gates already covered, and not
 
 Covered by the test environment: HTTPS/WSS (Vercel, Render and Cloudflare DNS) and
@@ -309,7 +326,7 @@ intended record set:
 | CNAME | www | sonk.party | Optional alias; Caddy must serve TLS and redirect it to the canonical origin |
 
 Replace the Vercel/Render CNAMEs for these hosts, preserving any unrelated
-mail/TXT records. Do not publish an AAAA record until IPv6 routing,
+mail/TXT records (listed in "DNS records to keep" above). Do not publish an AAAA record until IPv6 routing,
 firewall rules and HTTPS have been verified. Redirect rules are not the application
 reverse proxy. No wildcard or separate API domain is required.
 

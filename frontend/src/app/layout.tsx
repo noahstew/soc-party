@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ServerWakeup } from "@/components/server-wakeup";
+import { SiteFooter } from "@/components/site-footer";
 import { ToastProvider } from "@/components/ui/toast";
 import { siteDescription, siteName, siteTitle, siteURL } from "@/lib/site";
 
@@ -38,6 +39,7 @@ export default function RootLayout({
             apiURL={process.env.API_PUBLIC_URL ?? "http://localhost:8080"}
           />
           {children}
+          <SiteFooter />
         </ToastProvider>
       </body>
     </html>
