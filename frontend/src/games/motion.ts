@@ -9,7 +9,7 @@ import { playSoundEffect } from "@/lib/sound-effects";
 gsap.registerPlugin(useGSAP);
 export { gsap, useGSAP };
 
-// Server phase lengths (zinger.Config). Phases expose a deadline, not a start time,
+// Server phase lengths (sonk.Config). Phases expose a deadline, not a start time,
 // so scenes derive how far into the phase they mounted from `deadline - now`.
 export const INTRO_MS = 4000;
 export const REVEAL_MS = 7000;

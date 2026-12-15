@@ -1,5 +1,5 @@
-// Package zinger implements deterministic, I/O-free answer-and-vote rules.
-package zinger
+// Package sonk implements deterministic, I/O-free answer-and-vote rules.
+package sonk
 
 import (
 	"fmt"

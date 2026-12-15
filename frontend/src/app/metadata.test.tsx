@@ -18,12 +18,12 @@ describe("search and share metadata", () => {
   });
 
   it("derives metadata from the game", async () => {
-    const metadata = await gameMetadata(params("zinger"));
+    const metadata = await gameMetadata(params("sonk"));
     expect(metadata.title).toEqual({
-      absolute: "Zinger — The funny-answer party game | sonk.party",
+      absolute: "sonk — The funny-answer party game | sonk.party",
     });
-    expect(metadata.alternates?.canonical).toBe("/games/zinger");
-    expect(metadata.openGraph?.images).toMatchObject([{ url: "/og/zinger" }]);
+    expect(metadata.alternates?.canonical).toBe("/games/sonk");
+    expect(metadata.openGraph?.images).toMatchObject([{ url: "/og/sonk" }]);
   });
 
   it("rejects unknown games", async () => {
@@ -61,11 +61,9 @@ describe("search and share metadata", () => {
   });
 
   it("renders the rules, a way to play and valid structured data", async () => {
-    const { container } = render(await GamePage(params("zinger")));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Zinger",
-    );
-    expect(screen.getByRole("link", { name: "Play Zinger" })).toHaveAttribute(
+    const { container } = render(await GamePage(params("sonk")));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("sonk");
+    expect(screen.getByRole("link", { name: "Play sonk" })).toHaveAttribute(
       "href",
       "/",
     );
@@ -75,7 +73,7 @@ describe("search and share metadata", () => {
     );
     expect(JSON.parse(script?.textContent ?? "")).toMatchObject({
       "@type": "VideoGame",
-      name: "Zinger",
+      name: "sonk",
     });
   });
 });

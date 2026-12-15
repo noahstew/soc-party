@@ -20,15 +20,15 @@ owner (Noah Stewart) as a binary with no source or licence note.
 
 ### Music
 
-Background music chosen by phase (`room-lobby.tsx`, `zinger-audio.ts`). None has ID3
+Background music chosen by phase (`room-lobby.tsx`, `sonk-audio.ts`). None has ID3
 tags; the files hold only LAME encoder headers.
 
 | Path | What it is | Creator / source | Licence | Commercial use | Attribution | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | `audio/songs/waiting.mp3` | Lobby waiting music | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `e3f4978` (2026-11-13) |
-| `audio/songs/zinger/gameplay.mp3` | Zinger answering-phase music | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `e3f4978` (2026-11-13) |
-| `audio/songs/zinger/voting.mp3` | Zinger voting-phase music | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `e3f4978` (2026-11-13) |
-| `audio/songs/zinger/leaderboards.mp3` | Zinger leaderboard music after rounds one and two | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `4df7cd7` (2026-11-13) |
+| `audio/songs/sonk/gameplay.mp3` | sonk answering-phase music | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `e3f4978` (2026-11-13) |
+| `audio/songs/sonk/voting.mp3` | sonk voting-phase music | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `e3f4978` (2026-11-13) |
+| `audio/songs/sonk/leaderboards.mp3` | sonk leaderboard music after rounds one and two | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `4df7cd7` (2026-11-13) |
 
 ### Sound effects
 
@@ -42,15 +42,15 @@ say whether that counts.
 
 | Path | What it is | Creator / source | Licence | Commercial use | Attribution | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| `audio/sound-effects/zinger/reveal-answer.mp3` | Answer reveal | Pixabay, uploader `universfield` | Pixabay Content License | Yes | None needed | Identical to the owner's download `universfield-swoosh-015-383769.mp3` |
-| `audio/sound-effects/zinger/reveal-votes.mp3` | Vote reveal | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-firework-cluster-90480.mp3` |
-| `audio/sound-effects/zinger/add-points.mp3` | Points added after a vote reveal | Pixabay, uploader `freesound_gamestudio` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_gamestudio-drop-coin-384921.mp3` |
-| `audio/sound-effects/zinger/select.mp3` | Tap when voting or submitting an answer | Pixabay, uploader `lightningbulb` | Pixabay Content License | Yes | None needed | Identical to the owner's download `lightningbulb-spacebar-click-keyboard-199448.mp3` |
-| `audio/sound-effects/zinger/third.mp3` | Podium: third place | Pixabay, uploader `dragon-studio` | Pixabay Content License | Yes | None needed | Identical to the owner's download `dragon-studio-quick-swipe-405450.mp3` |
-| `audio/sound-effects/zinger/second.mp3` | Podium: second place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-hee-squeak-103100.mp3` |
-| `audio/sound-effects/zinger/drumroll.mp3` | Podium drumroll before first place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Edited from the owner's download `freesound_community-tadaa-47995.mp3`: sped up 1.4x, faded and cut to 3 s |
-| `audio/sound-effects/zinger/first.mp3` | Podium: first place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-fireworkblast-106275.mp3` |
-| `audio/sound-effects/zinger/round-start.mp3` | Round intro | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Owner statement, 2026-12-14. No tags. Added in `efe6abc` |
+| `audio/sound-effects/sonk/reveal-answer.mp3` | Answer reveal | Pixabay, uploader `universfield` | Pixabay Content License | Yes | None needed | Identical to the owner's download `universfield-swoosh-015-383769.mp3` |
+| `audio/sound-effects/sonk/reveal-votes.mp3` | Vote reveal | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-firework-cluster-90480.mp3` |
+| `audio/sound-effects/sonk/add-points.mp3` | Points added after a vote reveal | Pixabay, uploader `freesound_gamestudio` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_gamestudio-drop-coin-384921.mp3` |
+| `audio/sound-effects/sonk/select.mp3` | Tap when voting or submitting an answer | Pixabay, uploader `lightningbulb` | Pixabay Content License | Yes | None needed | Identical to the owner's download `lightningbulb-spacebar-click-keyboard-199448.mp3` |
+| `audio/sound-effects/sonk/third.mp3` | Podium: third place | Pixabay, uploader `dragon-studio` | Pixabay Content License | Yes | None needed | Identical to the owner's download `dragon-studio-quick-swipe-405450.mp3` |
+| `audio/sound-effects/sonk/second.mp3` | Podium: second place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-hee-squeak-103100.mp3` |
+| `audio/sound-effects/sonk/drumroll.mp3` | Podium drumroll before first place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Edited from the owner's download `freesound_community-tadaa-47995.mp3`: sped up 1.4x, faded and cut to 3 s |
+| `audio/sound-effects/sonk/first.mp3` | Podium: first place | Pixabay, uploader `freesound_community` | Pixabay Content License | Yes | None needed | Identical to the owner's download `freesound_community-fireworkblast-106275.mp3` |
+| `audio/sound-effects/sonk/round-start.mp3` | Round intro | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Owner statement, 2026-12-14. No tags. Added in `efe6abc` |
 
 The earlier meme soundboard clips, including the unused `show-question.mp3`, are no longer
 deployed but remain in git history.
@@ -61,8 +61,8 @@ deployed but remain in git history.
 | --- | --- | --- | --- | --- | --- | --- |
 | `logo.png` | sonk.party logo, 1024x512 (home, lobby, share images) | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | No metadata. Added in `ac85502`, adopted as "uploaded logo" in `b0fdd4c` (2026-11-13), replaced in `73d3cbe` and `366acf4` (2026-12-07) |
 | `favicon.png` | Site icon and web-app manifest icon, 512x512 | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | No metadata. Added in `ac85502`, replaced in `73d3cbe` and `366acf4` |
-| `zinger/logo.png` | Zinger game logo, 1024x512 (game header, game page, share images) | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | No metadata. Added in `fbe87ae` (2026-11-13) |
-| `zinger/players/1.png` to `8.png` | Eight player avatars, 512x512 each (one row covers all eight) | Owner, original work (XMP title `Untitled Artwork`) | Owner's own work; all rights reserved | Yes | None needed | Display P3 colour profile, 132 dpi, XMP Core 6.0.0; no author, software or rights fields. Added in `3b59af2` as `zinger_1.png` to `zinger_8.png`, moved in `fbe87ae` |
+| `sonk/logo.png` | sonk game logo, 1024x512 (game header, game page, share images). The artwork still reads "ZINGER", the game's former name, until the owner's redesign (#71) | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | No metadata. Added in `fbe87ae` (2026-11-13) as `zinger/logo.png`; moved to `sonk/` in #71 |
+| `sonk/players/1.png` to `8.png` | Eight player avatars, 512x512 each (one row covers all eight) | Owner, original work (XMP title `Untitled Artwork`) | Owner's own work; all rights reserved | Yes | None needed | Display P3 colour profile, 132 dpi, XMP Core 6.0.0; no author, software or rights fields. Added in `3b59af2` as `zinger_1.png` to `zinger_8.png`, moved in `fbe87ae` to `zinger/players/`, then to `sonk/players/` in #71 |
 
 The 2026-12-07 logo and favicon commits carry a `Co-Authored-By: Claude` trailer. That
 records the tool that made the commit, not who made the images.

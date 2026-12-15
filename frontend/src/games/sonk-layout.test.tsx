@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { GameState } from "@/lib/protocol";
-import { ZingerGame } from "./zinger-game";
+import { SonkGame } from "./sonk-game";
 
 // jsdom has no layout, so these pin the structure that keeps phase changes from moving
 // controls (#38). The pixel measurements are scripts/measure-cls.
@@ -36,7 +36,7 @@ const voting: GameState = {
 };
 
 const view = (state: GameState, youId = "v") => (
-  <ZingerGame state={state} youId={youId} ownerId="v" onSend={() => {}} />
+  <SonkGame state={state} youId={youId} ownerId="v" onSend={() => {}} />
 );
 
 it("hangs the game card from the top and keeps the waiting line at its bottom", () => {

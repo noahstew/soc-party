@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/soc-party/backend/internal/games/zinger"
+	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/protocol"
 )
 
@@ -75,12 +75,12 @@ func TestDraftLimitAllowsFastTyping(t *testing.T) {
 	var offset atomic.Int64
 	start := time.Now()
 	r.now = func() time.Time { return start.Add(time.Duration(offset.Load())) }
-	config := zinger.DefaultConfig()
+	config := sonk.DefaultConfig()
 	config.Intro = time.Millisecond
-	if err := r.RegisterGame(zinger.Module{Config: config}, func(context.Context, []string) ([]zinger.Prompt, error) {
-		prompts := make([]zinger.Prompt, 17)
+	if err := r.RegisterGame(sonk.Module{Config: config}, func(context.Context, []string) ([]sonk.Prompt, error) {
+		prompts := make([]sonk.Prompt, 17)
 		for i := range prompts {
-			prompts[i] = zinger.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)}
+			prompts[i] = sonk.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)}
 		}
 		return prompts, nil
 	}); err != nil {
@@ -109,7 +109,7 @@ func TestDraftLimitAllowsFastTyping(t *testing.T) {
 	}
 	offset.Add(int64(config.Intro)) // The round intro is over on the game clock.
 	view := readGame(t, updates)
-	for view.Phase != zinger.Answering {
+	for view.Phase != sonk.Answering {
 		view = readGame(t, updates)
 	}
 	draft := func(text string) error {
@@ -124,7 +124,7 @@ func TestDraftLimitAllowsFastTyping(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := draft("too soon"); err != zinger.Code("rate_limited") {
+	if err := draft("too soon"); err != sonk.Code("rate_limited") {
 		t.Fatalf("draft within 100 ms: %v", err)
 	}
 	offset.Add(int64(100 * time.Millisecond))

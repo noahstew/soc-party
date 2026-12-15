@@ -19,7 +19,7 @@ Tests mock fetch and WebSocket boundaries and assert rendered player outcomes.
 
 The room game selector is visible to all members. Only the connected owner may
 choose a game or toggle packs; the Go actor validates each intent against the
-registered catalog. Zinger is currently registered with published packs loaded
+registered catalog. sonk is currently registered with published packs loaded
 from the game database, currently Original and Mature (18+). New game registrations supply
 their own catalog source; frontend rendering and room storage accept their IDs.
 
@@ -80,7 +80,7 @@ packs. Switching games clears incompatible selections; reselecting the same game
 preserves selection. The server requires three connected players and at least one
 available selected pack for `canStart`. Choices refresh at room creation, socket
 subscription, reconnect and selection; unavailable packs are removed on refresh.
-The first catalog game/pack is selected for new rooms (currently Zinger/Original).
+The first catalog game/pack is selected for new rooms (currently sonk/Original).
 
 Published packs appear automatically on catalog refresh, without adding frontend
 buttons. Registered game metadata is supplied in `backend/cmd/server/main.go`;
@@ -113,10 +113,10 @@ The menu closes on an outside press, Escape, the gear or focus leaving it. Its
 wrapper is focusable (`tabIndex={-1}`) so that pressing a label, padding or, in
 Safari, a slider does not count as focus leaving.
 
-The lobby loops `public/audio/songs/waiting.mp3`. `games/zinger-audio.ts` maps
-normal/final answering to looping `songs/zinger/gameplay.mp3` and each normal/final
-voting phase to one play of `songs/zinger/voting.mp3`. Round 1 and 2 scoreboards
-play `songs/zinger/leaderboards.mp3` once each. Reveals, intros and game over
+The lobby loops `public/audio/songs/waiting.mp3`. `games/sonk-audio.ts` maps
+normal/final answering to looping `songs/sonk/gameplay.mp3` and each normal/final
+voting phase to one play of `songs/sonk/voting.mp3`. Round 1 and 2 scoreboards
+play `songs/sonk/leaderboards.mp3` once each. Reveals, intros and game over
 have no music. Browsers blocking autoplay retry on pointer/keyboard
 interaction. Audio failures do not block play. Seamless sound requires clean
 recording endpoints; silence within a track is preserved.
@@ -124,7 +124,7 @@ Keep songs under `public/audio/songs/`; the sibling `sound-effects/` folder igno
 local effects until they are explicitly selected for inclusion.
 
 Sound effects use the shared Web Audio context with a separate gain channel.
-`playSoundEffect` and the named `zingerEffects` catalog provide reusable one-shot
-playback. Zinger selections and answer/vote submission clicks play `select.mp3`;
+`playSoundEffect` and the named `sonkEffects` catalog provide reusable one-shot
+playback. sonk selections and answer/vote submission clicks play `select.mp3`;
 round 1, 2 and 3 intros play `round-start.mp3` once, without snapshot replays;
 other effects are catalogued for future use. Failed downloads never block game intents.

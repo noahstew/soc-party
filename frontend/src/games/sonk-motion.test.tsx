@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { gsap, resetCeremony } from "./motion";
-import { GameOver } from "./zinger-podium";
-import { ZingerGame } from "./zinger-game";
-import { RevealScene } from "./zinger-scene";
-import { Intro, Scoreboard } from "./zinger-rounds";
+import { GameOver } from "./sonk-podium";
+import { SonkGame } from "./sonk-game";
+import { RevealScene } from "./sonk-scene";
+import { Intro, Scoreboard } from "./sonk-rounds";
 import type { GameState, Player } from "@/lib/protocol";
-import { SOUND_EFFECT_EVENT, zingerEffects } from "@/lib/sound-effects";
+import { SOUND_EFFECT_EVENT, sonkEffects } from "@/lib/sound-effects";
 
 const confetti = vi.hoisted(() => {
   const fire = Object.assign(vi.fn(), { reset: vi.fn() });
@@ -127,10 +127,7 @@ it("shows the same information in the same order with no motion or confetti when
   act(() => vi.advanceTimersByTime(1000));
   expect(screen.getByText("+300 points")).toBeVisible();
   expect(screen.getByText("Clean sweep! +300")).toBeVisible();
-  expect(sounds()).toEqual([
-    zingerEffects.revealVotes,
-    zingerEffects.addPoints,
-  ]);
+  expect(sounds()).toEqual([sonkEffects.revealVotes, sonkEffects.addPoints]);
   expect(live()).toHaveLength(0);
   expect(confetti.create).not.toHaveBeenCalled();
   expect(document.querySelector("[data-card]")).not.toHaveStyle({
@@ -390,7 +387,7 @@ it("resumes the podium ceremony after a reconnect without replaying past cues", 
   const state = final([300, 200, 100]);
   const first = render(<GameOver state={state} />);
   act(() => vi.advanceTimersByTime(3000));
-  expect(sounds()).toEqual([zingerEffects.third, zingerEffects.second]);
+  expect(sounds()).toEqual([sonkEffects.third, sonkEffects.second]);
   first.unmount();
   sound.mockClear();
   render(<GameOver state={state} />);
@@ -402,7 +399,7 @@ it("resumes the podium ceremony after a reconnect without replaying past cues", 
   act(() => vi.advanceTimersByTime(499));
   expect(sound).not.toHaveBeenCalled();
   act(() => vi.advanceTimersByTime(1));
-  expect(sounds()).toEqual([zingerEffects.drumroll]);
+  expect(sounds()).toEqual([sonkEffects.drumroll]);
 });
 
 // A page reload loses page memory; only the server's end time can place the ceremony.
@@ -419,7 +416,7 @@ it("resumes the podium after a page reload from the server's end time", () => {
   const ended = { ...final([300, 200, 100]), endedAtMs: ENDED };
   const first = render(<GameOver state={{ ...ended, serverNowMs: ENDED }} />);
   act(() => vi.advanceTimersByTime(3000));
-  expect(sounds()).toEqual([zingerEffects.third, zingerEffects.second]);
+  expect(sounds()).toEqual([sonkEffects.third, sonkEffects.second]);
   first.unmount();
   sound.mockClear();
 
@@ -431,7 +428,7 @@ it("resumes the podium after a page reload from the server's end time", () => {
   act(() => vi.advanceTimersByTime(499));
   expect(sound).not.toHaveBeenCalled();
   act(() => vi.advanceTimersByTime(1));
-  expect(sounds()).toEqual([zingerEffects.drumroll]);
+  expect(sounds()).toEqual([sonkEffects.drumroll]);
 });
 
 it("shows final scores without animation, confetti or sound when reloaded after the podium", () => {
@@ -468,10 +465,10 @@ it("plays a new game's podium in full after an earlier one finished", () => {
   expect(screen.getByRole("status")).toHaveTextContent("Here come");
   act(() => vi.advanceTimersByTime(7500));
   expect(sounds()).toEqual([
-    zingerEffects.third,
-    zingerEffects.second,
-    zingerEffects.drumroll,
-    zingerEffects.first,
+    sonkEffects.third,
+    sonkEffects.second,
+    sonkEffects.drumroll,
+    sonkEffects.first,
   ]);
   expect(screen.getByRole("heading", { name: "Final scores" })).toBeVisible();
 });
@@ -524,7 +521,7 @@ it("drops the prompt and slams answers in, never blocking the vote, and cleans u
   reduceMotion(false);
   const send = vi.fn();
   const { unmount } = render(
-    <ZingerGame state={voting} youId="v" ownerId="o" onSend={send} />,
+    <SonkGame state={voting} youId="v" ownerId="o" onSend={send} />,
   );
   expect(roots().length).toBeGreaterThan(0); // prompt drop
   act(() => vi.advanceTimersByTime(4000));
@@ -542,7 +539,7 @@ it("drops the prompt and slams answers in, never blocking the vote, and cleans u
 it("shows the voting scene in the same order without motion when reduced", () => {
   vi.useFakeTimers();
   reduceMotion(true);
-  render(<ZingerGame state={voting} youId="v" ownerId="o" onSend={() => {}} />);
+  render(<SonkGame state={voting} youId="v" ownerId="o" onSend={() => {}} />);
   expect(
     screen.getByRole("heading", { name: "The big question" }),
   ).toBeVisible();
@@ -575,7 +572,7 @@ const waitingState = (unfinished: number): GameState => ({
 it("grows the waiting line in without moving content, and bumps it as the count changes", () => {
   reduceMotion(false);
   const view = (state: GameState) => (
-    <ZingerGame state={state} youId="v" ownerId="o" onSend={() => {}} />
+    <SonkGame state={state} youId="v" ownerId="o" onSend={() => {}} />
   );
   const { rerender, unmount } = render(view(waitingState(0)));
   // The slot exists while nobody is awaited, so the line arriving shifts nothing.
@@ -599,7 +596,7 @@ it("grows the waiting line in without moving content, and bumps it as the count 
 it("shows the waiting line plainly when motion is reduced", () => {
   reduceMotion(true);
   render(
-    <ZingerGame
+    <SonkGame
       state={waitingState(2)}
       youId="v"
       ownerId="o"
@@ -635,7 +632,7 @@ const finalVoting = (finished: boolean[]): GameState => ({
 it("replaces the clock with an all-votes-in message once everyone has locked in", () => {
   reduceMotion(false);
   const view = (state: GameState) => (
-    <ZingerGame state={state} youId="v" ownerId="o" onSend={() => {}} />
+    <SonkGame state={state} youId="v" ownerId="o" onSend={() => {}} />
   );
   const { rerender } = render(view(finalVoting([true, false, false])));
   expect(screen.getByLabelText(/seconds remaining/)).toBeInTheDocument();
@@ -646,7 +643,7 @@ it("replaces the clock with an all-votes-in message once everyone has locked in"
   expect(screen.queryByText(/Waiting on/)).toBeNull();
 });
 
-it("still triggers every Zinger sound effect across a game", () => {
+it("still triggers every sonk sound effect across a game", () => {
   vi.useFakeTimers();
   reduceMotion(false);
   const send = vi.fn();
@@ -654,7 +651,7 @@ it("still triggers every Zinger sound effect across a game", () => {
   const seen = () => new Set(sounds());
   // Round start.
   const intro1 = render(
-    <ZingerGame
+    <SonkGame
       state={{ ...fresh(), phase: "round_intro", deadlineMs: 25000 }}
       youId="v"
       ownerId="o"
@@ -664,7 +661,7 @@ it("still triggers every Zinger sound effect across a game", () => {
   intro1.unmount();
   // Voting: answers revealed, then a selection.
   const vote = render(
-    <ZingerGame state={fresh()} youId="v" ownerId="o" onSend={send} />,
+    <SonkGame state={fresh()} youId="v" ownerId="o" onSend={send} />,
   );
   act(() => vi.advanceTimersByTime(4000));
   fireEvent.click(screen.getByRole("button", { name: "Left answer" }));
@@ -676,5 +673,5 @@ it("still triggers every Zinger sound effect across a game", () => {
   // Podium: third, second, drumroll, first.
   render(<GameOver state={final([300, 200, 100])} />);
   act(() => vi.advanceTimersByTime(5000));
-  expect(seen()).toEqual(new Set(Object.values(zingerEffects)));
+  expect(seen()).toEqual(new Set(Object.values(sonkEffects)));
 });

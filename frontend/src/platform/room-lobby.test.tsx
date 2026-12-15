@@ -16,11 +16,11 @@ const lobby: Lobby = {
   code: "ABCDEF",
   ownerId: "owner",
   youId: "owner",
-  gameId: "zinger",
+  gameId: "sonk",
   games: [
     {
-      id: "zinger",
-      title: "Zinger",
+      id: "sonk",
+      title: "sonk",
       packs: [
         { slug: "og", title: "OG" },
         { slug: "extended", title: "Extended" },
@@ -143,7 +143,7 @@ describe("room lobby", () => {
     render(<RoomLobby apiURL="http://localhost:8080" />);
     expect(document.title).toBe("Home title");
     const socket = await createRoom();
-    expect(document.title).toBe("Zinger lobby (1/8) · sonk.party");
+    expect(document.title).toBe("sonk lobby (1/8) · sonk.party");
     const phase = (phase: string, round: number) =>
       act(() =>
         socket.onmessage?.({
@@ -161,11 +161,11 @@ describe("room lobby", () => {
         }),
       );
     phase("answering", 2);
-    expect(document.title).toBe("Write your answers · Round 2 · Zinger");
+    expect(document.title).toBe("Write your answers · Round 2 · sonk");
     phase("final_answering", 3);
-    expect(document.title).toBe("Write your answer · Final round · Zinger");
+    expect(document.title).toBe("Write your answer · Final round · sonk");
     act(() => socket.update(lobby));
-    expect(document.title).toBe("Zinger lobby (1/8) · sonk.party");
+    expect(document.title).toBe("sonk lobby (1/8) · sonk.party");
     fireEvent.click(screen.getByRole("button", { name: "Leave room" }));
     expect(document.title).toBe("Home title");
   });
@@ -385,7 +385,7 @@ describe("room lobby", () => {
     fireEvent.click(pack);
     expect(JSON.parse(socket.send.mock.calls.at(-1)![0])).toEqual({
       type: "select_pack",
-      payload: { gameId: "zinger", packSlug: "og", selected: false },
+      payload: { gameId: "sonk", packSlug: "og", selected: false },
     });
     expect(pack).toHaveAttribute("aria-pressed", "true");
     act(() =>
@@ -401,7 +401,7 @@ describe("room lobby", () => {
     fireEvent.click(pack);
     expect(JSON.parse(socket.send.mock.calls.at(-1)![0])).toEqual({
       type: "select_pack",
-      payload: { gameId: "zinger", packSlug: "og", selected: true },
+      payload: { gameId: "sonk", packSlug: "og", selected: true },
     });
     act(() => socket.update({ ...lobby, selectedPackSlugs: ["og"] }));
     expect(screen.getByRole("img", { name: "Pack selected" })).toBeVisible();
@@ -463,7 +463,7 @@ describe("room lobby", () => {
     fireEvent.click(extended);
     expect(JSON.parse(socket.send.mock.calls.at(-1)![0])).toEqual({
       type: "select_pack",
-      payload: { gameId: "zinger", packSlug: "extended", selected: true },
+      payload: { gameId: "sonk", packSlug: "extended", selected: true },
     });
     act(() =>
       socket.update({ ...lobby, selectedPackSlugs: ["og", "extended"] }),
@@ -577,7 +577,7 @@ describe("room lobby", () => {
     act(() => socket.onerror?.());
     fireEvent.click(screen.getByRole("tab", { name: "Room" }));
     expect(screen.getByLabelText("Room size")).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Zinger/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /sonk/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
     await waitFor(() => expect(FakeSocket.instances).toHaveLength(2));
     expect(socket.close).toHaveBeenCalled();
@@ -690,7 +690,7 @@ describe("room lobby", () => {
     expect(screen.getByLabelText("2 people connected")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Room owner" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Room" }));
-    const game = screen.getByRole("button", { name: /Zinger/ });
+    const game = screen.getByRole("button", { name: /sonk/ });
     expect(game).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByLabelText("Game selected")).not.toBeInTheDocument();
     expect(game).toBeEnabled();
@@ -705,7 +705,7 @@ describe("room lobby", () => {
     fireEvent.click(game);
     expect(JSON.parse(socket.send.mock.calls.at(-1)![0])).toEqual({
       type: "select_game",
-      payload: { gameId: "zinger" },
+      payload: { gameId: "sonk" },
     });
     fireEvent.click(screen.getByRole("combobox", { name: "Room size" }));
     const fourPlayers = await screen.findByRole("option", {
@@ -816,7 +816,7 @@ describe("room lobby", () => {
     ).toHaveAttribute("data-event", "info");
     fireEvent.click(screen.getByRole("tab", { name: "Room" }));
     expect(screen.getByLabelText("Room size")).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Zinger/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /sonk/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("tab", { name: "Lobby" }));
     expect(screen.getByRole("img", { name: "Room owner" })).toBeInTheDocument();
     expect(

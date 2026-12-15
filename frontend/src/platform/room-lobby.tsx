@@ -9,7 +9,7 @@ import { useToast } from "@/lib/use-toast";
 import { LobbyView } from "./lobby-view";
 import { Button } from "@/components/ui/button";
 import { AudioController } from "@/components/audio-controller";
-import { zingerAudio } from "@/games/zinger-audio";
+import { sonkAudio } from "@/games/sonk-audio";
 import {
   isGameState,
   isLobby,
@@ -18,8 +18,8 @@ import {
   type Lobby,
   type Session,
 } from "@/lib/protocol";
-import { ZingerGame } from "@/games/zinger-game";
-import { zingerTitle } from "@/games/zinger-title";
+import { SonkGame } from "@/games/sonk-game";
+import { sonkTitle } from "@/games/sonk-title";
 import { useDocumentTitle } from "@/lib/use-document-title";
 
 const storageKey = "sonk-party.guest";
@@ -126,7 +126,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
     !lobby
       ? null
       : game
-        ? zingerTitle(game)
+        ? sonkTitle(game)
         : `${gameTitle} lobby (${lobby.players.length}/${lobby.maxPlayers}) · ${siteName}`,
   );
 
@@ -472,7 +472,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
       <AudioController
         track={
           game
-            ? zingerAudio(game)
+            ? sonkAudio(game)
             : {
                 url: "/audio/songs/waiting.mp3",
                 loop: true,
@@ -488,7 +488,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
               Reconnect
             </Button>
           )}
-          <ZingerGame
+          <SonkGame
             state={game}
             players={lobby.players}
             youId={lobby.youId}

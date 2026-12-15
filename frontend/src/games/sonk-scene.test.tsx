@@ -1,15 +1,15 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { ZingerGame } from "./zinger-game";
+import { SonkGame } from "./sonk-game";
 import type { GameState } from "@/lib/protocol";
-import { SOUND_EFFECT_EVENT, zingerEffects } from "@/lib/sound-effects";
+import { SOUND_EFFECT_EVENT, sonkEffects } from "@/lib/sound-effects";
 
 afterEach(() => vi.useRealTimers());
 it("plays round-start once for each of the three round intros, without snapshot replays", () => {
   const sound = vi.fn();
   window.addEventListener(SOUND_EFFECT_EVENT, sound);
   const view = (round: number, phase: GameState["phase"]) => (
-    <ZingerGame
+    <SonkGame
       state={{ ...state, round, phase }}
       youId="v"
       ownerId="o"
@@ -26,9 +26,9 @@ it("plays round-start once for each of the three round intros, without snapshot 
     expect(sound).toHaveBeenCalledTimes(round);
   }
   expect(sound.mock.calls.map(([event]) => event.detail)).toEqual([
-    zingerEffects.roundStart,
-    zingerEffects.roundStart,
-    zingerEffects.roundStart,
+    sonkEffects.roundStart,
+    sonkEffects.roundStart,
+    sonkEffects.roundStart,
   ]);
   unmount();
   window.removeEventListener(SOUND_EFFECT_EVENT, sound);
@@ -57,7 +57,7 @@ it("stages the question and answers before the full voting window, without repla
   window.addEventListener(SOUND_EFFECT_EVENT, sound);
   const send = vi.fn();
   const { rerender, unmount } = render(
-    <ZingerGame state={state} youId="v" ownerId="o" onSend={send} />,
+    <SonkGame state={state} youId="v" ownerId="o" onSend={send} />,
   );
   expect(screen.getByRole("heading", { name: "The big question" })).toHaveClass(
     "scene-question-large",
@@ -71,11 +71,11 @@ it("stages the question and answers before the full voting window, without repla
   act(() => vi.advanceTimersByTime(500));
   expect(screen.getByRole("button", { name: "Right answer" })).toBeDisabled();
   expect(sound.mock.calls.map(([event]) => event.detail)).toEqual([
-    zingerEffects.revealAnswer,
-    zingerEffects.revealAnswer,
+    sonkEffects.revealAnswer,
+    sonkEffects.revealAnswer,
   ]);
   rerender(
-    <ZingerGame
+    <SonkGame
       state={{ ...state, serverNowMs: 4500 }}
       youId="v"
       ownerId="o"
@@ -100,7 +100,7 @@ it("reveals votes, avatar attribution, then points with their sound cues and no 
   const sound = vi.fn();
   window.addEventListener(SOUND_EFFECT_EVENT, sound);
   render(
-    <ZingerGame
+    <SonkGame
       state={{
         ...state,
         phase: "matchup_reveal",
@@ -135,8 +135,8 @@ it("reveals votes, avatar attribution, then points with their sound cues and no 
   act(() => vi.advanceTimersByTime(1000));
   expect(screen.getByText("+300 points")).toBeInTheDocument();
   expect(sound.mock.calls.map(([event]) => event.detail)).toEqual([
-    zingerEffects.revealVotes,
-    zingerEffects.addPoints,
+    sonkEffects.revealVotes,
+    sonkEffects.addPoints,
   ]);
   window.removeEventListener(SOUND_EFFECT_EVENT, sound);
 });
@@ -146,7 +146,7 @@ it("skips past entrances on reconnect and cancels remaining cues on leave", () =
   const sound = vi.fn();
   window.addEventListener(SOUND_EFFECT_EVENT, sound);
   const { unmount } = render(
-    <ZingerGame
+    <SonkGame
       state={{ ...state, serverNowMs: 4600 }}
       youId="v"
       ownerId="o"

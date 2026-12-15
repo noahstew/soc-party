@@ -9,9 +9,10 @@ describe("site footer", () => {
     expect(
       nav.getByRole("link", { name: "Feedback and support" }),
     ).toHaveAttribute("href", "mailto:support@sonk.party");
-    expect(
-      nav.getByRole("link", { name: "How to play Zinger" }),
-    ).toHaveAttribute("href", "/games/zinger");
+    expect(nav.getByRole("link", { name: "How to play sonk" })).toHaveAttribute(
+      "href",
+      "/games/sonk",
+    );
     expect(nav.getByRole("link", { name: "Privacy" })).toHaveAttribute(
       "href",
       "/privacy",

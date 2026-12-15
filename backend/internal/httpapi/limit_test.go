@@ -87,7 +87,7 @@ func TestMessageLimiterBurstExcessAndRecovery(t *testing.T) {
 
 func TestSocketMessageLimit(t *testing.T) {
 	rooms := platform.NewRegistry(roomRepo{}, func(context.Context) ([]protocol.Game, error) {
-		return []protocol.Game{{ID: "zinger", Title: "Zinger", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}}}}, nil
+		return []protocol.Game{{ID: "sonk", Title: "sonk", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}}}}, nil
 	})
 	defer rooms.Close()
 	const origin = "http://localhost:3000"

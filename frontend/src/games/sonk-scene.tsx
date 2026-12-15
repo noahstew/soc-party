@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameAnswer, GameState, Player } from "@/lib/protocol";
 import { PlayerAvatar } from "@/components/player-avatar";
-import { playSoundEffect, zingerEffects } from "@/lib/sound-effects";
+import { playSoundEffect, sonkEffects } from "@/lib/sound-effects";
 import { useConfetti } from "./confetti";
 import {
   gsap,
@@ -40,7 +40,7 @@ export function useVotingScene(state: GameState) {
       if (delay <= 0) return undefined;
       return setTimeout(() => {
         setStage(index + 1);
-        if (index < 2) playSoundEffect(zingerEffects.revealAnswer);
+        if (index < 2) playSoundEffect(sonkEffects.revealAnswer);
       }, delay);
     });
     return () => timers.forEach(clearTimeout);
@@ -133,9 +133,9 @@ export function RevealScene({
   const finalReveal = state.phase === "final_reveal";
   const { stage, initial } = useCueStage(
     [
-      { at: 500, sound: zingerEffects.revealVotes },
+      { at: 500, sound: sonkEffects.revealVotes },
       { at: 1500 },
-      { at: 2500, sound: zingerEffects.addPoints },
+      { at: 2500, sound: sonkEffects.addPoints },
     ],
     phaseElapsed(state, finalReveal ? FINAL_REVEAL_MS : REVEAL_MS),
   );

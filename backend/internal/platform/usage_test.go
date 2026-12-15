@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/soc-party/backend/internal/games/zinger"
+	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/protocol"
 )
 
@@ -282,13 +282,13 @@ func TestRoomCreationAndRefusalCounts(t *testing.T) {
 
 func TestUsageCountsJoinsAndGamesOnce(t *testing.T) {
 	r, _, owner := fixture(t)
-	config := zinger.DefaultConfig()
+	config := sonk.DefaultConfig()
 	config.Intro = time.Hour
 	config.Grace = time.Millisecond
-	if err := r.RegisterGame(zinger.Module{Config: config}, func(context.Context, []string) ([]zinger.Prompt, error) {
-		prompts := make([]zinger.Prompt, 17)
+	if err := r.RegisterGame(sonk.Module{Config: config}, func(context.Context, []string) ([]sonk.Prompt, error) {
+		prompts := make([]sonk.Prompt, 17)
 		for i := range prompts {
-			prompts[i] = zinger.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)}
+			prompts[i] = sonk.Prompt{ID: fmt.Sprint(i), Text: fmt.Sprintf("Prompt %d", i)}
 		}
 		return prompts, nil
 	}); err != nil {
@@ -357,7 +357,7 @@ func TestUsageCountsJoinsAndGamesOnce(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if value.(*zinger.State).Phase == zinger.GameOver {
+		if value.(*sonk.State).Phase == sonk.GameOver {
 			break
 		}
 		if time.Now().After(deadline) {
@@ -403,7 +403,7 @@ func TestUsageCountsJoinsAndGamesOnce(t *testing.T) {
 	if !ok1 || !ok2 {
 		t.Fatalf("records %+v", records)
 	}
-	if first.GameID != "zinger" || first.Players != 3 || !reflect.DeepEqual(first.PackSlugs, []string{"og"}) || first.Replay || len(first.ID) != 32 || !first.StartedHour.Equal(first.StartedHour.Truncate(time.Hour)) {
+	if first.GameID != "sonk" || first.Players != 3 || !reflect.DeepEqual(first.PackSlugs, []string{"og"}) || first.Replay || len(first.ID) != 32 || !first.StartedHour.Equal(first.StartedHour.Truncate(time.Hour)) {
 		t.Fatalf("first game %+v", first)
 	}
 	if !second.Replay || second.Players != 3 || second.ID == first.ID {

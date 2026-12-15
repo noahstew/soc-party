@@ -1,12 +1,12 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { GameOver } from "./zinger-podium";
+import { GameOver } from "./sonk-podium";
 import type { GameState, Player } from "@/lib/protocol";
-import { SOUND_EFFECT_EVENT, zingerEffects } from "@/lib/sound-effects";
+import { SOUND_EFFECT_EVENT, sonkEffects } from "@/lib/sound-effects";
 
 // jsdom has no 2D canvas, so real canvas-confetti frames would call clearRect on null
 // whenever one ran before teardown (a flake under load). Confetti itself is covered in
-// zinger-motion.test.tsx.
+// sonk-motion.test.tsx.
 const confetti = vi.hoisted(() => {
   const fire = Object.assign(vi.fn(), { reset: vi.fn() });
   return { fire, create: vi.fn(() => fire) };
@@ -68,10 +68,10 @@ it("reveals third, second, drumroll, first, then all rankings without restarting
     expect.stringContaining("1.png"),
   );
   expect(sound.mock.calls.map(([event]) => event.detail)).toEqual([
-    zingerEffects.third,
-    zingerEffects.second,
-    zingerEffects.drumroll,
-    zingerEffects.first,
+    sonkEffects.third,
+    sonkEffects.second,
+    sonkEffects.drumroll,
+    sonkEffects.first,
   ]);
   act(() => vi.advanceTimersByTime(2500));
   expect(screen.getByRole("heading", { name: "Final scores" })).toBeVisible();

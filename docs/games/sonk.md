@@ -1,7 +1,8 @@
-# Zinger rules — M2
+# sonk rules — M2
 
-Authorized 2026-11-10. Zinger is the existing original game ID, backend module and
-player-facing name; the external prompt's “quiplash” paths map to Zinger.
+Authorized 2026-11-10. sonk (named Zinger until 2026-12-14, #71) is the game ID, backend
+module and player-facing name, written in lowercase like the sonk.party brand; the external
+prompt's “quiplash” paths map to sonk.
 Every player uses their own device; no shared host screen. Original prompts/copy only.
 
 ## Start and assignment
@@ -137,7 +138,7 @@ the game. Final voting also exposes its effective idle-close deadline when armed
 
 ## Tunables
 
-All game defaults live in zinger.Config, overridable in tests. Integer scoring:
+All game defaults live in sonk.Config, overridable in tests. Integer scoring:
 `votes * BasePoints * multiplierPermille / 1000`, plus scaled bonus where eligible.
 
 | Setting | Default |

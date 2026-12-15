@@ -2,7 +2,7 @@
   "name": "sonk-party-a11y-scan",
   "version": "0.0.0",
   "private": true,
-  "description": "axe (WCAG 2.1 A/AA) and keyboard checks of every page and Zinger phase in a real local game. See docs/VERIFICATION.md.",
+  "description": "axe (WCAG 2.1 A/AA) and keyboard checks of every page and sonk phase in a real local game. See docs/VERIFICATION.md.",
   "type": "module",
   "scripts": {
     "scan": "node scan.mjs"

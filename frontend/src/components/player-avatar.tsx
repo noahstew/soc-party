@@ -11,7 +11,7 @@ export function PlayerAvatar({
     <span className="block size-full overflow-hidden rounded-sm">
       <Image
         key={avatarId}
-        src={`/zinger/players/${avatarId}.png`}
+        src={`/sonk/players/${avatarId}.png`}
         alt={`${name} avatar`}
         width={88}
         height={88}

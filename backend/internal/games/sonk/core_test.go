@@ -1,4 +1,4 @@
-package zinger
+package sonk
 
 import (
 	"example.com/soc-party/backend/internal/games"

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import type { GameState, Player } from "@/lib/protocol";
 import { PlayerAvatar } from "@/components/player-avatar";
-import { zingerEffects } from "@/lib/sound-effects";
+import { sonkEffects } from "@/lib/sound-effects";
 import { useConfetti } from "./confetti";
 import {
   ceremonyElapsed,
@@ -50,10 +50,10 @@ export function GameOver({
   const present = new Set(ranked.map((player) => player.rank));
   const { stage, initial } = useCueStage(
     [
-      { at: 500, sound: present.has(3) ? zingerEffects.third : null },
-      { at: 2000, sound: present.has(2) ? zingerEffects.second : null },
-      { at: 3500, sound: present.has(1) ? zingerEffects.drumroll : null },
-      { at: 5000, sound: present.has(1) ? zingerEffects.first : null },
+      { at: 500, sound: present.has(3) ? sonkEffects.third : null },
+      { at: 2000, sound: present.has(2) ? sonkEffects.second : null },
+      { at: 3500, sound: present.has(1) ? sonkEffects.drumroll : null },
+      { at: 5000, sound: present.has(1) ? sonkEffects.first : null },
       { at: 7500 },
     ],
     ceremonyElapsed(state, ranked.map((p) => `${p.id}:${p.score}`).join("|")),

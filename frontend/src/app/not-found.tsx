@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "This page does not exist. Head home to create or join a room.",
 };
 
-// Styled as a Zinger prompt and its losing answer.
+// Styled as a sonk prompt and its losing answer.
 export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-xl flex-col items-center justify-center gap-8 px-4 py-10 text-center sm:px-6">

@@ -14,8 +14,8 @@ const labels: Record<GamePhase, string> = {
 };
 
 /** Tab title for the current phase, action first so it survives narrow tabs. */
-export function zingerTitle({ phase, round }: GameState): string {
-  if (phase === "game_over") return `${labels[phase]} · Zinger`;
+export function sonkTitle({ phase, round }: GameState): string {
+  if (phase === "game_over") return `${labels[phase]} · sonk`;
   const stage = phase.startsWith("final_") ? "Final round" : `Round ${round}`;
-  return `${labels[phase]} · ${stage} · Zinger`;
+  return `${labels[phase]} · ${stage} · sonk`;
 }

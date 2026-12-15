@@ -10,20 +10,20 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Countdown } from "./countdown";
-import { playSoundEffect, zingerEffects } from "@/lib/sound-effects";
-import { ZingerLogo } from "@/components/zinger-logo";
+import { playSoundEffect, sonkEffects } from "@/lib/sound-effects";
+import { SonkLogo } from "@/components/sonk-logo";
 
 import {
   RevealScene,
   useVotingMotion,
   useVotingOpen,
   useVotingScene,
-} from "./zinger-scene";
-import { Intro, Scoreboard } from "./zinger-rounds";
+} from "./sonk-scene";
+import { Intro, Scoreboard } from "./sonk-rounds";
 import { INTRO_MS, phaseElapsed, resetCeremony } from "./motion";
 import { Pop } from "./pop";
 import { Slab } from "./slab";
-import { GameOver } from "./zinger-podium";
+import { GameOver } from "./sonk-podium";
 
 /**
  * What a screen reader hears when the phase changes. Intros are covered by the round
@@ -51,7 +51,7 @@ function phaseAnnouncement(state: GameState): string {
   }
 }
 
-export function ZingerGame({
+export function SonkGame({
   state,
   youId,
   ownerId,
@@ -75,7 +75,7 @@ export function ZingerGame({
       lastIntroRound.current = state.round;
       // A reconnect mid-intro has already missed the start; stay quiet.
       if (phaseElapsed(state, INTRO_MS) < 1000)
-        playSoundEffect(zingerEffects.roundStart);
+        playSoundEffect(sonkEffects.roundStart);
     }
     if (state.phase !== "game_over") resetCeremony();
     // Snapshots within a phase must not retrigger either effect.
@@ -90,7 +90,7 @@ export function ZingerGame({
         "submit_answer",
       ].includes(message.type)
     )
-      playSoundEffect(zingerEffects.select);
+      playSoundEffect(sonkEffects.select);
     onSend(message);
   };
   const waiting = state.players.filter(
@@ -116,7 +116,7 @@ export function ZingerGame({
           <header className="-mb-3 flex h-8 items-center justify-between gap-4 pr-9 sm:mb-0 sm:h-20 sm:pr-0">
             <div className="flex items-center gap-2 sm:gap-4">
               <h1>
-                <ZingerLogo compact />
+                <SonkLogo compact />
               </h1>
               {/* One text node that outlives phases: announced once per round change. */}
               <p
@@ -271,7 +271,7 @@ function FinalVoting({
               className="h-auto min-h-14 flex-col gap-0.5 p-2 text-sm whitespace-normal break-words sm:min-h-20 sm:p-4 sm:text-base"
               onClick={() => {
                 if (selected.length >= max) return;
-                playSoundEffect(zingerEffects.select);
+                playSoundEffect(sonkEffects.select);
                 setSelected((current) => [...current, answer.id]);
               }}
             >

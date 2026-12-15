@@ -1,5 +1,5 @@
 // Accessibility checks against a running local stack: axe (WCAG 2.1 A and AA rules) on
-// every page and every Zinger phase, plus scripted keyboard, focus, live-region and
+// every page and every sonk phase, plus scripted keyboard, focus, live-region and
 // reduced-motion checks. Method and results: docs/VERIFICATION.md.
 //
 //   cd scripts/a11y-scan && npm ci && npx playwright install chromium
@@ -236,7 +236,7 @@ async function staticPages(browser) {
     });
     const page = await context.newPage();
     await page.addInitScript(instrument);
-    for (const path of ["/", "/games/zinger", "/privacy", "/terms", "/nope"]) {
+    for (const path of ["/", "/games/sonk", "/privacy", "/terms", "/nope"]) {
       await page.goto(`${args.frontend}${path}`);
       await page.waitForLoadState("networkidle");
       await axe(page, `${device} ${path}`);

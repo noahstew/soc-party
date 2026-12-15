@@ -16,13 +16,19 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
+// GameDatabase is the physical name of the game content database. It keeps the game's
+// former name: the game is now sonk (game ID "sonk"), but renaming a PostgreSQL
+// database needs every other connection to it closed, which the backend still serving
+// during a deploy would block. See docs/DECISIONS.md, "Rename Zinger to sonk".
+const GameDatabase = "zinger"
+
 // GameURL uses the same PostgreSQL instance and credentials, with a distinct database.
 func GameURL(platformURL string) (string, error) {
 	u, err := url.Parse(platformURL)
 	if err != nil || u == nil || u.Host == "" || (u.Scheme != "postgres" && u.Scheme != "postgresql") {
 		return "", fmt.Errorf("invalid database URL")
 	}
-	u.Path = "/zinger"
+	u.Path = "/" + GameDatabase
 	u.RawPath = ""
 	return u.String(), nil
 }
@@ -37,8 +43,9 @@ func Migrate(ctx context.Context, platformURL, platformDir, gameDir string) erro
 	if err != nil {
 		return err
 	}
-	// Fixed identifiers; these statements cannot run inside a goose transaction.
-	// Existing installs keep their data by renaming the legacy wit_parade database.
+	// Fixed identifiers (they match GameDatabase); these statements cannot run inside a
+	// goose transaction. Existing installs keep their data by renaming the older
+	// wit_parade database.
 	var legacy, current bool
 	err = conn.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'wit_parade'), EXISTS (SELECT 1 FROM pg_database WHERE datname = 'zinger')").Scan(&legacy, &current)
 	if err != nil {

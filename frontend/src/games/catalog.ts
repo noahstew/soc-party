@@ -15,13 +15,13 @@ export type GameInfo = {
 
 export const games: GameInfo[] = [
   {
-    id: "zinger",
-    title: "Zinger",
+    id: "sonk",
+    title: "sonk",
     tagline: "The funny-answer party game",
     description:
-      "Answer ridiculous prompts, then vote for the funniest reply. Zinger is a free online party game for 3 to 8 players, each on their own device.",
+      "Answer ridiculous prompts, then vote for the funniest reply. sonk is a free online party game for 3 to 8 players, each on their own device.",
     genre: "Party game",
-    logo: "/zinger/logo.png",
+    logo: "/sonk/logo.png",
     minPlayers: 3,
     maxPlayers: 8,
     steps: [
@@ -30,7 +30,7 @@ export const games: GameInfo[] = [
         text: "Pick a name, create a room and send the link to your friends. You need 3 to 8 players.",
       },
       {
-        title: "Write your zingers",
+        title: "Write your best answers",
         text: "In rounds 1 and 2 everyone gets two prompts. Each prompt goes to two players, and you have 45 characters to be funnier than your rival.",
       },
       {
@@ -44,7 +44,7 @@ export const games: GameInfo[] = [
     ],
     faq: [
       {
-        question: "Is Zinger free?",
+        question: "Is sonk free?",
         answer: "Yes. It is free to play and you do not need an account.",
       },
       {
@@ -54,7 +54,7 @@ export const games: GameInfo[] = [
       },
       {
         question: "How many people can play?",
-        answer: "Zinger needs at least 3 players and supports up to 8.",
+        answer: "sonk needs at least 3 players and supports up to 8.",
       },
     ],
   },

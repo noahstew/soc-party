@@ -46,7 +46,11 @@ describe("home help", () => {
     expect(help).toHaveTextContent(/Create a room, share the link/);
     expect(help).toHaveTextContent(/type the six-character code/);
     expect(help).toHaveTextContent(/Got a link\? Open it/);
-    for (const game of games) expect(help).not.toHaveTextContent(game.title);
+    // The game "sonk" shares its name with the sonk.party brand, which the help does name.
+    for (const game of games)
+      expect(help).not.toHaveTextContent(
+        new RegExp(`\\b${game.title}\\b(?!\\.party)`, "i"),
+      );
     expect(within(help).queryByRole("link")).not.toBeInTheDocument();
   });
 

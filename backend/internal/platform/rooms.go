@@ -20,7 +20,7 @@ import (
 	"unicode/utf8"
 
 	"example.com/soc-party/backend/internal/games"
-	"example.com/soc-party/backend/internal/games/zinger"
+	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/protocol"
 )
 
@@ -101,7 +101,7 @@ type Registry struct {
 	usage    *Usage // anonymous totals; atomic counters only, no I/O
 }
 
-type PromptSource func(context.Context, []string) ([]zinger.Prompt, error)
+type PromptSource func(context.Context, []string) ([]sonk.Prompt, error)
 
 func NewRegistry(repo Repository, catalog CatalogSource) *Registry {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -481,7 +481,7 @@ func (r *Registry) Subscribe(ctx context.Context, code, token string) (string, <
 		p.Connected = true
 		p.Seen = r.now()
 		if s.Status == "playing" {
-			if err := r.applyGame(s, zinger.Presence{PlayerID: p.ID, Connected: true}); err != nil {
+			if err := r.applyGame(s, sonk.Presence{PlayerID: p.ID, Connected: true}); err != nil {
 				return nil, err
 			}
 		}
@@ -506,7 +506,7 @@ func (r *Registry) Disconnect(code, id string, ch <-chan []byte) {
 				s.Members[i].Connected = false
 				s.Members[i].Seen = r.now()
 				if s.Status == "playing" {
-					_ = r.applyGame(s, zinger.Presence{PlayerID: id})
+					_ = r.applyGame(s, sonk.Presence{PlayerID: id})
 				}
 			}
 		}
@@ -523,7 +523,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 		}
 	}
 
-	var loaded []zinger.Prompt
+	var loaded []sonk.Prompt
 	if kind == "start_game" {
 		value, err := r.call(ctx, code, func(s *Record, _ map[string]chan []byte) (any, error) {
 			p, err := authenticate(s, token)
@@ -573,7 +573,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			return touch{}, nil
 		case "leave_room":
 			if s.Status == "playing" {
-				if err := r.applyGame(s, zinger.Presence{PlayerID: p.ID, Left: true}); err != nil {
+				if err := r.applyGame(s, sonk.Presence{PlayerID: p.ID, Left: true}); err != nil {
 					return nil, err
 				}
 			}
@@ -592,7 +592,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			for i := range s.Members {
 				if s.Members[i].ID == id && s.Members[i].Status == "active" {
 					if s.Status == "playing" {
-						if err := r.applyGame(s, zinger.Presence{PlayerID: id, Left: true}); err != nil {
+						if err := r.applyGame(s, sonk.Presence{PlayerID: id, Left: true}); err != nil {
 							return nil, err
 						}
 					}
@@ -658,10 +658,10 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			if !ok {
 				return nil, ErrUnavailable
 			}
-			players := []zinger.Player{}
+			players := []sonk.Player{}
 			for _, member := range s.Members {
 				if member.Status == "active" && member.Connected {
-					players = append(players, zinger.Player{ID: member.ID, Name: member.Name, Connected: true})
+					players = append(players, sonk.Player{ID: member.ID, Name: member.Name, Connected: true})
 				}
 			}
 			var seed [16]byte
@@ -669,7 +669,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 				return nil, ErrUnavailable
 			}
 			rng := mathrand.New(mathrand.NewPCG(binary.LittleEndian.Uint64(seed[:8]), binary.LittleEndian.Uint64(seed[8:])))
-			next, effects, err := module.Transition(nil, zinger.Start{Players: players, Prompts: loaded}, games.Input{Now: r.now(), Random: rng})
+			next, effects, err := module.Transition(nil, sonk.Start{Players: players, Prompts: loaded}, games.Input{Now: r.now(), Random: rng})
 			if err != nil {
 				return nil, err
 			}
@@ -678,34 +678,34 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			s.GameDeadline = deadline(effects)
 		case "update_draft", "submit_answer":
 			if s.Status != "playing" {
-				return nil, zinger.WrongPhase
+				return nil, sonk.WrongPhase
 			}
 			if kind == "update_draft" && r.now().Sub(p.DraftAt) < 100*time.Millisecond {
-				return nil, zinger.Code("rate_limited")
+				return nil, sonk.Code("rate_limited")
 			}
 			d := payload.(*protocol.Draft)
-			if err := r.applyGame(s, zinger.AnswerIntent{PlayerID: p.ID, PromptID: d.PromptID, Text: d.Text, Submit: kind == "submit_answer"}); err != nil {
+			if err := r.applyGame(s, sonk.AnswerIntent{PlayerID: p.ID, PromptID: d.PromptID, Text: d.Text, Submit: kind == "submit_answer"}); err != nil {
 				return nil, err
 			}
 			p.DraftAt = r.now()
 		case "cast_vote", "update_vote":
 			v := payload.(*protocol.Vote)
-			var event any = zinger.VoteIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
+			var event any = sonk.VoteIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
 			if kind == "update_vote" {
-				event = zinger.VoteDraftIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
+				event = sonk.VoteDraftIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
 			}
 			if err := r.applyGame(s, event); err != nil {
 				return nil, err
 			}
 		case "submit_final_votes":
 			v := payload.(*protocol.FinalVotes)
-			if err := r.applyGame(s, zinger.FinalVoteIntent{PlayerID: p.ID, AnswerIDs: v.AnswerIDs}); err != nil {
+			if err := r.applyGame(s, sonk.FinalVoteIntent{PlayerID: p.ID, AnswerIDs: v.AnswerIDs}); err != nil {
 				return nil, err
 			}
 		case "return_to_lobby":
-			state, ok := s.GameState.(*zinger.State)
-			if !ok || state.Phase != zinger.GameOver {
-				return nil, zinger.WrongPhase
+			state, ok := s.GameState.(*sonk.State)
+			if !ok || state.Phase != sonk.GameOver {
+				return nil, sonk.WrongPhase
 			}
 			if s.OwnerID != p.ID {
 				return nil, ErrForbidden
@@ -723,7 +723,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 
 func deadline(effects []any) time.Time {
 	for _, effect := range effects {
-		if scheduled, ok := effect.(zinger.Schedule); ok {
+		if scheduled, ok := effect.(sonk.Schedule); ok {
 			return scheduled.At
 		}
 	}
@@ -748,7 +748,7 @@ func (r *Registry) cleanup(s *Record) {
 		p := &s.Members[i]
 		if p.Status == "active" && !p.Connected && now.Sub(p.Seen) >= Grace {
 			if s.Status == "playing" {
-				_ = r.applyGame(s, zinger.Presence{PlayerID: p.ID, Left: true})
+				_ = r.applyGame(s, sonk.Presence{PlayerID: p.ID, Left: true})
 			}
 			p.Status = "left"
 		}
@@ -834,7 +834,7 @@ func (r *Registry) run(a *actor, s Record) {
 		case <-gameTimerC:
 			gameTimerC = nil
 			next := s
-			if err := r.applyGame(&next, zinger.Tick{}); err == nil {
+			if err := r.applyGame(&next, sonk.Tick{}); err == nil {
 				prev := s
 				s = next
 				r.observeUsage(&usage, prev, s)

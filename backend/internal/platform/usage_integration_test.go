@@ -82,7 +82,7 @@ func TestPostgresUsageMigrationHoldsNoIdentifiers(t *testing.T) {
 	// Hours must be whole UTC hours, and a finished game needs its length.
 	for _, bad := range []string{
 		`INSERT INTO usage_hours (hour) VALUES ('2026-12-14 12:30:00+00')`,
-		`INSERT INTO usage_games (id, game_id, started_hour, players, replay, finished) VALUES (repeat('a', 32), 'zinger', '2026-12-14 12:00:00+00', 3, false, true)`,
+		`INSERT INTO usage_games (id, game_id, started_hour, players, replay, finished) VALUES (repeat('a', 32), 'sonk', '2026-12-14 12:00:00+00', 3, false, true)`,
 		`INSERT INTO usage_now (singleton, sampled_at, players, rooms, games, room_limit) VALUES (false, now(), 0, 0, 0, 256)`,
 	} {
 		if _, err := tx.Exec(ctx, "SAVEPOINT bad"); err != nil {
@@ -171,12 +171,12 @@ func TestPostgresUsageSavesAndReports(t *testing.T) {
 	first := strings.Repeat("1", 32)
 	second := strings.Repeat("2", 32)
 	old := strings.Repeat("3", 32)
-	start(UsageGameStart{ID: first, GameID: "zinger", StartedHour: hour, Players: 3, PackSlugs: []string{"original", "nsfw"}})
-	start(UsageGameStart{ID: first, GameID: "zinger", StartedHour: hour, Players: 8, PackSlugs: []string{"nsfw"}})
+	start(UsageGameStart{ID: first, GameID: "sonk", StartedHour: hour, Players: 3, PackSlugs: []string{"original", "nsfw"}})
+	start(UsageGameStart{ID: first, GameID: "sonk", StartedHour: hour, Players: 8, PackSlugs: []string{"nsfw"}})
 	finish(first, 2*time.Minute)
 	finish(first, time.Hour)
-	start(UsageGameStart{ID: second, GameID: "zinger", StartedHour: hour, Players: 4, PackSlugs: []string{"original"}, Replay: true})
-	start(UsageGameStart{ID: old, GameID: "zinger", StartedHour: hour.Add(-40 * 24 * time.Hour), Players: 5, PackSlugs: []string{"old"}})
+	start(UsageGameStart{ID: second, GameID: "sonk", StartedHour: hour, Players: 4, PackSlugs: []string{"original"}, Replay: true})
+	start(UsageGameStart{ID: old, GameID: "sonk", StartedHour: hour.Add(-40 * 24 * time.Hour), Players: 5, PackSlugs: []string{"old"}})
 	finish(strings.Repeat("9", 32), time.Minute) // unknown record: ignored
 	var games, finished, length int
 	if err := tx.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE finished), coalesce(max(length_seconds), 0) FROM usage_games WHERE id IN ($1, $2)`, first, second).Scan(&games, &finished, &length); err != nil {
