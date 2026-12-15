@@ -27,6 +27,9 @@ describe("terms page", () => {
         screen.getByRole("heading", { name: heading }),
       ).toBeInTheDocument();
     expect(screen.getByText(/does not show ads today/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/laws of the Province of Saskatchewan/),
+    ).toBeInTheDocument();
     for (const link of screen.getAllByRole("link", {
       name: "support@sonk.party",
     }))

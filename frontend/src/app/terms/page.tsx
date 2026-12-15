@@ -126,8 +126,8 @@ export default function TermsPage() {
 
       <LegalSection title="Governing law">
         <p>
-          These terms are governed by the laws of Canada and of the province in
-          which the operator resides.
+          These terms are governed by the laws of the Province of Saskatchewan
+          and the federal laws of Canada that apply there.
         </p>
       </LegalSection>
 

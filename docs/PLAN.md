@@ -303,9 +303,8 @@ alone do not constitute a deployment or a completed playtest.
   dropped connection was not retried, and the game screen had no Reconnect button
   (found and fixed 2026-12-14).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
-- [ ] Owner: confirm the governing-law province and the operator name or legal entity for the
-  Terms. `/terms` currently says "an independent project based in Canada" and "the laws of
-  Canada and of the province in which the operator resides" (#15, 2026-12-14).
+- [x] Owner: governing law is Saskatchewan. No personal name is published; the operator is
+  "sonk.party" and support@sonk.party is the privacy contact (#15, 2026-12-14).
 - [x] Owner decision: rename the NSFW pack "Mature (18+)" and replace its prompt that named a
   real person; see [SAFETY.md](SAFETY.md#prompt-pack-review-for-13) (#18, 2026-12-14).
   Production shows the new title and prompt only after the seed is re-run on release.

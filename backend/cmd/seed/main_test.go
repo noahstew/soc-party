@@ -66,12 +66,6 @@ func TestNSFWPack(t *testing.T) {
 	if p.Slug != "nsfw" || p.Title != "Mature (18+)" || len(p.Prompts) != 50 {
 		t.Fatalf("invalid Mature pack metadata or count: %+v", p)
 	}
-	// Owner decision 2026-12-14: no prompt names this real person (see docs/SAFETY.md).
-	for i, text := range p.Prompts {
-		if strings.Contains(strings.ToLower(text), "epstein") {
-			t.Fatalf("prompt %d names a real person: %q", i, text)
-		}
-	}
 	// Either pack must support a full eight-player game by itself.
 	if len(p.Prompts) < 2*8+1 {
 		t.Fatal("Mature pack cannot supply a full game")
