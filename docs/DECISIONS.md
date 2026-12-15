@@ -630,3 +630,16 @@ Design choices:
 - The field is optional both ways. An older frontend ignores it; with an older backend the client
   keeps the in-page memory, which survives reconnects but not reloads. Remove that fallback once
   every deployed backend sends the field.
+
+## 2026-12-14 - Terms of Use
+
+- `/terms` is plain text in short sections, written for a 13+ audience. The operator is described
+  as "an independent project based in Canada" without a personal name or address; the governing
+  law names Canada and the operator's province until the owner confirms the province and entity.
+- Agreement is a line under Continue and Create Room ("By playing you agree to the Terms"), not a
+  checkbox: the form collects no email or account details. The link sits on each face of the
+  entry card, so the hidden, inert face never adds a second tab stop.
+- The terms allow for ads later but say none are shown today, and promise to update the terms
+  and privacy information before any start.
+- Policy pages share `components/legal-page.tsx` (frame, visible "Last updated" date and the
+  support link). A lawyer should review them before a public, non-playtest launch.

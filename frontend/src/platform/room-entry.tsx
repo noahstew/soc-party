@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,22 @@ type RoomEntryProps = {
   onContinue?: () => void;
   onEnter: (action: "create" | "join") => void;
 };
+
+// No checkbox: the form collects no email or account details.
+function PlayAgreement() {
+  return (
+    <p className="text-center text-sm text-muted-foreground">
+      By playing you agree to the{" "}
+      <Link
+        href="/terms"
+        className="text-foreground underline hover:text-main-ink"
+      >
+        Terms
+      </Link>
+      .
+    </p>
+  );
+}
 
 const inputStyle =
   "mt-3 w-full rounded-base border-2 border-border bg-input-background px-4 py-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-background disabled:cursor-not-allowed disabled:opacity-60";
@@ -138,6 +155,7 @@ export function RoomEntry({
                 />
               </svg>
             </Button>
+            <PlayAgreement />
           </form>
         </Card>
         <Card
@@ -225,6 +243,7 @@ export function RoomEntry({
             >
               Create Room
             </Button>
+            <PlayAgreement />
           </form>
         </Card>
       </div>
