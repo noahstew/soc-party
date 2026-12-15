@@ -138,7 +138,7 @@ func (s *State) tick(now time.Time) {
 		return
 	}
 	if at := lowDeadline(s); !at.IsZero() && !now.Before(at) {
-		s.end()
+		s.end(now)
 		return
 	}
 	if s.Phase == FinalVoting && !s.IdleAt.IsZero() && !now.Before(s.IdleAt) {
@@ -158,7 +158,7 @@ func (s *State) tick(now time.Time) {
 	case FinalVoting:
 		s.revealFinal(now)
 	case FinalReveal:
-		s.end()
+		s.end(now)
 	case RoundIntro:
 		s.enter(Answering, now, s.Config.Answering)
 	case MatchupReveal:

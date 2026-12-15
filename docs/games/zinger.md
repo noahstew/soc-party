@@ -97,8 +97,8 @@ out of their top edge with a small overshoot, and the waiting line's slot is alw
 shifts nothing; its count bumps as it changes.
 
 Snapshots never replay motion or sound. A scene mounted mid-phase (reconnect) skips entrances
-already past, using the server deadline; the podium resumes from an in-memory clock, so a full
-page reload replays it. Reduced motion shows the same content in the same order with no
+already past, using the server deadline; the podium uses the server's end time, so a reconnect or
+page reload continues it (or shows final scores) instead of replaying it. Reduced motion shows the same content in the same order with no
 spatial motion, timelines or confetti. Leaving a scene kills its timelines, timers and confetti.
 
 ## Phone layout

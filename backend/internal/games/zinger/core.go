@@ -97,6 +97,7 @@ type State struct {
 	Phase                      Phase
 	Round, MatchIndex          int
 	Deadline, LowSince, IdleAt time.Time
+	EndedAt                    time.Time // when the game reached GameOver
 	Players                    []Player
 	Rounds                     [2][]Matchup
 	FinalPrompt                Prompt

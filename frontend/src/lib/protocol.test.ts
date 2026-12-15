@@ -74,12 +74,19 @@ describe("game state protocol", () => {
 
   it("accepts a valid player projection", () =>
     expect(isGameState(state)).toBe(true));
+  it("accepts a game-over end time and its absence (older servers)", () => {
+    const over = { ...state, phase: "game_over", prompts: undefined };
+    expect(isGameState({ ...over, endedAtMs: 400 })).toBe(true);
+    expect(isGameState(over)).toBe(true);
+  });
   it.each([
     { phase: "secret_phase" },
     { round: 4 },
     { serverNowMs: "500" },
     { players: [{ ...state.players[0], score: "zero" }] },
     { prompts: [{ id: "prompt", text: "Prompt" }] },
+    { endedAtMs: "400" },
+    { endedAtMs: Number.NaN },
   ])("rejects malformed game state: %j", (change) => {
     expect(isGameState({ ...state, ...change })).toBe(false);
   });

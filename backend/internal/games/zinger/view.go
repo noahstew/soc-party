@@ -40,6 +40,7 @@ type GameView struct {
 	MultiplierPermille int          `json:"multiplierPermille"`
 	DeadlineMs         int64        `json:"deadlineMs,omitempty"`
 	ServerNowMs        int64        `json:"serverNowMs"`
+	EndedAtMs          int64        `json:"endedAtMs,omitempty"`
 	Players            []PlayerView `json:"players"`
 	Prompts            []PromptView `json:"prompts,omitempty"`
 	Prompt             *PromptView  `json:"prompt,omitempty"`
@@ -65,6 +66,9 @@ func (s *State) View(playerID string, now time.Time) (GameView, error) {
 	}
 	if s.NextTick().IsZero() {
 		v.DeadlineMs = 0
+	}
+	if s.Phase == GameOver && !s.EndedAt.IsZero() {
+		v.EndedAtMs = s.EndedAt.UnixMilli()
 	}
 	for _, p := range s.Players {
 		v.Players = append(v.Players, PlayerView{

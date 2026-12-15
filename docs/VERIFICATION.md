@@ -813,3 +813,17 @@ optional `RENDER_API_KEY` path, and a rollback.
   one branch, no snapshots.
 - Reviewed every backend log call: none logs names, answers, votes, codes or tokens.
 - Not verified: the purge on the deployed Render backend (it runs after the next release).
+
+## Podium after a page reload (2026-12-14, #37)
+
+- Local Docker stack, headless Chromium. Three scripted players played a full game over the
+  real API; the browser took over one player's session during the final reveal.
+- Before the fix: after the ceremony ended, a reload showed "The podium" again (replayed).
+- After the fix: the first load played from "Here come your champions…"; a reload about 2.6 s
+  in resumed at "And your winner is…" with third and second already standing; a reload after
+  the ceremony showed "Final scores" directly.
+- Regression tests: Go `TestGameOverViewCarriesEndTime` (both ways a game ends), protocol
+  mirror tests, and frontend reload tests (mid-ceremony, after it, server clock far from the
+  local clock, and a later game playing in full). The two reload tests fail without the fix.
+- Not verified: sound and confetti by ear and eye (covered by tests), real phones, Safari and
+  Firefox.

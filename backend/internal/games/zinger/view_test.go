@@ -81,3 +81,46 @@ func TestRevealAndFinalViews(t *testing.T) {
 		t.Fatalf("wrong final choices: %+v", v)
 	}
 }
+
+func TestGameOverViewCarriesEndTime(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		end  func(t *testing.T) (*State, time.Time)
+	}{
+		{"final reveal ends", func(t *testing.T) (*State, time.Time) {
+			s := finalVoting(t, 3)
+			s = apply(t, s, Tick{}, s.Deadline)
+			at := s.Deadline.Add(250 * time.Millisecond)
+			return apply(t, s, Tick{}, at), at
+		}},
+		{"too few players", func(t *testing.T) (*State, time.Time) {
+			s := answering(t, 3)
+			for _, pid := range []string{"p1", "p2"} {
+				s = apply(t, s, Presence{PlayerID: pid}, input().Now)
+			}
+			at := s.LowSince.Add(s.Config.Grace)
+			return apply(t, s, Tick{}, at), at
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, at := tc.end(t)
+			if s.Phase != GameOver {
+				t.Fatal(s.Phase)
+			}
+			// A later snapshot (a reload) still reports when the game ended.
+			v, err := s.View("p0", at.Add(9*time.Second))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if v.EndedAtMs != at.UnixMilli() || v.ServerNowMs-v.EndedAtMs != 9000 || v.DeadlineMs != 0 {
+				t.Fatalf("end time %+v, want %d", v, at.UnixMilli())
+			}
+		})
+	}
+	s := finalVoting(t, 3)
+	v, _ := s.View("p0", input().Now)
+	data, _ := json.Marshal(v)
+	if v.EndedAtMs != 0 || strings.Contains(string(data), "endedAtMs") {
+		t.Fatalf("end time before game over: %s", data)
+	}
+}
