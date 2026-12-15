@@ -64,6 +64,13 @@ instead, and the session stays valid. Every status other than 1008 keeps the ses
 The HTTP reconnect intent follows the same rule: 404 (room gone) and 401 (seat or token not
 valid) end the session; 5xx and 429 do not.
 
+A successful reconnect rotates the token: the reply carries a new one. If that reply is lost,
+retry with the token you sent. The reconnect intent (and only it) still accepts the previous
+token for 2 minutes after the rotation, and answers with the same seat and another new token.
+The previous token stops working as soon as the new one is used anywhere (`session_auth`, a
+command or another reconnect), when the 2 minutes end (retries do not extend them), or when
+the seat is kicked, leaves or expires.
+
 ## Server messages
 
 `lobby_state` carries the per-player lobby projection. Each member includes `avatarId` (1–8), assigned randomly on create/join and preserved on reconnect. Avatar changes persist before broadcasting to all room subscribers. `game_state` carries

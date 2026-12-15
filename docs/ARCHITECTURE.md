@@ -65,7 +65,7 @@ flowchart LR
 | --- | --- |
 | Room code | 6 characters from a CSPRNG |
 | Players | 3 to 8; no new players once a game starts |
-| Reconnect grace | 60 seconds; the token rotates on HTTP reconnect |
+| Reconnect grace | 60 seconds; the token rotates on HTTP reconnect, and the reconnect intent accepts the previous token for 2 minutes until the new one is used |
 | Idle room | Closed after 30 minutes without activity |
 | Maximum lifetime | 2 hours |
 

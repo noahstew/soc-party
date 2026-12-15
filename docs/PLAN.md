@@ -326,10 +326,12 @@ alone do not constitute a deployment or a completed playtest.
   retry for up to 90 seconds behind a "Reconnecting…" state. The backend no longer closes
   with 1008 when it cannot check a session. Verified in a browser against a stopped and a
   paused backend; evidence in [VERIFICATION.md](VERIFICATION.md).
-- [ ] A reconnect whose success response is lost (the connection drops after the server
+- [x] A reconnect whose success response is lost (the connection drops after the server
   rotated the token) leaves the client with the old token, which the next try reports as 401,
   so the seat is cleared. Rare; consider accepting the previous token for a short time
-  (found 2026-12-14).
+  (found 2026-12-14). Fixed 2026-12-15: the reconnect intent also accepts the seat's previous
+  token for 2 minutes, until the new token is first used, and rotates again; see
+  [DECISIONS.md](DECISIONS.md).
 - [x] `TestClientRoomLimit` (`internal/platform/client_test.go:57`) failed once in CI's
   integration step with "room not found or expired" on `leave_room`, then passed on rerun
   of the same commit (#75). Find the race and fix it (found 2026-12-14).

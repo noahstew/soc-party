@@ -344,11 +344,13 @@ func TestLobbyAuthorizationReconnectAndRevocation(t *testing.T) {
 	if resumed.Token == guest.Token || resumed.Lobby.YouID != guestID {
 		t.Fatal("rotation lost identity")
 	}
-	if _, err := r.Reconnect(ctx, code, guest.Token); !errors.Is(err, ErrUnauthorized) {
-		t.Fatalf("old token reusable: %v", err)
-	}
+	// The old token stays usable for a lost reply's retry until the new one is used
+	// (see previous_token_test.go); after that it must not work.
 	if _, _, err := r.Subscribe(ctx, code, resumed.Token); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := r.Reconnect(ctx, code, guest.Token); !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("old token reusable: %v", err)
 	}
 	if err := r.Command(ctx, code, owner.Token, "kick_player", &protocol.Kick{PlayerID: guestID}); err != nil {
 		t.Fatal(err)

@@ -34,6 +34,12 @@ var (
 )
 
 const Grace = time.Minute
+
+// PreviousTokenWindow is how long the reconnect intent still accepts a seat's previous
+// token after rotating it, in case the reply carrying the new token was lost. It
+// outlasts the client's 90-second retry budget. The window starts at the rotation and is
+// never extended, and the previous token stops working as soon as the new one is used.
+const PreviousTokenWindow = 2 * time.Minute
 const Lifetime = 2 * time.Hour
 const Idle = 30 * time.Minute
 const maxRooms = 256
@@ -52,9 +58,13 @@ type Member struct {
 	AvatarID         int
 	ID, Name, Status string
 	Hash             [32]byte
-	Connected        bool
-	Seen             time.Time
-	DraftAt          time.Time
+	// PrevHash is the hash of the token rotated away by the last reconnect, accepted only
+	// by Reconnect until PrevUntil. It is kept in memory only: live rooms end on restart.
+	PrevHash  [32]byte
+	PrevUntil time.Time
+	Connected bool
+	Seen      time.Time
+	DraftAt   time.Time
 }
 type Record struct {
 	SelectedPackSlugs         []string
@@ -361,6 +371,9 @@ func (r *Registry) persist(s Record) error {
 	}
 	return nil
 }
+
+// authenticate finds the active member holding token as its current token. Using the
+// current token proves the client has it, so the previous one stops working.
 func authenticate(s *Record, token string) (*Member, error) {
 	if len(token) != 64 {
 		return nil, ErrUnauthorized
@@ -369,10 +382,35 @@ func authenticate(s *Record, token string) (*Member, error) {
 	for i := range s.Members {
 		p := &s.Members[i]
 		if p.Status == "active" && subtle.ConstantTimeCompare(p.Hash[:], hash[:]) == 1 {
+			p.PrevHash, p.PrevUntil = [32]byte{}, time.Time{}
 			return p, nil
 		}
 	}
 	return nil, ErrUnauthorized
+}
+
+// authenticateReconnect is authenticate for the reconnect intent only. It also accepts a
+// member's previous token until its window ends, and reports whether it was that one.
+func authenticateReconnect(s *Record, token string, now time.Time) (*Member, bool, error) {
+	if len(token) != 64 {
+		return nil, false, ErrUnauthorized
+	}
+	hash := sha256.Sum256([]byte(token))
+	for i := range s.Members {
+		p := &s.Members[i]
+		if p.Status != "active" {
+			continue
+		}
+		current := subtle.ConstantTimeCompare(p.Hash[:], hash[:]) == 1
+		previous := subtle.ConstantTimeCompare(p.PrevHash[:], hash[:]) == 1
+		if current {
+			return p, false, nil
+		}
+		if previous && now.Before(p.PrevUntil) {
+			return p, true, nil
+		}
+	}
+	return nil, false, ErrUnauthorized
 }
 func project(s Record, you string) protocol.Lobby {
 	p := protocol.Lobby{Code: s.Code, OwnerID: s.OwnerID, YouID: you, GameID: s.GameID, Games: s.Games, SelectedPackSlugs: append([]string{}, s.SelectedPackSlugs...), MaxPlayers: s.MaxPlayers, ExpiresAt: s.Expires.UTC().Format(time.RFC3339), Players: []protocol.Player{}}
@@ -448,7 +486,7 @@ func (r *Registry) Reconnect(ctx context.Context, code, token string) (protocol.
 		return protocol.Session{}, err
 	}
 	value, err := r.call(ctx, code, func(s *Record, _ map[string]chan []byte) (any, error) {
-		p, err := authenticate(s, token)
+		p, previous, err := authenticateReconnect(s, token, r.now())
 		if err != nil {
 			return nil, err
 		}
@@ -456,6 +494,13 @@ func (r *Registry) Reconnect(ctx context.Context, code, token string) (protocol.
 			return nil, ErrUnauthorized
 		}
 		applyCatalog(s, games)
+		// The reply carrying next may be lost, so the presented token stays usable here
+		// for a while. A retry with the previous token keeps it, and its window, as is:
+		// it was never the client's newest token, and the window must not be renewable.
+		if !previous {
+			p.PrevHash = p.Hash
+			p.PrevUntil = r.now().Add(PreviousTokenWindow)
+		}
 		p.Hash = sha256.Sum256([]byte(next))
 		p.Seen = r.now()
 		s.Activity = r.now()
