@@ -937,3 +937,33 @@ optional `RENDER_API_KEY` path, and a rollback.
   historical DECISIONS/VERIFICATION/PLAN text and the rename notes.
 - Not verified: the production build and the deployed environment (the release runs the
   migration on Render).
+
+## 2026-12-14 - Reconnects keep the seat through outages
+
+- Root cause: on a reload, `room-lobby.tsx` cleared the saved session after any failed HTTP
+  reconnect except 429, so a 503, network error, timeout or non-JSON proxy page looked like an
+  expired room. The socket also gave up after three retries (6 seconds), and the backend closed
+  with 1008 ("session ended") when it could not load the catalog.
+- Now only 404/401 and close 1008 clear the session; everything else keeps it and retries
+  (1, 2, 3 s, then every 5 s, up to 90 s) behind a "Reconnecting…" state, then offers
+  Try again / Return home. Decision and the 90-second reasoning in DECISIONS.md.
+- Tests that fail without the fix: Go `TestSocketAuthCloseStatus` (1013 when the catalog is
+  unavailable, 1008 for a wrong token or missing room, and the seat still subscribes
+  afterwards); frontend reload tests for 503 (HTML body), `TypeError`, `TimeoutError` and 502
+  retrying with the same token, 429 honouring `Retry-After`, a waking server that then answers
+  404, the 90-second give-up with Try again, and a 403 that stops at once and Return home; a
+  socket test that keeps retrying through a minute of 1006 and clears on a later 1008. The
+  two socket give-up tests and the 429 reload test now assert the new schedule. 404 and 401
+  clearing tests (which also pass on the old code) and `reconnect.test.ts` guard the policy.
+- `make fmt` and `make check` passed (gofmt, go vet, golangci-lint 0 issues; ESLint, Prettier,
+  tsc; Go race tests; 213 frontend tests; sqlc drift).
+- Browser (Playwright Chromium, isolated stack `socparty-reconnect` on ports 3383/8383):
+  - Lobby, `docker compose stop backend` for 24 s: the footer showed "Reconnecting…", no
+    Reconnect button or error toast, and the session stayed saved for the whole outage. After
+    `start`, the restarted backend had no room; the next try got 1008 and the client returned
+    home with "Your room session ended", session cleared.
+  - Lobby, `docker compose pause backend`, then reload: the recovery card showed "Reconnecting
+    to room YQS3SZ…" while requests hung and timed out, session kept. After `unpause` (35 s),
+    the client rejoined the same room as the same player within 3 s with a rotated token.
+- Not verified: a real phone switching networks, the Render free host's actual cold start,
+  and the 90-second give-up in a browser (covered by unit tests with fake timers).

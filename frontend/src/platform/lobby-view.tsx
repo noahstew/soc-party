@@ -13,7 +13,7 @@ import type { ClientMessage, Lobby, Player } from "@/lib/protocol";
 type Tab = "lobby" | "room" | "game";
 type Props = {
   lobby: Lobby;
-  connection: "connecting" | "connected" | "disconnected";
+  connection: "connecting" | "connected" | "reconnecting" | "disconnected";
   shareURL: string;
   onCopyLink: () => void;
   onSend: (message: ClientMessage) => void;
@@ -410,7 +410,12 @@ export function LobbyView({
           </div>
         </div>
         <div className="flex justify-end border-t-2 border-border bg-input-background px-5 py-4 sm:px-7">
-          <div className="flex gap-3">
+          <div className="flex items-center gap-3">
+            {connection === "reconnecting" && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Reconnecting…
+              </p>
+            )}
             {connection === "disconnected" && (
               <Button onClick={onReconnect}>Reconnect</Button>
             )}

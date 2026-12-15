@@ -561,7 +561,8 @@ Design choices:
   not measurements, and are constants until a playtest shows a need to tune them.
 - Refused requests cost nothing, so retrying early never extends the wait.
 - The frontend keeps the saved session after a 429 and does not retry by itself. It asks the
-  player to reload after the wait.
+  player to reload after the wait. (Superseded for reconnects: see "Reconnects keep the seat
+  until the server says it is gone" below; it now waits for `Retry-After` and retries.)
 - The limiter is about 60 lines of standard library; `golang.org/x/time/rate` has no
   per-client expiry or size limit, so it was not added.
 
@@ -572,7 +573,9 @@ Design choices:
   limits, because the right total depends on the host's memory and CPU.
 - Over a cap, the server refuses before the upgrade instead of closing an accepted socket,
   which would cost the memory the cap protects. The browser then sees only close code 1006;
-  the client already backs off and stops after three retries, so it was not changed.
+  the client already backs off and stops after three retries, so it was not changed. (The
+  retry budget is now 90 seconds; see "Reconnects keep the seat until the server says it is
+  gone".)
 - The existing socket of a player who reconnects is not evicted early. The room actor
   closes it when the new one authenticates, and the caps leave room for the overlap.
 
@@ -796,3 +799,33 @@ earlier daily-only idea; this is not approval for third-party analytics or track
   infrastructure, not shown to players. Renaming a PostgreSQL database needs every other
   connection to it closed, which the old backend's pool prevents during a deploy, and it
   would also mean changing the Neon setup. Revisit only with a planned maintenance window.
+
+## 2026-12-14 - Reconnects keep the seat until the server says it is gone
+
+- Only the server's answer that the room or seat is gone clears the saved session: 404 (room
+  not found or expired) or 401 (seat revoked, expired or unknown token) from
+  `POST /api/rooms/{code}/reconnect`, and close status 1008 on the socket. These are the only
+  statuses the backend uses for that (`roomError` and `socket` in `internal/httpapi/rooms.go`).
+- Everything else keeps it: 5xx, 408, 429, a network error, a timeout, a response that is not
+  JSON, and any other socket close. Players on phones switch between Wi-Fi and mobile data, and
+  the free Render host sleeps and restarts on deploys, answering 503 or nothing for 30 to 60
+  seconds. Before, those failures on a reload looked like an expired room, so the player
+  rejoined as someone new and lost their score.
+- Other 4xx (400, 403 for a wrong origin, 409) stop retrying at once, because retrying cannot
+  fix them, but keep the session: they do not say it is gone.
+- Retries wait 1, 2 and 3 seconds, then every 5 seconds (the existing first steps, capped), and
+  stop once the next try would start more than **90 seconds** after the connection was lost; a
+  429's `Retry-After` is honoured within that budget. 90 seconds outlasts a Render cold start
+  (about 60 seconds) plus one 8-second request timeout, so a waking server answers within it.
+  It is also past the server's 60-second `Grace`, after which a dropped seat is revoked anyway:
+  a live server will have answered 401 or 1008 by then, so retrying longer could not save the
+  seat. The 24-hour purge only deletes closed rooms' records and does not extend a seat, so it
+  is no reason to retry for longer. A restart ends every live room; the first answer from the
+  restarted server is then 404 or 1008, and clearing is correct.
+- After the budget the session stays saved and the player gets Try again and Return home (or
+  Reconnect beside Leave room in the lobby, and Reconnect and Return home in a game). Return home
+  clears it on purpose.
+- The backend closed a socket with 1008 whenever subscribing failed, including when the catalog
+  could not be loaded (`ErrUnavailable`, such as a sleeping database) or the request timed out.
+  Those now close with 1013, which the protocol already documents as "session still valid", so
+  no message or field changed.

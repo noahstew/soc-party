@@ -73,10 +73,15 @@ func (a api) roomError(w http.ResponseWriter, err error) {
 		status = http.StatusForbidden
 	case errors.Is(err, platform.ErrConflict):
 		status = http.StatusConflict
-	case errors.Is(err, platform.ErrUnavailable), errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+	case transient(err):
 		status = http.StatusServiceUnavailable
 	}
 	respond(w, status, map[string]string{"error": err.Error()})
+}
+
+// transient reports a failure that says nothing about the room or the session.
+func transient(err error) bool {
+	return errors.Is(err, platform.ErrUnavailable) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 func (a api) roomIntent(w http.ResponseWriter, r *http.Request) {
 	if !a.origin(w, r) {
@@ -177,6 +182,11 @@ func (a api) socket(w http.ResponseWriter, r *http.Request) {
 	token := payload.(*protocol.Auth).Token
 	id, updates, err := a.rooms.Registry.Subscribe(ctx, code, token)
 	if err != nil {
+		if transient(err) {
+			// The session may still be valid, so the client keeps it and tries again.
+			_ = conn.Close(websocket.StatusTryAgainLater, "rooms temporarily unavailable")
+			return
+		}
 		_ = conn.Close(websocket.StatusPolicyViolation, "session expired")
 		return
 	}
