@@ -41,11 +41,17 @@ flowchart LR
   Game -->|new state + next deadline| Actor
   Actor -->|per-player view| Writer[Bounded socket writers]
   Actor -->|room and membership records| DB[(party database)]
+  Actor -->|counts, never blocks| Usage[Usage counters + bounded queue]
+  Usage -->|"one writer goroutine: each minute while rooms are open"| DB
 ```
 
 - The registry is the only mutable state shared between rooms. Its lock is never held
   during I/O: creating a room reserves a capacity slot and a code, saves without the lock,
   then publishes the room. A reserved code is "not found" until then.
+- The registry also owns the anonymous usage counters (`platform.Usage`): atomic numbers
+  and a bounded queue that drops records when full. Rooms report to them after a change is
+  saved, and one `platform.UsageWriter` goroutine writes them to the database. See
+  [Usage totals](#usage-totals).
 - The actor applies each request to a copy of the room and commits it only if the change
   is saved to the database.
 - Each player's update channel holds only the newest view, so a slow connection cannot
@@ -162,7 +168,7 @@ database name with `zinger`; the migrator creates it if needed.
 
 | Database | Tables in use | Present but unused |
 | --- | --- | --- |
-| `party` (platform) | `rooms`, `room_players` | Early `prompt_packs`, `prompts` |
+| `party` (platform) | `rooms`, `room_players`, `usage_hours`, `usage_games`, `usage_now` | Early `prompt_packs`, `prompts` |
 | `zinger` (game) | `prompt_packs`, `prompts` | `game_sessions`, `game_players`, `rounds`, `matchups`, `answers`, `votes` |
 
 ```mermaid
@@ -180,6 +186,31 @@ erDiagram
   (`platform.Purger`, at startup and every 15 minutes). Retention numbers:
   [DEPLOYMENT.md](DEPLOYMENT.md#data-retention).
 - IDs that cross the two databases have no foreign keys, so Go code must validate them.
+
+### Usage totals
+
+Anonymous totals for the owner (#35), read with the SQL in
+[usage.sql](../backend/queries/platform/usage.sql) (how: [DEPLOYMENT.md](DEPLOYMENT.md#usage-totals)).
+No table holds names, answers, room codes, room or player IDs or IP addresses, and none
+has a foreign key to `rooms`, so the purge never touches them. There is no HTTP endpoint.
+
+| Table | One row per | Written |
+| --- | --- | --- |
+| `usage_hours` | UTC hour with a room open: peak and summed per-minute samples of connected players, open rooms and active games; rooms created, players joined (not the creator, not reconnects) and rooms refused because the server was full | Once a minute while rooms are open, adding to the hour's row |
+| `usage_games` | Game started: its hour, players, packs, whether it was a replay in the same room, and its length once finished | At start, and again when it finishes normally |
+| `usage_now` | The latest sample and the room limit (a single row) | With each minute's save |
+
+- Counting happens in the room actor after a change is saved, so rejected or repeated
+  requests count nothing. A game is finished only when the module reports it completed
+  (`games.Completer`); one cut short, or ended by a restart, stays unfinished.
+- An hour's average is its sum divided by 60: minutes with no open rooms write nothing
+  and count as zero. A save in a minute already sampled updates peaks and counts only.
+- When the last room closes, one zero sample is written; then nothing until a room opens,
+  so Neon can suspend. A sample older than three minutes means "no current data".
+- Rooms never wait for the database: counts are atomic, and game records wait in a queue
+  of 256 that drops (and logs the number of) records when full. One writer goroutine does
+  every save with a 5-second limit; a failed save is logged and not retried, so nothing is
+  counted twice. Shutdown closes the rooms first, then the writer flushes within 5 seconds.
 
 ## Page metadata and search
 

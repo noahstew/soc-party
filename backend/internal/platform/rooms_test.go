@@ -226,6 +226,16 @@ func TestMultiClientFullGameAndReturnLobby(t *testing.T) {
 			}
 			time.Sleep(config.FinalIdle + 3*time.Millisecond)
 		case zinger.GameOver:
+			// The anonymous usage record shows one game, started and finished once.
+			records := drainUsage(r.Usage())
+			if len(records) != 2 {
+				t.Fatalf("usage records %+v", records)
+			}
+			started, ok1 := records[0].(UsageGameStart)
+			finished, ok2 := records[1].(UsageGameFinish)
+			if !ok1 || !ok2 || started.ID != finished.ID || started.Players != 3 || started.Replay || finished.Length <= 0 {
+				t.Fatalf("usage records %+v", records)
+			}
 			if err := r.Command(ctx, owner.Lobby.Code, owner.Token, "return_to_lobby", &protocol.Empty{}); err != nil {
 				t.Fatal(err)
 			}

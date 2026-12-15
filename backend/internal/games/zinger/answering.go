@@ -158,6 +158,7 @@ func (s *State) tick(now time.Time) {
 	case FinalVoting:
 		s.revealFinal(now)
 	case FinalReveal:
+		s.Completed = true
 		s.end(now)
 	case RoundIntro:
 		s.enter(Answering, now, s.Config.Answering)

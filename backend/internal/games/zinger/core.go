@@ -103,6 +103,9 @@ type State struct {
 	FinalPrompt                Prompt
 	FinalAnswers               []Answer
 	FinalVotes                 map[string][]string
+	// Completed means the game reached GameOver through the final reveal rather than
+	// being cut short by too few connected players.
+	Completed bool
 }
 type Start struct {
 	Config  Config

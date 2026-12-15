@@ -83,6 +83,9 @@ func TestFinalRulesIdleAndScoring(t *testing.T) {
 	if s.Phase != GameOver || !s.NextTick().IsZero() {
 		t.Fatal("game did not end")
 	}
+	if !s.Completed || !(Module{}).Completed(s) {
+		t.Fatal("a game that ended through the final reveal is not completed")
+	}
 }
 func TestFinalEmptyAndReconnectIdle(t *testing.T) {
 	s := mustNew(t, 3)
@@ -137,6 +140,9 @@ func TestInsufficientPlayersGraceAndLeave(t *testing.T) {
 	s = apply(t, s, Tick{}, s.LowSince.Add(s.Config.Grace))
 	if s.Phase != GameOver {
 		t.Fatal("grace did not end")
+	}
+	if s.Completed || (Module{}).Completed(s) {
+		t.Fatal("a game cut short by too few players counted as completed")
 	}
 }
 func TestFullGameSimulation(t *testing.T) {

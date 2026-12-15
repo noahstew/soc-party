@@ -125,6 +125,18 @@ func run(log *slog.Logger) error {
 	}); err != nil {
 		return err
 	}
+	// Save anonymous usage totals. Deferred before rooms.Close, so it runs after it:
+	// the writer stops only once every room is closed, then saves what is left.
+	usageCtx, stopUsage := context.WithCancel(context.Background())
+	usageDone := make(chan struct{})
+	go func() {
+		defer close(usageDone)
+		ticker := time.NewTicker(platform.UsageInterval)
+		defer ticker.Stop()
+		writer := platform.UsageWriter{Usage: rooms.Usage(), Store: repo, Now: time.Now, Log: log}
+		writer.Run(usageCtx, ticker.C)
+	}()
+	defer func() { stopUsage(); <-usageDone }()
 	defer rooms.Close()
 	if cfg.ClientIPHeader == "" {
 		log.Warn("per-client limits are off: CLIENT_IP_HEADER is not set")

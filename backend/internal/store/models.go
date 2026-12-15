@@ -51,3 +51,37 @@ type RoomPlayer struct {
 	LastSeenAt pgtype.Timestamptz `json:"last_seen_at"`
 	AvatarID   int32              `json:"avatar_id"`
 }
+
+type UsageGame struct {
+	ID            string             `json:"id"`
+	GameID        string             `json:"game_id"`
+	StartedHour   pgtype.Timestamptz `json:"started_hour"`
+	Players       int32              `json:"players"`
+	PackSlugs     []string           `json:"pack_slugs"`
+	Replay        bool               `json:"replay"`
+	Finished      bool               `json:"finished"`
+	LengthSeconds pgtype.Int4        `json:"length_seconds"`
+}
+
+type UsageHour struct {
+	Hour          pgtype.Timestamptz `json:"hour"`
+	Samples       int32              `json:"samples"`
+	PlayersPeak   int32              `json:"players_peak"`
+	PlayersSum    int32              `json:"players_sum"`
+	RoomsPeak     int32              `json:"rooms_peak"`
+	RoomsSum      int32              `json:"rooms_sum"`
+	GamesPeak     int32              `json:"games_peak"`
+	GamesSum      int32              `json:"games_sum"`
+	RoomsCreated  int32              `json:"rooms_created"`
+	PlayersJoined int32              `json:"players_joined"`
+	RoomsRefused  int32              `json:"rooms_refused"`
+}
+
+type UsageNow struct {
+	Singleton bool               `json:"singleton"`
+	SampledAt pgtype.Timestamptz `json:"sampled_at"`
+	Players   int32              `json:"players"`
+	Rooms     int32              `json:"rooms"`
+	Games     int32              `json:"games"`
+	RoomLimit int32              `json:"room_limit"`
+}
