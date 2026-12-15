@@ -721,3 +721,21 @@ earlier daily-only idea; this is not approval for third-party analytics or track
 - Search: the policy is indexable like `/terms`. A lawyer should review both before a public,
   non-playtest launch.
 
+## 2026-12-14 - Game hangs from the top, with fixed slots for controls (#38)
+
+- Cause of most layout shift: the page centres its content vertically, so every scene of a
+  different height moved the whole game card, its buttons and inputs included.
+- The game now fills the page from the top. On phones the card fills the screen, and the
+  waiting line and Return to lobby sit at its bottom, so they stay put while scenes swap above
+  them. Desktop keeps a top-aligned card of its content's height. The lobby and room entry
+  stay centred.
+- The head-to-head clock moved from above the answers into the header's clock slot, like
+  answering and final voting, so voting opening no longer pushes the answers down by about
+  90 px. The author's notice, Submit vote and Vote locked in share one reserved slot under the
+  answers.
+- Not done: crossfading scenes in an absolute overlay. The shift left after the changes above
+  is far below the target, and an overlay complicates focus, live regions and scrolling when
+  a scene is taller than the screen.
+- Measurement: `scripts/measure-cls` plays a real local game with three Playwright browsers.
+  Playwright (Apache-2.0) lives in that folder's own `package.json`, so the frontend's
+  dependencies, image and CI are unchanged; it is a development tool and does not ship.

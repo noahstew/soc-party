@@ -83,6 +83,9 @@ list including development tools (420 packages) adds only permissive licences pl
 | `@img/sharp-libvips-linux-x64` 1.3.4 | LGPL-3.0-or-later | Server only: `sharp` optimises `next/image` images under `next start` | Unmodified, dynamically loaded library; nothing reaches the browser. Vercel uses its own image service. If a server image is ever given to others, include the LGPL notice |
 | `caniuse-lite` | CC-BY-4.0 | Build only (browser targets) | Browser support data; attribution is in the package |
 
+`scripts/measure-cls` has its own development-only package: `playwright` 1.66.0
+(Apache-2.0), which drives browsers to measure layout shift. It does not ship.
+
 The copied neobrutalism.dev components are MIT; their notice is in
 [neobrutalism-components.txt](neobrutalism-components.txt).
 

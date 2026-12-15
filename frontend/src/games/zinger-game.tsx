@@ -13,7 +13,12 @@ import { Countdown } from "./countdown";
 import { playSoundEffect, zingerEffects } from "@/lib/sound-effects";
 import { ZingerLogo } from "@/components/zinger-logo";
 
-import { RevealScene, useVotingMotion, useVotingScene } from "./zinger-scene";
+import {
+  RevealScene,
+  useVotingMotion,
+  useVotingOpen,
+  useVotingScene,
+} from "./zinger-scene";
 import { Intro, Scoreboard } from "./zinger-rounds";
 import { INTRO_MS, phaseElapsed, resetCeremony } from "./motion";
 import { Pop } from "./pop";
@@ -71,9 +76,15 @@ export function ZingerGame({
   return (
     // Slam-ins start off-screen; clipping keeps them from creating horizontal scroll.
     // Phones take back page gutter for height; the side padding keeps the card shadow unclipped.
-    <div className="-mx-2 -my-6 overflow-x-clip px-2 sm:m-0 sm:p-0">
-      <main className="mx-auto w-full max-w-3xl sm:p-8">
-        <Card className="p-3 sm:p-8">
+    // The game hangs from the top of the page instead of being centred, so a scene of another
+    // height never moves the card. On phones the card fills the screen and the waiting line
+    // and lobby button sit at its bottom, so they stay put while scenes swap above them.
+    <div className="-mx-2 -my-6 flex flex-1 flex-col overflow-x-clip px-2 sm:m-0 sm:p-0">
+      <main
+        data-game-frame=""
+        className="mx-auto flex w-full max-w-3xl flex-1 flex-col sm:block sm:flex-none sm:p-8"
+      >
+        <Card data-game-card="" className="flex-1 p-3 sm:flex-none sm:p-8">
           {/* One line. On phones the height is fixed, so the clock and the logo's
               transparent edges overhang it, and the right edge clears the audio button. */}
           <header className="-mb-3 flex h-8 items-center justify-between gap-4 pr-9 sm:mb-0 sm:h-20 sm:pr-0">
@@ -96,6 +107,11 @@ export function ZingerGame({
                 deadlineMs={state.deadlineMs}
                 serverNowMs={state.serverNowMs}
               />
+            )}
+            {/* The head-to-head clock joins the header when voting opens, so nothing in the
+                scene moves under a finger at that moment. */}
+            {state.phase === "matchup_voting" && (
+              <VotingClock key={state.matchupId} state={state} />
             )}
           </header>
           {(state.phase === "round_intro" || state.phase === "final_intro") && (
@@ -142,7 +158,11 @@ export function ZingerGame({
             "final_voting",
           ].includes(state.phase) && (
             // The slot is always there, so the line growing in never moves anything.
-            <div className="mt-6 min-h-5" aria-live="polite">
+            <div
+              data-waiting-slot=""
+              className="mt-auto min-h-5 sm:mt-6"
+              aria-live="polite"
+            >
               {waiting > 0 ? (
                 <Pop
                   as="p"
@@ -163,6 +183,7 @@ export function ZingerGame({
           )}
           {state.phase === "game_over" && youId === ownerId && (
             <Button
+              className="mt-auto sm:mt-0"
               onClick={() => onSend({ type: "return_to_lobby", payload: {} })}
             >
               Return to lobby
@@ -269,6 +290,20 @@ function FinalVoting({
   );
 }
 
+function VotingClock({ state }: { state: GameState }) {
+  const open = useVotingOpen(state);
+  // Mounted with the scene, so the clock keeps the server offset of the scene's snapshot.
+  return (
+    <div hidden={!open} className={open ? "flex shrink-0" : undefined}>
+      <Countdown
+        compact
+        deadlineMs={state.deadlineMs}
+        serverNowMs={state.serverNowMs}
+      />
+    </div>
+  );
+}
+
 function MatchupVoting({
   state,
   onSend,
@@ -294,20 +329,6 @@ function MatchupVoting({
       >
         {state.prompt?.text}
       </h2>
-      <div
-        hidden={stage !== 3}
-        className={stage === 3 ? "mt-3 flex justify-end" : "hidden"}
-      >
-        <Countdown
-          deadlineMs={state.deadlineMs}
-          serverNowMs={state.serverNowMs}
-        />
-      </div>
-      {stage === 3 && !state.canVote && (
-        <Pop as="p" className="mt-3">
-          Your matchup. The other players are voting.
-        </Pop>
-      )}
       <div className="mt-3 grid gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-4">
         {state.answers?.map(
           (answer, index) =>
@@ -335,33 +356,42 @@ function MatchupVoting({
             ),
         )}
       </div>
-      {stage === 3 && selected && !state.voteSubmitted && state.canVote && (
-        <Pop className="mt-5">
-          <Button
-            className="w-full"
-            onClick={() =>
-              onSend({
-                type: "cast_vote",
-                payload: {
-                  matchupId: state.matchupId ?? "",
-                  answerId: selected,
-                },
-              })
-            }
+      {/* One reserved slot below the answers for the action or its outcome, so nothing
+          that arrives here pushes the answers or the waiting line. */}
+      <div data-action-slot="" className="mt-5 min-h-11">
+        {stage === 3 && selected && !state.voteSubmitted && state.canVote && (
+          <Pop>
+            <Button
+              className="w-full"
+              onClick={() =>
+                onSend({
+                  type: "cast_vote",
+                  payload: {
+                    matchupId: state.matchupId ?? "",
+                    answerId: selected,
+                  },
+                })
+              }
+            >
+              Submit vote
+            </Button>
+          </Pop>
+        )}
+        {state.voteSubmitted && (
+          <Pop
+            as="p"
+            className="py-2.5 text-center font-heading"
+            aria-live="polite"
           >
-            Submit vote
-          </Button>
-        </Pop>
-      )}
-      {state.voteSubmitted && (
-        <Pop
-          as="p"
-          className="mt-4 text-center font-heading"
-          aria-live="polite"
-        >
-          Vote locked in
-        </Pop>
-      )}
+            Vote locked in
+          </Pop>
+        )}
+        {stage === 3 && !state.canVote && (
+          <Pop as="p" className="py-2.5 text-center">
+            Your matchup. The other players are voting.
+          </Pop>
+        )}
+      </div>
     </section>
   );
 }

@@ -827,3 +827,43 @@ optional `RENDER_API_KEY` path, and a rollback.
   local clock, and a later game playing in full). The two reload tests fail without the fix.
 - Not verified: sound and confetti by ear and eye (covered by tests), real phones, Safari and
   Firefox.
+
+## Layout shift on phase changes (2026-12-14, #38)
+
+- Method: `scripts/measure-cls/measure.mjs` plays a real local game (Docker stack, dev frontend)
+  with three Playwright Chromium players: 390x844, 375x667, and 390x844 with reduced motion.
+  Each page records `layout-shift` entries (excluding `hadRecentInput`, reported separately)
+  and the scene shown, and the script sums shift per phase change and lists the moved elements.
+- Cause: the page centres its content vertically, so every scene of another height moved the
+  whole game card, its buttons and inputs included; the voting clock also pushed the answers
+  down about 90 px when voting opened.
+- One game before (total CLS per player, excluding input): 390x844 1.69, 375x667 2.75.
+  Worst transitions before: reveal -> voting 0.41, answering -> voting 0.35,
+  reveal -> podium 0.15, reveal -> scoreboard 0.11, all moving controls except the last.
+- Final measurement after rebasing on `dev`, including the podium column and keyed
+  final-scores fix: `node measure.mjs --runs 2 --sources`, two full games. Worst CLS of each
+  phase change per player, run 1 / run 2 (target at most 0.1):
+
+  | Phase change | 390x844 | 375x667 | 390x844 reduced motion |
+  | --- | --- | --- | --- |
+  | lobby -> intro | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+  | intro -> answering | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+  | answering -> voting | 0.000 / 0.000 | 0.000 / 0.000 | 0.006 / 0.006 |
+  | voting -> reveal | 0.001 / 0.001 | 0.001 / 0.001 | 0.001 / 0.001 |
+  | reveal -> voting | 0.000 / 0.000 | 0.000 / 0.000 | 0.006 / 0.012 |
+  | reveal -> scoreboard | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+  | scoreboard -> intro | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+  | answering -> final-voting | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+  | final-voting -> reveal | 0.001 / 0.001 | 0.002 / 0.002 | 0.001 / 0.001 |
+  | reveal -> podium | 0.001 / 0.001 | 0.002 / 0.002 | 0.001 / 0.001 |
+  | podium -> lobby | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 |
+
+  Every phase change met the target (worst 0.012), and no control moved in any phase change.
+- Whole-session totals, run 1 / run 2: 390x844 0.107 / 0.177, 375x667 0.100 / 0.100, reduced
+  motion 0.115 / 0.123. Nearly all of it is room entry and lobby, which are not phase changes:
+  the entry form appearing (up to 0.086) and entry -> lobby (up to 0.109, 390x844 run 2), both
+  moving controls. Logged in the plan's Backlog.
+- `make check` passed after the rebase (gofmt, go vet, golangci-lint, race tests; ESLint,
+  Prettier, tsc, 186 frontend tests; sqlc drift).
+- Not verified: real phones, Safari, Firefox, 8 players, and the production build (measured
+  against the dev server).

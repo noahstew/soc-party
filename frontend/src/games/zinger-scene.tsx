@@ -51,6 +51,28 @@ export function useVotingScene(state: GameState) {
 }
 
 /**
+ * True once head-to-head voting opens (the scene's stage 3), on the same clock as
+ * `useVotingScene` but without its sounds. Remount it per matchup.
+ */
+export function useVotingOpen(state: GameState) {
+  const [origin] = useState(() => ({
+    server: state.serverNowMs,
+    local: Date.now(),
+    opens: state.votingOpensAtMs ?? state.serverNowMs,
+  }));
+  const remaining = () =>
+    origin.opens - origin.server - (Date.now() - origin.local);
+  const [open, setOpen] = useState(() => remaining() <= 0);
+  useEffect(() => {
+    const delay = origin.opens - origin.server - (Date.now() - origin.local);
+    if (delay <= 0) return;
+    const timer = setTimeout(() => setOpen(true), delay);
+    return () => clearTimeout(timer);
+  }, [origin]);
+  return open;
+}
+
+/**
  * Prompt drops in, then each answer slams in from its own side. Entrances already
  * past at mount stay put; nothing here gates input, which the scene stages decide.
  */
