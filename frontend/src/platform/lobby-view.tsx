@@ -4,6 +4,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Brand } from "@/components/brand";
 import { SonkLogo } from "@/components/sonk-logo";
+import { PackLogo } from "@/components/pack-logo";
 import { ChoiceGrid } from "@/components/choice-grid";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -393,7 +394,7 @@ export function LobbyView({
                       }
                       className="relative h-28 min-w-0 px-3 text-lg whitespace-normal [overflow-wrap:anywhere]"
                     >
-                      {pack.title}
+                      <PackLogo slug={pack.slug} title={pack.title} />
                       {selectedPacks.has(pack.slug) && (
                         <SelectionCheck label="Pack selected" />
                       )}

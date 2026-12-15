@@ -28,7 +28,6 @@ describe("health page", () => {
     ).toHaveAttribute("href", "/");
     expect(screen.getByText("Reachable")).toBeInTheDocument();
     expect(screen.getByText("Healthy")).toBeInTheDocument();
-    expect(screen.getByText("Small Talk, Big Nonsense")).toBeInTheDocument();
     const status = screen.getByRole("region", { name: "Connection status" });
     const refresh = within(status).getByRole("button", {
       name: "Refresh status",
@@ -36,8 +35,10 @@ describe("health page", () => {
     expect(refresh).toHaveAttribute("type", "submit");
     expect(refresh.closest("form")).toHaveAttribute("action", "/health");
     expect(
-      screen.getByRole("region", { name: "Official starter pack" }),
-    ).toHaveTextContent("Small Talk, Big Nonsense");
+      within(
+        screen.getByRole("region", { name: "Official starter pack" }),
+      ).getByRole("img", { name: "Small Talk, Big Nonsense" }),
+    ).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(
       fetch.mock.calls.map(([url]) => new URL(url).pathname).sort(),

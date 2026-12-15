@@ -88,6 +88,8 @@ bounded height and one disabled Coming Soon button as the final grid tile, match
 the other buttons in size and style. Pass any number of game/pack buttons as
 children; use `tileSize="lg"` for pack tiles. Use stable catalog IDs/slugs as keys
 and let long labels wrap.
+`pack-logo.tsx` maps pack slugs to logos in `public/sonk/packs/`; `PackLogo` shows
+the logo with the pack name as alt text, or the name alone for a pack without one.
 
 ## Player avatars
 

@@ -415,6 +415,45 @@ describe("room lobby", () => {
     expect(pack).toBeDisabled();
   });
 
+  it("shows each official pack's logo and falls back to the name for others", async () => {
+    const official: Lobby = {
+      ...lobby,
+      games: [
+        {
+          id: "sonk",
+          title: "sonk",
+          packs: [
+            { slug: "original", title: "Original" },
+            { slug: "nsfw", title: "Mature (18+)" },
+            { slug: "extended", title: "Extended" },
+          ],
+        },
+      ],
+      selectedPackSlugs: ["original"],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response({ token, lobby: official })),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    const socket = await createRoom();
+    act(() => socket.update(official));
+    fireEvent.click(screen.getByRole("tab", { name: "Game" }));
+    const original = screen.getByRole("button", { name: "Original pack" });
+    expect(original).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(original).getByRole("img", { name: "Original" }),
+    ).toHaveAttribute("src", expect.stringContaining("original.png"));
+    const mature = screen.getByRole("button", { name: "Mature (18+) pack" });
+    expect(mature).toHaveAttribute("aria-pressed", "false");
+    expect(
+      within(mature).getByRole("img", { name: "Mature (18+)" }),
+    ).toHaveAttribute("src", expect.stringContaining("nsfw.png"));
+    const extended = screen.getByRole("button", { name: "Extended pack" });
+    expect(extended).toHaveTextContent("Extended");
+    expect(within(extended).queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("lets guests see selected packs while reserving toggles for the owner", async () => {
     sessionStorage.setItem(
       "sonk-party.guest",

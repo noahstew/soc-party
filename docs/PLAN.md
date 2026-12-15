@@ -463,6 +463,9 @@ alone do not constitute a deployment or a completed playtest.
   redirect. See DECISIONS, "Rename Zinger to sonk".
 - [x] Owner: redesign the sonk logo. `frontend/public/sonk/logo.png` (game header, game page
   and share images) now reads "classic sonk" (2026-12-14, #71).
+- [x] Show the owner's logos for the Original and Mature (18+) prompt packs in the lobby pack
+  picker and on `/health`, with the pack name as alt text and a text fallback for packs
+  without a logo (2026-12-15, #83).
 - [ ] Owner: after the release, submit `/games/sonk` (or the sitemap again) in Google Search
   Console and check that `/games/zinger` reports a redirect (#71).
 

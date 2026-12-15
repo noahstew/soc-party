@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { PackLogo } from "@/components/pack-logo";
 import { fetchHealth, fetchPacks } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -73,7 +74,9 @@ export default async function HealthPage() {
             {packs.map((pack) => (
               <li key={pack.id}>
                 <Card size="sm" className="bg-main text-main-foreground">
-                  <CardContent>{pack.title}</CardContent>
+                  <CardContent>
+                    <PackLogo slug={pack.slug} title={pack.title} />
+                  </CardContent>
                 </Card>
               </li>
             ))}
