@@ -843,3 +843,37 @@ earlier daily-only idea; this is not approval for third-party analytics or track
 - **Support address (#34):** the owner set up Cloudflare Email Routing for support@sonk.party
   on 2026-12-15. The owner replies from their regular address, so replies show it; Email
   Routing only forwards. The private inbox it forwards to stays out of this repository.
+
+## 2026-12-15 - Reconnect accepts the previous token after a lost reply
+
+- `POST /api/rooms/{code}/reconnect` rotates the seat's token. If the reply was lost (the
+  connection dropped after the room applied the rotation), the client still held only the old
+  token, its retry got 401, and it forgot the seat as if the room had expired.
+- The room now keeps the hash of the token each reconnect rotated away (`Member.PrevHash`) and
+  accepts it, **in the reconnect intent only**, for `PreviousTokenWindow` (2 minutes) from that
+  rotation. The retry gets the same seat and a fresh token; the token from the lost reply stops
+  working. 2 minutes outlasts the client's 90-second retry budget; the seat's own 60-second
+  `Grace` still applies on top of it.
+- Limits that keep the window small:
+  - Only one previous token per seat. A retry with it does not move or extend the window, so
+    holding an old token cannot keep it alive.
+  - The first use of the current token anywhere (`session_auth`, a command or a reconnect)
+    ends the previous one, so a client that received its new token closes the window at once.
+    A normal reconnect is followed immediately by `session_auth`.
+  - Sockets and commands never accept it, and kicked, left or expired seats accept no token.
+  - It is compared like the current token: SHA-256 hashes with `subtle.ConstantTimeCompare`,
+    both compared for every member. Raw tokens are never stored or logged.
+- No schema change. The previous hash lives only in the room actor's memory: live rooms are
+  never read back from the database and end on restart, so the stored `token_hash` (written
+  for audit) does not need a second column.
+- Considered: returning the same new token to a repeated request (idempotent rotation). The
+  server keeps only hashes, so it cannot resend the token without storing it raw; and an
+  idempotency key would have to be saved beside the token to survive a reload, giving no
+  extra protection. Also considered: not rotating until the new token is used. That keeps the
+  old token valid indefinitely if the new one is never used, which is worse.
+- Trade-off: someone who has stolen a token that a reconnect just rotated away can use it
+  for up to 2 minutes while the real client has not yet used the new one. Before, a stolen
+  current token was just as usable, and a stolen token never outlives the seat.
+- `TestLobbyAuthorizationReconnectAndRevocation` checked that the old token failed straight
+  after the rotation, which is the lost-reply case itself. It now checks that it fails once the
+  new token has been used.

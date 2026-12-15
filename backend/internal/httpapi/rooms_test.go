@@ -211,3 +211,46 @@ func TestSocketAuthCloseStatus(t *testing.T) {
 		t.Fatalf("session lost after a transient failure: %v", err)
 	}
 }
+
+// A reconnect reply that never reaches the client leaves it with the old token. Its retry
+// must get the same seat back (201), not 401, which would make the client forget the seat.
+func TestReconnectRetryAfterLostReply(t *testing.T) {
+	rooms := platform.NewRegistry(roomRepo{}, func(context.Context) ([]protocol.Game, error) {
+		return []protocol.Game{{ID: "sonk", Title: "sonk", Packs: []protocol.Pack{{Slug: "og", Title: "OG"}}}}, nil
+	})
+	defer rooms.Close()
+	server := httptest.NewServer(New(fakeDB{}, fakePacks{}, slog.New(slog.NewTextHandler(io.Discard, nil)), RoomOptions{Registry: rooms, Origins: []string{"http://localhost:3000"}}))
+	defer server.Close()
+	reconnect := func(code, token string) (int, protocol.Session) {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodPost, server.URL+"/api/rooms/"+code+"/reconnect", strings.NewReader(`{"token":"`+token+`"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Origin", "http://localhost:3000")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		var session protocol.Session
+		if resp.StatusCode == 201 {
+			if err := json.NewDecoder(resp.Body).Decode(&session); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return resp.StatusCode, session
+	}
+	owner, err := rooms.Create(context.Background(), "Owner", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code := owner.Lobby.Code
+	if status, _ := reconnect(code, owner.Token); status != 201 {
+		t.Fatalf("first reconnect=%d", status)
+	}
+	status, retried := reconnect(code, owner.Token)
+	if status != 201 || retried.Lobby.YouID != owner.Lobby.YouID || retried.Token == owner.Token {
+		t.Fatalf("retry with previous token=%d", status)
+	}
+}
