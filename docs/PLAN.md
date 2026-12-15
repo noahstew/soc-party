@@ -292,9 +292,10 @@ alone do not constitute a deployment or a completed playtest.
   dropped connection was not retried, and the game screen had no Reconnect button
   (found and fixed 2026-12-14).
 - [ ] After feedback sessions, decide whether to proceed with Lightsail (M4 tasks 2 to 7).
-- [ ] Confirm the source and licence of every shipped audio and image file, or replace it, and
-  decide the repository licence (#19). `reveal-answer.mp3` is tagged with a commercial
-  sound-library name; see [ASSETS.md](licenses/ASSETS.md) (found 2026-12-14).
+- [ ] Replace all ten sound effects, which came from a meme soundboard and have no licence,
+  with the owner's own or CC0 sounds before marketing, and decide the repository licence
+  (#19). The music, logos and avatars are the owner's own work; see
+  [ASSETS.md](licenses/ASSETS.md) (found 2026-12-14).
 - [x] Purge closed rooms and player names 24 hours after creation, at startup and every 15
   minutes; extend the no-logging rule to display names; record retention in
   [DEPLOYMENT.md](DEPLOYMENT.md#data-retention) (#16, 2026-12-14). No backend log call
