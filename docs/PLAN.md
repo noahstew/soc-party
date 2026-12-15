@@ -325,9 +325,13 @@ alone do not constitute a deployment or a completed playtest.
   rotated the token) leaves the client with the old token, which the next try reports as 401,
   so the seat is cleared. Rare; consider accepting the previous token for a short time
   (found 2026-12-14).
-- [ ] `TestClientRoomLimit` (`internal/platform/client_test.go:57`) failed once in CI's
+- [x] `TestClientRoomLimit` (`internal/platform/client_test.go:57`) failed once in CI's
   integration step with "room not found or expired" on `leave_room`, then passed on rerun
   of the same commit (#75). Find the race and fix it (found 2026-12-14).
+  Fixed 2026-12-15: a command that closes its room (the last player leaving) is answered just
+  before the actor closes `done`, and a caller that found both ready let `select` pick at
+  random, so a successful leave was sometimes reported as not found. The caller now takes the
+  answer when there is one (5 of 192,000 stressed leaves failed before, 0 of 832,000 after).
 - [ ] Rehearse capacity on the Render free plan and adjust `MAX_SOCKETS`; its default is
   calculated, not measured (2026-12-14).
 - [x] During a game, `game_state` did not reset the client's reconnect count, so a fourth
