@@ -313,8 +313,8 @@ alone do not constitute a deployment or a completed playtest.
   [DEPLOYMENT.md](DEPLOYMENT.md#dns-records-to-keep). Do this before the next release to `master`, which publishes the footer link (#34).
 - [ ] The `prod` stage of `frontend/Dockerfile` does not copy `public/`, so logos and audio are
   missing from that image. Vercel is unaffected; fix before Lightsail (found 2026-12-11).
-- [ ] Set `CLIENT_IP_HEADER` on Render and run the live check in
-  [DEPLOYMENT.md](DEPLOYMENT.md#client-addresses); per-client limits are off until then (2026-12-14).
+- [x] Set `CLIENT_IP_HEADER` on Render and run the live check in
+  [DEPLOYMENT.md](DEPLOYMENT.md#client-addresses). Set to `CF-Connecting-IP`; all five steps passed 2026-12-14, including a phone on mobile data (#22).
 - [x] An automatic reconnect that fails with 503 or a network error still clears the saved
   session, as if the room had expired. Only 429 keeps it (found 2026-12-14).
   Fixed 2026-12-14: only 404, 401 and socket close 1008 clear it; other failures keep it and
