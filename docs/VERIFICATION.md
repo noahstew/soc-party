@@ -827,3 +827,22 @@ optional `RENDER_API_KEY` path, and a rollback.
   local clock, and a later game playing in full). The two reload tests fail without the fix.
 - Not verified: sound and confetti by ear and eye (covered by tests), real phones, Safari and
   Firefox.
+
+## Layout shift on phase changes (2026-12-14, #38, in progress)
+
+- Method: `scripts/measure-cls/measure.mjs` plays a real local game (Docker stack) with three
+  Playwright Chromium players: 390x844, 375x667, and 390x844 with reduced motion. Each page
+  records `layout-shift` entries (excluding `hadRecentInput`, reported separately) and the
+  scene shown, and the script sums shift per phase change and lists the moved elements.
+- Cause: the page centres its content vertically, so every scene of another height moved the
+  whole game card, its buttons and inputs included; the voting clock also pushed the answers
+  down about 90 px when voting opened.
+- One game before (total CLS per player, excluding input): 390x844 1.69, 375x667 2.75.
+  Worst transitions before: reveal -> voting 0.41, answering -> voting 0.35,
+  reveal -> podium 0.15, reveal -> scoreboard 0.11, all moving controls except the last.
+- One game after the top-aligned frame and header clock (before the podium column fix):
+  totals 0.21, 0.17 and 0.14, of which most is the room entry and lobby, not phase changes.
+  Every phase change was at most 0.056 (reveal -> podium); no other above 0.006, and no
+  control moved in any phase change.
+- Not yet re-measured: the podium column and keyed final-scores fix; a second run of each.
+  Not verified: real phones, Safari, Firefox, 8 players.

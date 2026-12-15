@@ -160,7 +160,8 @@ export function GameOver({
     <div ref={root} data-scene="podium">
       {confetti.element}
       {stage === 5 ? (
-        <section>
+        // Keyed apart: a reused heading would be reported as moving when the scores arrive.
+        <section key="scores">
           <h2
             data-final-title=""
             className="text-center text-2xl font-heading sm:text-3xl"
@@ -189,6 +190,7 @@ export function GameOver({
         </section>
       ) : (
         <section
+          key="podium"
           aria-label="Podium reveal"
           className="py-2 text-center sm:py-6"
         >
@@ -205,12 +207,18 @@ export function GameOver({
           <div
             data-podium=""
             aria-live="polite"
-            className="mt-3 grid min-h-60 grid-cols-3 items-end gap-2 sm:mt-8 sm:min-h-80 sm:gap-4"
+            className="mt-3 grid min-h-60 grid-cols-3 gap-2 sm:mt-8 sm:min-h-80 sm:gap-4"
           >
             {[2, 1, 3].map((rank) => {
               const revealed = stage >= (rank === 3 ? 1 : rank === 2 ? 2 : 4);
               return (
-                <div key={rank} className="min-w-0">
+                // Full-height columns with the step at the bottom: a name landing on top
+                // grows into reserved space instead of moving the column.
+                <div
+                  key={rank}
+                  data-podium-column=""
+                  className="flex min-w-0 flex-col justify-end"
+                >
                   {revealed &&
                     ranked
                       .filter((player) => player.rank === rank)

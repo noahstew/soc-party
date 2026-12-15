@@ -267,7 +267,7 @@ alone do not constitute a deployment or a completed playtest.
 - [x] Verify the podium ceremony after a full page reload: `game_over` has no server
   deadline, so a reload (unlike a socket reconnect) replays it from the start (found 2026-12-08).
   Confirmed in a browser and fixed 2026-12-14 (#37): `game_over` now carries `endedAtMs`.
-- [ ] Investigate layout shift during phase changes: a three-player phone run measured
+- [ ] Investigate layout shift during phase changes (#38, fix in progress on `fix/phase-layout-shift`): a three-player phone run measured
   cumulative layout shift of about 2.5 to 3.3 on both master and this branch, from scenes
   swapping content, not from the new transform-only motion (found 2026-12-08).
 - [x] `room-lobby.test.tsx` "automatically joins a lobby URL with a remembered name"
