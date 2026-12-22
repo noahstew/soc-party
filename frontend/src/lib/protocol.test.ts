@@ -79,6 +79,10 @@ describe("game state protocol", () => {
     expect(isGameState({ ...over, endedAtMs: 400 })).toBe(true);
     expect(isGameState(over)).toBe(true);
   });
+  it("accepts a top answer at game over", () => {
+    const topAnswer = { prompt: "Prompt", text: "Answer", author: "Alex" };
+    expect(isGameState({ ...state, phase: "game_over", topAnswer })).toBe(true);
+  });
   it.each([
     { phase: "secret_phase" },
     { round: 4 },
@@ -87,6 +91,8 @@ describe("game state protocol", () => {
     { prompts: [{ id: "prompt", text: "Prompt" }] },
     { endedAtMs: "400" },
     { endedAtMs: Number.NaN },
+    { topAnswer: null },
+    { topAnswer: { prompt: "Prompt", text: "Answer" } },
   ])("rejects malformed game state: %j", (change) => {
     expect(isGameState({ ...state, ...change })).toBe(false);
   });

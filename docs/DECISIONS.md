@@ -917,3 +917,18 @@ earlier daily-only idea; this is not approval for third-party analytics or track
   own page. It states only what was verified (axe scans and a keyboard pass, reduced motion),
   that timed phases cannot be extended, the untested areas (screen readers, Windows
   high-contrast) and the barrier contact, which comes from `supportEmail`.
+
+## 2026-12-22 - Result card on the final scores screen (#90)
+
+- The server picks the top answer and sends it as `topAnswer` in `game_over`. Clients never held
+  the head-to-head answers after their reveal, and a player who reloads needs the same one. The
+  rule is in [games/sonk.md](games/sonk.md#result-card). Votes are compared directly rather than
+  as a share, because every matchup in one game has the same N-2 eligible voters.
+- The browser draws the PNG on a canvas, so no answer goes anywhere new and no dependency is
+  added. `lib/share-image.tsx` could not be reused: it runs on the server, so using it would
+  send answers and names through an image URL.
+- The card is drawn when final scores appear, not on the tap, because browsers only open the
+  share sheet straight after a tap. Devices with a coarse pointer use the share sheet; the rest
+  download, even where a desktop browser could share.
+- Open for the owner: whether authors can hide their name, and whether games with the Mature
+  (18+) pack may produce cards. Both are allowed for now.

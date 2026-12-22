@@ -94,6 +94,10 @@ Clients place the podium ceremony from `serverNowMs - endedAtMs`, so a page relo
 it, or shows final scores once it is over, instead of replaying it. Both values are server
 clock, so client clock skew does not matter. Older servers omit it.
 
+`game_over` also includes optional `topAnswer`, `{prompt, text, author}`: the answer the
+result card shows, chosen by the rule in [games/sonk.md](games/sonk.md#result-card). It is
+the same for every player and omitted when no answer earned a vote.
+
 `error` carries `{code, message}` and echoes a supplied envelope `id`. Stable gameplay
 codes include `not_enough_prompts`, `wrong_phase`, `invalid_answer`,
 `unassigned_prompt`, `answer_locked`, `not_eligible_to_vote`, `invalid_vote`,

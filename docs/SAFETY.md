@@ -16,7 +16,7 @@ messages, public room lists or matchmaking, or a change to the minimum age.
 | Who can play | 13 and over (owner decision, 2026-12-14). Stated in `/terms`; there is no age gate or age check |
 | Accounts | None. A player picks a display name (1 to 12 characters) per room |
 | Rooms | Private. Reached only with a random six-character code or invite link; 3 to 8 players; no public list, search or matchmaking. Closed within 2 hours |
-| User content | Display names and text answers (1 to 45 characters, one line) shown only to players in the same room. Votes. No images, audio, links, chat or direct messages |
+| User content | Display names and text answers (1 to 45 characters, one line) shown only to players in the same room, except that any player can save or share a result card (#90): an image, drawn in their browser, of one top answer with its prompt and author name. Votes. No uploaded images, audio, links, chat or direct messages |
 | Storage of content | Answers and votes stay in backend memory and are gone when the room closes. Names are deleted from the database 24 hours after the room was created (see [DEPLOYMENT.md](DEPLOYMENT.md#data-retention)). The `game_players`/`answers` tables exist in the schema but production never writes them |
 | Moderation tools | The room owner can kick players. Reports go to support@sonk.party. Server-side length, character and rate limits |
 | Prompts | Written by the operator in official packs; players cannot add prompts |

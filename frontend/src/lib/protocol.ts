@@ -52,6 +52,8 @@ export type GamePrompt = {
   draft?: string;
   submitted: boolean;
 };
+/** The one answer players may share after the game. */
+export type TopAnswer = { prompt: string; text: string; author: string };
 export type GameState = {
   votingOpensAtMs?: number;
   phase: GamePhase;
@@ -70,6 +72,8 @@ export type GameState = {
   voteSubmitted?: boolean;
   maxPicks?: number;
   selectedAnswerIds?: string[];
+  /** `game_over` only; absent when no answer earned a vote. */
+  topAnswer?: TopAnswer;
 };
 export type ClientMessage =
   | { type: "select_avatar"; id?: string; payload: { avatarId: number } }
@@ -216,6 +220,12 @@ export function isGameState(value: unknown): value is GameState {
         typeof player.roundDelta === "number" &&
         typeof player.finished === "boolean",
     ) &&
+    (state.topAnswer === undefined ||
+      (typeof state.topAnswer === "object" &&
+        state.topAnswer !== null &&
+        typeof state.topAnswer.prompt === "string" &&
+        typeof state.topAnswer.text === "string" &&
+        typeof state.topAnswer.author === "string")) &&
     (state.answers === undefined ||
       (Array.isArray(state.answers) &&
         state.answers.every(
