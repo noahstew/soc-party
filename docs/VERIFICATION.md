@@ -1112,3 +1112,28 @@ docker stats sonk-loadtest-backend   # in another terminal
 Create the `loadtest` database first and run `/app/migrate` from the image against it, so
 test rooms stay out of the development data. `go run ./cmd/loadtest -h` lists every flag.
 Remove the container and database afterwards.
+
+## 2026-12-25 - Forgery prototype (#94)
+
+Run on a development machine, not in the Compose stack: Go 1.27.5, Node 22, a local PostgreSQL
+and the backend and `next dev` as plain processes.
+
+- Backend: `gofmt`, `go vet`, `golangci-lint` 2.14.0 and `go test -race ./...` pass, and so do the
+  integration tests against real PostgreSQL. sonk's tests pass unchanged except for one
+  prompt literal that now names its fields.
+- Frontend: lint, format, types, all tests and a production build pass.
+- Engine tests cover full games with 3 to 8 players, every scoring row and edge case in
+  [games/forgery.md](games/forgery.md), leaving and reconnecting in each phase, and that a view
+  before the reveal holds no `real`, `authors`, `votes` or `points`.
+- A full four-player game in Chromium (three at 390x844, one at 1280x800): lobby selection, a
+  reload while answering, a fake that matched the real answer, a target who left, the podium and
+  the return to the lobby. No console errors. None of the 172 `game_state` messages held reveal
+  data before a reveal.
+- One round with eight players, 12-character names and 45-character answers at 390 px wide: no
+  horizontal scrolling. Voting fits without scrolling; with the longest question the reveal was
+  12 px taller than the screen.
+- `cmd/loadtest -play` with two eight-player sonk rooms on the new runtime for 25 seconds: no
+  errors.
+
+Not verified: a playtest with real people, real phones, screen readers, and a target who runs
+out the 60-second clock in a browser (covered by engine tests).

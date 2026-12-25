@@ -4,22 +4,19 @@ package sonk
 import (
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	"example.com/soc-party/backend/internal/games"
 )
 
-type Code string
-
-func (c Code) Error() string { return string(c) }
+type Code = games.Code
 
 const (
-	WrongPhase       Code = "wrong_phase"
-	InvalidAnswer    Code = "invalid_answer"
+	WrongPhase            = games.WrongPhase
+	InvalidAnswer         = games.InvalidAnswer
+	NotEnoughPrompts      = games.NotEnoughPrompts
 	NotEligible      Code = "not_eligible_to_vote"
 	InvalidVote      Code = "invalid_vote"
-	NotEnoughPrompts Code = "not_enough_prompts"
 )
 
 type Config struct {
@@ -73,7 +70,7 @@ const (
 	GameOver        Phase = "game_over"
 )
 
-type Prompt struct{ ID, Text string }
+type Prompt = games.Prompt
 type Player struct {
 	ID, Name          string
 	Connected, Left   bool
@@ -112,38 +109,15 @@ type Start struct {
 	Players []Player
 	Prompts []Prompt
 }
-type Tick struct{}
-type Schedule struct{ At time.Time }
+type Tick = games.Tick
+type Schedule = games.Schedule
 
-func shuffle[T any](values []T, rng games.Random) {
-	for i := len(values) - 1; i > 0; i-- {
-		j := rng.IntN(i + 1)
-		values[i], values[j] = values[j], values[i]
-	}
-}
 func SelectPrompts(prompts []Prompt, n int, rng games.Random) ([]Prompt, error) {
-	if n < 1 || rng == nil {
-		return nil, Code("invalid_start")
-	}
-	ids, texts := map[string]bool{}, map[string]bool{}
-	unique := []Prompt{}
-	for _, p := range prompts {
-		norm := strings.ToLower(strings.Join(strings.Fields(p.Text), " "))
-		if p.ID == "" || norm == "" || ids[p.ID] || texts[norm] {
-			continue
-		}
-		ids[p.ID], texts[norm] = true, true
-		unique = append(unique, p)
-	}
-	if len(unique) < n {
-		return nil, NotEnoughPrompts
-	}
-	shuffle(unique, rng)
-	return unique[:n], nil
+	return games.SelectPrompts(prompts, n, rng)
 }
 func assign(players []Player, prompts []Prompt, round int, rng games.Random) []Matchup {
 	order := slices.Clone(players)
-	shuffle(order, rng)
+	games.Shuffle(order, rng)
 	matches := make([]Matchup, len(players))
 	for k, p := range prompts {
 		id := fmt.Sprintf("r%d-m%d", round, k)
@@ -151,9 +125,9 @@ func assign(players []Player, prompts []Prompt, round int, rng games.Random) []M
 		for slot, pid := range []string{order[k].ID, order[(k+1)%len(order)].ID} {
 			matches[k].Answers[slot] = Answer{ID: fmt.Sprintf("%s-a%d", id, slot), PlayerID: pid, PromptID: p.ID}
 		}
-		shuffle(matches[k].Answers[:], rng)
+		games.Shuffle(matches[k].Answers[:], rng)
 	}
-	shuffle(matches, rng)
+	games.Shuffle(matches, rng)
 	// Prefer a disjoint successor when possible; N<4 necessarily shares authors.
 	for i := 1; i < len(matches); i++ {
 		for j := i; j < len(matches); j++ {
@@ -204,7 +178,7 @@ func New(start Start, input games.Input) (*State, error) {
 		s.Rounds[r] = assign(s.Players, prompts[r*n:(r+1)*n], r+1, input.Random)
 	}
 	order := slices.Clone(s.Players)
-	shuffle(order, input.Random)
+	games.Shuffle(order, input.Random)
 	for i, p := range order {
 		s.FinalAnswers = append(s.FinalAnswers, Answer{ID: fmt.Sprintf("final-a%d", i), PlayerID: p.ID, PromptID: s.FinalPrompt.ID})
 	}

@@ -40,7 +40,10 @@ export function useReducedMotion(): boolean {
 }
 
 /** Milliseconds into a timed phase when this snapshot arrived (0 when unknown). */
-export function phaseElapsed(state: GameState, durationMs: number): number {
+export function phaseElapsed(
+  state: Pick<GameState, "deadlineMs" | "serverNowMs">,
+  durationMs: number,
+): number {
   if (!state.deadlineMs) return 0;
   const left = state.deadlineMs - state.serverNowMs;
   return Math.min(durationMs, Math.max(0, durationMs - left));
@@ -85,7 +88,10 @@ export function useCueStage(
  * (reconnect) and restarts on reload.
  */
 let ceremony: { key: string; at: number } | null = null;
-export function ceremonyElapsed(state: GameState, key: string): number {
+export function ceremonyElapsed(
+  state: Pick<GameState, "endedAtMs" | "serverNowMs">,
+  key: string,
+): number {
   if (typeof state.endedAtMs === "number")
     return Math.max(0, state.serverNowMs - state.endedAtMs);
   const now = Date.now();

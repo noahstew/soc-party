@@ -15,11 +15,16 @@ type Input struct {
 	Random Random
 }
 
-// Module owns pure rules and per-player visibility. Concrete types arrive in M2.
+// Module owns pure rules and per-player visibility. Transition receives the events in
+// events.go and may return a Schedule effect. Input.Random is set only for Start, so a
+// game draws all its randomness there.
 type Module interface {
 	ID() string
 	Transition(state, event any, input Input) (next any, effects []any, err error)
 	Project(state any, playerID string, now time.Time) (view any, err error)
+	// Over reports whether the game has ended, however it ended, so that the room may
+	// return to its lobby.
+	Over(state any) bool
 }
 
 // Completer is optionally implemented by a Module for the anonymous usage totals.

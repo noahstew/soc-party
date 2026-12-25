@@ -917,3 +917,30 @@ earlier daily-only idea; this is not approval for third-party analytics or track
   own page. It states only what was verified (axe scans and a keyboard pass, reduced motion),
   that timed phases cannot be extended, the untested areas (screen readers, Windows
   high-contrast) and the barrier contact, which comes from `supportEmail`.
+
+## 2026-12-25 - Forgery prototype (#94)
+
+- **Scope.** A contributor asked for Forgery to be prototyped in one PR, after the repository
+  owner's go-ahead on the issue. That PR therefore also holds the room-runtime
+  change that #94 suggested as a separate diff. The hand playtest #94 wants before any code has
+  not happened. Still open for the owner: whether Forgery replaces the Imposter-style game in M8.
+- **Room runtime.** The event types moved from sonk to the `games` package, and the runtime uses
+  only those. `Module` gained `Over(state)`, which replaces a check of sonk's phase before
+  `return_to_lobby`. Each game registers its own prompt source; before, the last one registered
+  won. Starting now fails if the owner switched games while prompts were loading. sonk keeps its
+  own intent types and converts them in its adapter, so its rules did not change.
+- **A forger who matches the real answer still votes, and the vote is ignored.** #94 says to
+  skip their vote and also that no client may learn the real answer early. Skipping it would
+  tell them, so the vote is taken and dropped.
+- **Three players must remain**, not two as in sonk. With one forger left, the only answer they
+  can vote for is the real one.
+- **The pack ships in the binary.** `prompt_packs` has no game column, and every official pack is
+  offered in sonk. Seeding a Forgery pack would show `{name}` prompts in sonk on the old backend,
+  which keeps running after the deploy seeds, and again after a rollback. Considered: adding the
+  column now. It would need two releases (column and filter first, pack second), which is not
+  worth it for a prototype.
+- **No public page yet.** An entry in `games/catalog.ts` creates an indexed page, a share image
+  and footer links. That waits for a logo and the trademark check.
+- **`game_state` is a union.** Forgery's has `game: "forgery"` and its own fields instead of
+  stretching sonk's. sonk's message is unchanged.
+- No new dependency, environment variable or migration.

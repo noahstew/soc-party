@@ -6,7 +6,8 @@ Design notes for contributors. For a short overview, see "System architecture" i
 **Implemented:** rooms and lobby, sonk gameplay (live state in memory), platform and
 game databases, seeded prompt packs, and a deployed test environment
 ([DEPLOYMENT.md](DEPLOYMENT.md)).
-**Planned:** accounts (M5), user-submitted prompts (M6), ads (M7) and a second game (M8).
+**Prototype:** a second game, Forgery ([games/forgery.md](games/forgery.md)).
+**Planned:** accounts (M5), user-submitted prompts (M6) and ads (M7).
 See [PLAN.md](PLAN.md).
 
 ## System context
@@ -109,9 +110,9 @@ flowchart LR
 ```
 
 [backend/internal/games](../backend/internal/games/) defines the module interface and
-registry; `sonk/` holds the rules engine, per-player projections and the adapter.
-The engine never reads a clock, database or network. Rules are specified in
-[games/sonk.md](games/sonk.md).
+registry; `sonk/` and `forgery/` each hold a rules engine, per-player projections and the
+adapter. An engine never reads a clock, database or network. Rules are specified in
+[games/sonk.md](games/sonk.md) and [games/forgery.md](games/forgery.md).
 
 Starting a game:
 
@@ -125,9 +126,14 @@ During play the room routes player intents and presence changes to the module, k
 reschedulable timer for the next deadline, and sends each player their own `game_state`.
 Clients count down from server-supplied times and keep only unsent input locally.
 
-**Known coupling:** the room runtime in `platform/rooms.go` still uses sonk's types
-directly (players, intents, deadlines). A second game needs that generalized, not just a
-new module.
+The room runtime knows no game's types. It sends every module the events in
+[events.go](../backend/internal/games/events.go), acts on the `Schedule` effect and asks the
+module whether the game is `Over`. Randomness is supplied only with `Start`, so a game draws
+everything random then.
+
+To add a game: write its module and view, register it with its prompt source and add it to the
+catalog in `backend/cmd/server/main.go`, mirror its view in `frontend/src/lib/protocol.ts`, and
+add its screen, tab title and audio to `frontend/src/games/live-game.tsx`.
 
 ## Protocol
 
@@ -139,8 +145,8 @@ mirrors it. Message reference: [PROTOCOL.md](PROTOCOL.md).
 
 Each room stores a `gameId` and its selected pack slugs, and includes the available
 games and packs in every lobby view. Only the owner can send `select_game` or
-`select_pack`, and the server rejects anything not in the catalog. sonk is the only
-registered game; the UI shows a disabled "Coming soon" tile beside it. The catalog is
+`select_pack`, and the server rejects anything not in the catalog. sonk is the default and
+Forgery the second game; the UI shows a disabled "Coming soon" tile after them. The catalog is
 registered in `backend/cmd/server/main.go`.
 
 ### Cached packs and health
@@ -180,6 +186,8 @@ erDiagram
 
 - The seed loads two official packs, **Original** and **Mature (18+)** (slug `nsfw`), with 50 prompts each.
 - Only published official packs and their approved prompts are served.
+- This database holds sonk packs only: a pack does not record its game. Forgery's one pack is
+  part of the backend binary (`backend/internal/games/forgery/prompts.go`).
 - Game state, answers, votes and results are **not** persisted. Room and membership rows
   are audit records, not recovery data: a restart closes all rooms. Run exactly one
   backend process.

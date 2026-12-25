@@ -81,6 +81,27 @@ contain no author or vote metadata. `selectedAnswerIds` restores only the recipi
 selection (including repetitions in finals); `voteSubmitted` identifies a locked ballot.
 Other players' drafts never appear.
 
+### Forgery
+
+Forgery's `game_state` has its own shape, marked by `game: "forgery"`. sonk's has no `game`
+field. Phases are `round_intro`, `answering`, `voting`, `reveal`, `round_skipped`,
+`round_scoreboard` and `game_over`. Besides the fields shared with sonk (`round`, `deadlineMs`,
+`serverNowMs`, `endedAtMs`, `players`, `matchupId`, `canVote`, `voteSubmitted`) it carries:
+
+| Field | Phases | Meaning |
+| --- | --- | --- |
+| `rounds`, `targetId` | All | Number of rounds, and whom this one is about |
+| `prompt` | `answering` to `round_skipped` | One prompt; `draft` and `submitted` are the recipient's own |
+| `answers` | `voting`, `reveal` | `{id, text, own?}`. `own` marks the recipient's own answer |
+| `answers[].real`, `votes`, `authors` | `reveal` only | Absent before the reveal, so no client can find the real answer |
+| `selectedAnswerId` | `voting`, `reveal` | The recipient's own selection |
+
+It uses `update_draft`, `submit_answer`, `update_vote` and `cast_vote`, with `matchupId`
+identifying the round. A player whose fake matched the real answer is not told: their vote is
+accepted and then ignored.
+
+### sonk timing
+
 Head-to-head voting includes optional `votingOpensAtMs` (server epoch milliseconds).
 The default presentation starts four seconds before voting opens; `deadlineMs`
 includes that presentation plus the full 20-second voting window. Vote intents

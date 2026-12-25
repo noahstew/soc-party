@@ -20,7 +20,6 @@ import (
 	"unicode/utf8"
 
 	"example.com/soc-party/backend/internal/games"
-	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/protocol"
 )
 
@@ -107,19 +106,22 @@ type Registry struct {
 	cancel   context.CancelFunc
 	wg       sync.WaitGroup // actors and in-flight creation saves
 	modules  *games.Modules
-	prompts  PromptSource
-	usage    *Usage // anonymous totals; atomic counters only, no I/O
+	prompts  map[string]PromptSource // by game ID
+	usage    *Usage                  // anonymous totals; atomic counters only, no I/O
 }
 
-type PromptSource func(context.Context, []string) ([]sonk.Prompt, error)
+// PromptSource loads the approved prompts of one game's selected packs.
+type PromptSource func(context.Context, []string) ([]games.Prompt, error)
 
 func NewRegistry(repo Repository, catalog CatalogSource) *Registry {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Registry{rooms: make(map[string]*actor), reserved: make(map[string]struct{}), clients: make(map[Client]int), repo: repo, catalog: catalog, now: time.Now, code: NewCode, ctx: ctx, cancel: cancel, modules: games.NewModules(), usage: NewUsage()}
+	return &Registry{rooms: make(map[string]*actor), reserved: make(map[string]struct{}), clients: make(map[Client]int), repo: repo, catalog: catalog, now: time.Now, code: NewCode, ctx: ctx, cancel: cancel, modules: games.NewModules(), prompts: make(map[string]PromptSource), usage: NewUsage()}
 }
 
 // Usage returns the registry's anonymous usage counts, for a UsageWriter to save.
 func (r *Registry) Usage() *Usage { return r.usage }
+
+// RegisterGame adds a game and its content source. Register every game before rooms open.
 func (r *Registry) RegisterGame(module games.Module, prompts PromptSource) error {
 	if prompts == nil {
 		return fmt.Errorf("prompt source is required")
@@ -127,7 +129,7 @@ func (r *Registry) RegisterGame(module games.Module, prompts PromptSource) error
 	if err := r.modules.Register(module); err != nil {
 		return err
 	}
-	r.prompts = prompts
+	r.prompts[module.ID()] = prompts
 	return nil
 }
 
@@ -523,7 +525,7 @@ type unsubscription struct{ id string }
 type touch struct{}
 
 func (r *Registry) Subscribe(ctx context.Context, code, token string) (string, <-chan []byte, error) {
-	games, err := r.loadCatalog(ctx)
+	catalog, err := r.loadCatalog(ctx)
 	if err != nil {
 		return "", nil, err
 	}
@@ -535,11 +537,11 @@ func (r *Registry) Subscribe(ctx context.Context, code, token string) (string, <
 		if !p.Connected && r.now().Sub(p.Seen) >= Grace {
 			return nil, ErrUnauthorized
 		}
-		applyCatalog(s, games)
+		applyCatalog(s, catalog)
 		p.Connected = true
 		p.Seen = r.now()
 		if s.Status == "playing" {
-			if err := r.applyGame(s, sonk.Presence{PlayerID: p.ID, Connected: true}); err != nil {
+			if err := r.applyGame(s, games.Presence{PlayerID: p.ID, Connected: true}); err != nil {
 				return nil, err
 			}
 		}
@@ -564,13 +566,20 @@ func (r *Registry) Disconnect(code, id string, ch <-chan []byte) {
 				s.Members[i].Connected = false
 				s.Members[i].Seen = r.now()
 				if s.Status == "playing" {
-					_ = r.applyGame(s, sonk.Presence{PlayerID: id})
+					_ = r.applyGame(s, games.Presence{PlayerID: id})
 				}
 			}
 		}
 		return unsubscription{id: id}, nil
 	})
 }
+
+// startChoice is what a room had selected when its owner asked to start.
+type startChoice struct {
+	gameID string
+	packs  []string
+}
+
 func (r *Registry) Command(ctx context.Context, code, token, kind string, payload any) error {
 	var catalogGames []protocol.Game
 	if kind == "select_game" || kind == "select_pack" {
@@ -581,7 +590,8 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 		}
 	}
 
-	var loaded []sonk.Prompt
+	var loaded []games.Prompt
+	var loadedFor string // the game the prompts belong to
 	if kind == "start_game" {
 		value, err := r.call(ctx, code, func(s *Record, _ map[string]chan []byte) (any, error) {
 			p, err := authenticate(s, token)
@@ -594,16 +604,19 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			if !project(*s, p.ID).CanStart {
 				return nil, ErrConflict
 			}
-			return append([]string(nil), s.SelectedPackSlugs...), nil
+			return startChoice{s.GameID, append([]string(nil), s.SelectedPackSlugs...)}, nil
 		})
 		if err != nil {
 			return err
 		}
-		if r.prompts == nil {
+		choice := value.(startChoice)
+		loadedFor = choice.gameID
+		source := r.prompts[loadedFor]
+		if source == nil {
 			return ErrUnavailable
 		}
 		loadCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
-		loaded, err = r.prompts(loadCtx, value.([]string))
+		loaded, err = source(loadCtx, choice.packs)
 		cancel()
 		if err != nil {
 			return ErrUnavailable
@@ -631,7 +644,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			return touch{}, nil
 		case "leave_room":
 			if s.Status == "playing" {
-				if err := r.applyGame(s, sonk.Presence{PlayerID: p.ID, Left: true}); err != nil {
+				if err := r.applyGame(s, games.Presence{PlayerID: p.ID, Left: true}); err != nil {
 					return nil, err
 				}
 			}
@@ -650,7 +663,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			for i := range s.Members {
 				if s.Members[i].ID == id && s.Members[i].Status == "active" {
 					if s.Status == "playing" {
-						if err := r.applyGame(s, sonk.Presence{PlayerID: id, Left: true}); err != nil {
+						if err := r.applyGame(s, games.Presence{PlayerID: id, Left: true}); err != nil {
 							return nil, err
 						}
 					}
@@ -712,14 +725,18 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			if s.Status != "lobby" || s.OwnerID != p.ID || !project(*s, p.ID).CanStart {
 				return nil, ErrForbidden
 			}
+			// The owner may have picked another game while the prompts were loading.
+			if s.GameID != loadedFor {
+				return nil, ErrConflict
+			}
 			module, ok := r.modules.Lookup(s.GameID)
 			if !ok {
 				return nil, ErrUnavailable
 			}
-			players := []sonk.Player{}
+			players := []games.Player{}
 			for _, member := range s.Members {
 				if member.Status == "active" && member.Connected {
-					players = append(players, sonk.Player{ID: member.ID, Name: member.Name, Connected: true})
+					players = append(players, games.Player{ID: member.ID, Name: member.Name})
 				}
 			}
 			var seed [16]byte
@@ -727,7 +744,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 				return nil, ErrUnavailable
 			}
 			rng := mathrand.New(mathrand.NewPCG(binary.LittleEndian.Uint64(seed[:8]), binary.LittleEndian.Uint64(seed[8:])))
-			next, effects, err := module.Transition(nil, sonk.Start{Players: players, Prompts: loaded}, games.Input{Now: r.now(), Random: rng})
+			next, effects, err := module.Transition(nil, games.Start{Players: players, Prompts: loaded}, games.Input{Now: r.now(), Random: rng})
 			if err != nil {
 				return nil, err
 			}
@@ -736,34 +753,34 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 			s.GameDeadline = deadline(effects)
 		case "update_draft", "submit_answer":
 			if s.Status != "playing" {
-				return nil, sonk.WrongPhase
+				return nil, games.WrongPhase
 			}
 			if kind == "update_draft" && r.now().Sub(p.DraftAt) < 100*time.Millisecond {
-				return nil, sonk.Code("rate_limited")
+				return nil, games.RateLimited
 			}
 			d := payload.(*protocol.Draft)
-			if err := r.applyGame(s, sonk.AnswerIntent{PlayerID: p.ID, PromptID: d.PromptID, Text: d.Text, Submit: kind == "submit_answer"}); err != nil {
+			if err := r.applyGame(s, games.AnswerIntent{PlayerID: p.ID, PromptID: d.PromptID, Text: d.Text, Submit: kind == "submit_answer"}); err != nil {
 				return nil, err
 			}
 			p.DraftAt = r.now()
 		case "cast_vote", "update_vote":
 			v := payload.(*protocol.Vote)
-			var event any = sonk.VoteIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
+			var event any = games.VoteIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
 			if kind == "update_vote" {
-				event = sonk.VoteDraftIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
+				event = games.VoteDraftIntent{PlayerID: p.ID, MatchupID: v.MatchupID, AnswerID: v.AnswerID}
 			}
 			if err := r.applyGame(s, event); err != nil {
 				return nil, err
 			}
 		case "submit_final_votes":
 			v := payload.(*protocol.FinalVotes)
-			if err := r.applyGame(s, sonk.FinalVoteIntent{PlayerID: p.ID, AnswerIDs: v.AnswerIDs}); err != nil {
+			if err := r.applyGame(s, games.FinalVoteIntent{PlayerID: p.ID, AnswerIDs: v.AnswerIDs}); err != nil {
 				return nil, err
 			}
 		case "return_to_lobby":
-			state, ok := s.GameState.(*sonk.State)
-			if !ok || state.Phase != sonk.GameOver {
-				return nil, sonk.WrongPhase
+			module, ok := r.modules.Lookup(s.GameID)
+			if s.Status != "playing" || !ok || !module.Over(s.GameState) {
+				return nil, games.WrongPhase
 			}
 			if s.OwnerID != p.ID {
 				return nil, ErrForbidden
@@ -781,7 +798,7 @@ func (r *Registry) Command(ctx context.Context, code, token, kind string, payloa
 
 func deadline(effects []any) time.Time {
 	for _, effect := range effects {
-		if scheduled, ok := effect.(sonk.Schedule); ok {
+		if scheduled, ok := effect.(games.Schedule); ok {
 			return scheduled.At
 		}
 	}
@@ -806,7 +823,7 @@ func (r *Registry) cleanup(s *Record) {
 		p := &s.Members[i]
 		if p.Status == "active" && !p.Connected && now.Sub(p.Seen) >= Grace {
 			if s.Status == "playing" {
-				_ = r.applyGame(s, sonk.Presence{PlayerID: p.ID, Left: true})
+				_ = r.applyGame(s, games.Presence{PlayerID: p.ID, Left: true})
 			}
 			p.Status = "left"
 		}
@@ -892,7 +909,7 @@ func (r *Registry) run(a *actor, s Record) {
 		case <-gameTimerC:
 			gameTimerC = nil
 			next := s
-			if err := r.applyGame(&next, sonk.Tick{}); err == nil {
+			if err := r.applyGame(&next, games.Tick{}); err == nil {
 				prev := s
 				s = next
 				r.observeUsage(&usage, prev, s)

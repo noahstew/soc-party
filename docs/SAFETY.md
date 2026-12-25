@@ -121,6 +121,21 @@ default and stays the default.
 Not done, possible follow-ups: a short warning when the room owner picks the pack, and a line
 in the Terms that 18+ packs are for adults only.
 
+### Forgery: "About You" (40 prompts, prototype)
+
+Reviewed 2026-12-25 by the AI agent that wrote it; **the owner has not reviewed it yet**. Every
+prompt is original and light (snacks, talents, pet names for a goat). None asks for contact
+details, a location, romance or a secret about someone else, and none needs a pronoun. The
+prompts are in `backend/internal/games/forgery/prompts.go`.
+
+Forgery changes one risk: its questions are **about a player in the room**, and the others write
+in that player's voice, so an answer can tease its target more directly than in sonk. The
+controls are the existing ones (private rooms, kick, reports, nothing stored), plus: the target
+can leave a question empty, which skips the round, and every fake is labelled with its author at
+the reveal. Harassment stays **low** for rooms of friends. Reconsider it if rooms ever become
+public. Real personal details are a little more likely in an honest answer; like all answers,
+they are never saved.
+
 ## Display-name blocklist (#17): decided, no filter
 
 Names appear in the lobby, during the game and on the podium for everyone in the room. They do

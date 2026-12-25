@@ -10,6 +10,7 @@ type testModule struct{ id string }
 func (m testModule) ID() string                                          { return m.id }
 func (testModule) Transition(state, _ any, _ Input) (any, []any, error)  { return state, nil, nil }
 func (testModule) Project(state any, _ string, _ time.Time) (any, error) { return state, nil }
+func (testModule) Over(any) bool                                         { return false }
 
 func TestModules(t *testing.T) {
 	r := NewModules()

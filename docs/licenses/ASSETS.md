@@ -30,6 +30,8 @@ tags; the files hold only LAME encoder headers.
 | `audio/songs/sonk/voting.mp3` | sonk voting-phase music | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `e3f4978` (2026-11-13) |
 | `audio/songs/sonk/leaderboards.mp3` | sonk leaderboard music after rounds one and two | Owner, original work | Owner's own work; all rights reserved | Yes | None needed | Added in `4df7cd7` (2026-11-13) |
 
+Forgery (prototype) reuses the three sonk tracks and sonk's sound effects; it ships no media.
+
 ### Sound effects
 
 Played once by `frontend/src/lib/sound-effects.ts`. The Pixabay rows rest on a SHA-256
