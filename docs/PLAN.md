@@ -203,19 +203,29 @@ alone do not constitute a deployment or a completed playtest.
 
 **Done when:** Admission honors consent/provider policy without interrupting active rounds.
 
-### M8, Second game [status: not started]
+### M8, Second game [status: prototype built]
 
 **Goal:** Validate reusable platform boundaries.
 
 **In scope:** Original Imposter-style module; targeted platform fixes.
 
+A prototype of Forgery (#94) was built 2026-12-25, ahead of M4's remaining tasks, at a
+contributor's request and after the repository owner's go-ahead on the issue. Whether it
+replaces the Imposter-style game here is still the owner's decision.
+
 **Out of scope:** Large unrelated refactors.
 
 **Tasks:**
 
-- [ ] Refine original rules and privacy model
-- [ ] Implement deterministic module and per-player UI
-- [ ] Remove demonstrated platform leaks with regression tests
+- [x] Refine original rules and privacy model ([games/forgery.md](games/forgery.md))
+- [x] Implement deterministic module and per-player UI
+- [x] Remove demonstrated platform leaks with regression tests
+- [ ] Playtest Forgery with a real group and adjust its rules, points and times
+- [ ] Owner: decide whether Forgery replaces the Imposter-style game, and whether it may be
+  released. A `dev` -> `master` release shows it in every lobby
+- [ ] Owner: trademark check for the name, and review the "About You" prompts (SAFETY)
+- [ ] Before promoting it: logo, `games/catalog.ts` entry (page, share image, sitemap), audio
+- [ ] Record each pack's game in the game database, then move Forgery's pack there
 
 **Tests required:** Role secrecy, deterministic rounds, disconnects and both-game platform regressions.
 

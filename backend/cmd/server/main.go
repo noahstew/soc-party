@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"example.com/soc-party/backend/internal/config"
+	"example.com/soc-party/backend/internal/games"
+	"example.com/soc-party/backend/internal/games/forgery"
 	"example.com/soc-party/backend/internal/games/sonk"
 	"example.com/soc-party/backend/internal/gamestore"
 	"example.com/soc-party/backend/internal/httpapi"
@@ -107,7 +109,10 @@ func run(log *slog.Logger) error {
 		for _, row := range rows {
 			packs = append(packs, protocol.Pack{Slug: row.Slug, Title: row.Title})
 		}
-		return []protocol.Game{{ID: "sonk", Title: "sonk", Packs: packs}}, nil
+		return []protocol.Game{
+			{ID: "sonk", Title: "sonk", Packs: packs}, // First, so new rooms start with it.
+			{ID: "forgery", Title: "Forgery", Packs: []protocol.Pack{{Slug: forgery.PackSlug, Title: forgery.PackTitle}}},
+		}, nil
 	})
 	if err := rooms.RegisterGame(sonk.Module{Config: sonk.DefaultConfig()}, func(ctx context.Context, slugs []string) ([]sonk.Prompt, error) {
 		queries := gamestore.New(gamePool)
@@ -122,6 +127,12 @@ func run(log *slog.Logger) error {
 			}
 		}
 		return prompts, nil
+	}); err != nil {
+		return err
+	}
+	// One pack, so the selection the room has already checked needs no lookup.
+	if err := rooms.RegisterGame(forgery.Module{Config: forgery.DefaultConfig()}, func(context.Context, []string) ([]games.Prompt, error) {
+		return forgery.Prompts(), nil
 	}); err != nil {
 		return err
 	}

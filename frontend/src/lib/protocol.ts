@@ -71,6 +71,44 @@ export type GameState = {
   maxPicks?: number;
   selectedAnswerIds?: string[];
 };
+export type ForgeryPhase =
+  | "round_intro"
+  | "answering"
+  | "voting"
+  | "reveal"
+  | "round_skipped"
+  | "round_scoreboard"
+  | "game_over";
+export type ForgeryAnswer = {
+  id: string;
+  text: string;
+  /** You wrote this one. */
+  own?: boolean;
+  /** `reveal` only, like the fields below. */
+  real?: boolean;
+  votes?: number;
+  /** The target comes first on the real answer. */
+  authors?: { id: string; name: string; points: number }[];
+};
+/** Forgery's `game_state`. `game` tells it apart from sonk's, which has no such field. */
+export type ForgeryState = {
+  game: "forgery";
+  phase: ForgeryPhase;
+  round: number;
+  rounds: number;
+  /** The player this round's question is about. */
+  targetId: string;
+  deadlineMs?: number;
+  serverNowMs: number;
+  endedAtMs?: number;
+  players: GamePlayer[];
+  prompt?: GamePrompt;
+  matchupId?: string;
+  answers?: ForgeryAnswer[];
+  canVote?: boolean;
+  voteSubmitted?: boolean;
+  selectedAnswerId?: string;
+};
 export type ClientMessage =
   | { type: "select_avatar"; id?: string; payload: { avatarId: number } }
   | { type: "select_game"; id?: string; payload: { gameId: string } }
@@ -105,7 +143,7 @@ export type ClientMessage =
     };
 export type ServerMessage =
   | { type: "lobby_state"; id?: string; payload: Lobby }
-  | { type: "game_state"; id?: string; payload: GameState }
+  | { type: "game_state"; id?: string; payload: GameState | ForgeryState }
   | { type: "error"; id?: string; payload: { code: string; message: string } };
 
 const catalogID = (value: unknown): value is string =>
@@ -171,6 +209,64 @@ export function isLobby(value: unknown): value is Lobby {
         typeof v.connected === "boolean"
       );
     })
+  );
+}
+
+const isGamePlayer = (value: unknown): value is GamePlayer => {
+  if (typeof value !== "object" || value === null) return false;
+  const player = value as Partial<GamePlayer>;
+  return (
+    typeof player.id === "string" &&
+    typeof player.name === "string" &&
+    typeof player.connected === "boolean" &&
+    typeof player.left === "boolean" &&
+    typeof player.score === "number" &&
+    typeof player.roundDelta === "number" &&
+    typeof player.finished === "boolean"
+  );
+};
+
+const forgeryPhases = new Set<ForgeryPhase>([
+  "round_intro",
+  "answering",
+  "voting",
+  "reveal",
+  "round_skipped",
+  "round_scoreboard",
+  "game_over",
+]);
+// These phases cannot be drawn without their prompt.
+const forgeryPromptPhases = ["answering", "voting", "reveal", "round_skipped"];
+
+export function isForgeryState(value: unknown): value is ForgeryState {
+  if (typeof value !== "object" || value === null) return false;
+  const state = value as Partial<ForgeryState>;
+  const optionalTime = (time: unknown) =>
+    time === undefined || Number.isFinite(time);
+  return (
+    state.game === "forgery" &&
+    forgeryPhases.has(state.phase as ForgeryPhase) &&
+    Number.isInteger(state.round) &&
+    Number.isInteger(state.rounds) &&
+    typeof state.targetId === "string" &&
+    Number.isFinite(state.serverNowMs) &&
+    optionalTime(state.deadlineMs) &&
+    optionalTime(state.endedAtMs) &&
+    Array.isArray(state.players) &&
+    state.players.every(isGamePlayer) &&
+    (state.prompt
+      ? typeof state.prompt.id === "string" &&
+        typeof state.prompt.text === "string" &&
+        typeof state.prompt.submitted === "boolean"
+      : !forgeryPromptPhases.includes(state.phase as string)) &&
+    (state.answers === undefined ||
+      (Array.isArray(state.answers) &&
+        state.answers.every(
+          (answer) =>
+            typeof answer?.id === "string" &&
+            typeof answer.text === "string" &&
+            (answer.authors === undefined || Array.isArray(answer.authors)),
+        )))
   );
 }
 

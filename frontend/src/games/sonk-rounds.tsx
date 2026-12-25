@@ -84,7 +84,7 @@ export function Scoreboard({
   state,
   title,
 }: {
-  state: GameState;
+  state: Pick<GameState, "players" | "deadlineMs" | "serverNowMs">;
   title: string;
 }) {
   const root = useRef<HTMLElement>(null);

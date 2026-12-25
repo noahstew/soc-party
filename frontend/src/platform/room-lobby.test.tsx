@@ -137,6 +137,37 @@ describe("room lobby", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows the game the room is playing, not always sonk", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response({ token, lobby })),
+    );
+    render(<RoomLobby apiURL="http://localhost:8080" />);
+    const socket = await createRoom();
+    act(() =>
+      socket.onmessage?.({
+        data: JSON.stringify({
+          type: "game_state",
+          payload: {
+            game: "forgery",
+            phase: "answering",
+            round: 1,
+            rounds: 3,
+            targetId: "someone",
+            serverNowMs: Date.now(),
+            players: [],
+            prompt: { id: "q", text: "What is it?", submitted: false },
+          },
+        }),
+      }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Forgery" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("What is it?")).toBeInTheDocument();
+    expect(document.title).toBe("Write your answer · Round 1 of 3 · Forgery");
+  });
+
   it("keeps the tab title in step with the lobby, game phase and leaving", async () => {
     document.title = "Home title";
     vi.stubGlobal(

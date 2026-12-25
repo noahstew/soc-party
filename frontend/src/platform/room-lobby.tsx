@@ -9,17 +9,19 @@ import { useToast } from "@/lib/use-toast";
 import { LobbyView } from "./lobby-view";
 import { Button } from "@/components/ui/button";
 import { AudioController } from "@/components/audio-controller";
-import { sonkAudio } from "@/games/sonk-audio";
 import {
-  isGameState,
   isLobby,
   type ClientMessage,
-  type GameState,
   type Lobby,
   type Session,
 } from "@/lib/protocol";
-import { SonkGame } from "@/games/sonk-game";
-import { sonkTitle } from "@/games/sonk-title";
+import {
+  isLiveGame,
+  LiveGame,
+  liveGameAudio,
+  liveGameTitle,
+  type LiveGameState,
+} from "@/games/live-game";
 import { useDocumentTitle } from "@/lib/use-document-title";
 import { classifyStatus, nextRetryDelay } from "./reconnect";
 import { RoomRecovery, type Recovery } from "./room-recovery";
@@ -123,7 +125,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
   const [code, setCode] = useState("");
   const [credential, setCredential] = useState<Credential | null>(null);
   const [lobby, setLobby] = useState<Lobby | null>(null);
-  const [game, setGame] = useState<GameState | null>(null);
+  const [game, setGame] = useState<LiveGameState | null>(null);
   const [busy, setBusy] = useState(false);
   const { notify, dismiss } = useToast();
   const [connection, setConnection] = useState<Connection>("connecting");
@@ -147,7 +149,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
     !lobby
       ? null
       : game
-        ? sonkTitle(game)
+        ? liveGameTitle(game)
         : `${gameTitle} lobby (${lobby.players.length}/${lobby.maxPlayers}) · ${siteName}`,
   );
 
@@ -386,7 +388,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
             setShareURL(share.toString());
           } else if (
             message.type === "game_state" &&
-            isGameState(message.payload)
+            isLiveGame(message.payload)
           ) {
             retries = 0;
             lostAt = null;
@@ -595,7 +597,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
       <AudioController
         track={
           game
-            ? sonkAudio(game)
+            ? liveGameAudio(game)
             : {
                 url: "/audio/songs/waiting.mp3",
                 loop: true,
@@ -622,7 +624,7 @@ export function RoomLobby({ apiURL }: { apiURL: string }) {
               </Button>
             </div>
           )}
-          <SonkGame
+          <LiveGame
             state={game}
             players={lobby.players}
             youId={lobby.youId}

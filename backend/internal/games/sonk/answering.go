@@ -1,10 +1,7 @@
 package sonk
 
 import (
-	"strings"
-
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"example.com/soc-party/backend/internal/games"
@@ -14,10 +11,7 @@ type AnswerIntent struct {
 	PlayerID, PromptID, Text string
 	Submit                   bool
 }
-type Presence struct {
-	PlayerID        string
-	Connected, Left bool
-}
+type Presence = games.Presence
 
 // Apply returns an independent state; failed actions never alter the input state.
 func Apply(state *State, event any, input games.Input) (*State, error) {
@@ -68,17 +62,6 @@ func (s *State) player(id string) *Player {
 	}
 	return nil
 }
-func cleanAnswer(text string) (string, error) {
-	if !utf8.ValidString(text) {
-		return "", InvalidAnswer
-	}
-	return strings.TrimSpace(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
-			return -1
-		}
-		return r
-	}, text)), nil
-}
 func (s *State) eachAnswer(fn func(*Answer)) {
 	if s.Round == 3 {
 		for i := range s.FinalAnswers {
@@ -100,7 +83,7 @@ func (s *State) answer(e AnswerIntent, now time.Time) error {
 	if p == nil || !p.Connected || p.Left {
 		return Code("invalid_player")
 	}
-	text, err := cleanAnswer(e.Text)
+	text, err := games.CleanAnswer(e.Text)
 	if err != nil {
 		return err
 	}

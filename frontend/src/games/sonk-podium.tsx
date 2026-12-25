@@ -17,7 +17,7 @@ export function GameOver({
   state,
   players: roster = [],
 }: {
-  state: GameState;
+  state: Pick<GameState, "players" | "endedAtMs" | "serverNowMs">;
   players?: Player[];
 }) {
   const root = useRef<HTMLDivElement>(null);

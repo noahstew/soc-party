@@ -6,8 +6,8 @@ Multiplayer party-game website where every player uses their own browser; there 
 no host screen. **sonk**, sonk.party's original game, is playable end to end through two
 head-to-head rounds and a shared-prompt final. Rooms support links/codes, reconnect,
 owner controls and selected official prompt packs. The current game defines the
-ad-free playtest MVP; deployment preparation is the current milestone. Accounts,
-ads and additional games are deferred.
+ad-free playtest MVP; deployment preparation is the current milestone. A second game,
+**Forgery**, is a prototype. Accounts and ads are deferred.
 
 ## How it works
 
@@ -23,7 +23,8 @@ ads and additional games are deferred.
 5. **Finish.** The podium shows the winners and the owner can return everyone to the lobby.
 
 A player who refreshes or drops has 60 seconds to reconnect. Rooms last at most two hours.
-Full rules are in [docs/games/sonk.md](docs/games/sonk.md).
+Full rules are in [docs/games/sonk.md](docs/games/sonk.md), and Forgery's in
+[docs/games/forgery.md](docs/games/forgery.md).
 
 ## System architecture
 
@@ -86,9 +87,8 @@ sequenceDiagram
 - **One goroutine owns each room.** All changes arrive through its channel, so room state
   needs no locks.
 - **Game rules are pure.** Time and randomness are passed in, which makes games
-  deterministic and easy to test. A game plugs in through the module interface, although
-  the room runtime still refers to sonk types directly, so a second game will need
-  changes there too.
+  deterministic and easy to test. A game plugs in through the module interface, and the
+  room runtime knows nothing about any particular game.
 - **Live games are held in memory.** A backend restart or deploy ends active rooms, and
   only one backend process can run. PostgreSQL does not restore them.
 - **One typed protocol.** Messages are defined in Go and mirrored in TypeScript; see
@@ -224,9 +224,8 @@ intentionally not persisted; there is no public answer/vote/history CRUD API.
 
 Open http://localhost:3000, enter a name and choose **Create a room**. Join from two
 other browsers/tabs with different names using the code or shared link. All players
-appear live. The owner selects packs and starts **sonk** once three players are
-connected. **Coming soon** is disabled until another
-game is available. Anyone can leave. Refreshing within the reconnect grace restores identity.
+appear live. The owner picks **sonk** or **Forgery**, selects packs and starts once three
+players are connected. **Coming soon** is a disabled placeholder. Anyone can leave. Refreshing within the reconnect grace restores identity.
 The page shows readiness at three connected players; a game includes all three rounds.
 
 For phones on your LAN, set `API_PUBLIC_URL=http://YOUR_LAN_IP:8080` and
