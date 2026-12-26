@@ -9,14 +9,19 @@ type TopAnswerView struct {
 	Author string `json:"author"`
 }
 
-// topAnswer picks the game's best answer, or nil when no answer earned a vote.
+// topAnswer picks the game's best answer, or nil when no answer earned a vote or a
+// Mature pack was in play.
 //
-// The head-to-head answer with the most votes wins. Every matchup in a game has the same
-// N-2 eligible voters, so counts compare fairly. Ties go to the answer with fewer votes
-// against it, then the author with the higher score, then the one played first. Forfeit
-// wins do not count: nobody chose them. If no head-to-head answer earned a vote, the
+// The head-to-head answer with the most votes wins. Every matchup starts with the same N-2
+// voters, but players who leave or miss a vote lower the count for later ones; raw votes
+// are still compared, as in scoring. Ties go to the answer with fewer votes against it,
+// then the author with the higher score, then the one played first. Forfeit wins do not
+// count: nobody chose them. If no head-to-head answer earned a vote, the
 // final-round answer with the most picks is used, with the same author tie-break.
 func (s *State) topAnswer() *TopAnswerView {
+	if s.Mature {
+		return nil
+	}
 	var best, against *Answer
 	var prompt Prompt
 	for r := range s.Rounds {

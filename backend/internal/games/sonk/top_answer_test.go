@@ -98,6 +98,27 @@ func TestTopAnswerRule(t *testing.T) {
 	}
 }
 
+func TestNoTopAnswerWithMaturePack(t *testing.T) {
+	// A duplicate text is never drawn, but its pack was still picked.
+	start := fixture(4)
+	start.Prompts = append(start.Prompts, Prompt{ID: "mature", Text: start.Prompts[0].Text, Mature: true})
+	s, err := New(start, input())
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &s.Rounds[0][0]
+	played(m, "best", "b", 2, 0)
+	m.Decided = true
+	s.end(input().Now)
+	v, err := s.Clone().View("p0", input().Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.TopAnswer != nil {
+		t.Fatalf("got %+v, want none", v.TopAnswer)
+	}
+}
+
 func TestTopAnswerOnlyInGameOverView(t *testing.T) {
 	s := overWith(t)
 	m := &s.Rounds[0][0]

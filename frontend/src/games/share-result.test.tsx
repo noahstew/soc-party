@@ -81,7 +81,8 @@ it("does nothing more when the player closes the share sheet", async () => {
   show(<ShareResult answer={answer} />);
   tap();
   await waitFor(() => expect(share).toHaveBeenCalled());
-  await Promise.resolve();
+  // A new task runs only after every pending promise callback, however many there are.
+  await new Promise((resolve) => setTimeout(resolve));
   expect(downloads).toEqual([]);
   expect(notify).not.toHaveBeenCalled();
 });

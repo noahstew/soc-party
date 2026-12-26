@@ -73,7 +73,10 @@ const (
 	GameOver        Phase = "game_over"
 )
 
-type Prompt struct{ ID, Text string }
+type Prompt struct {
+	ID, Text string
+	Mature   bool // from an adults-only pack
+}
 type Player struct {
 	ID, Name          string
 	Connected, Left   bool
@@ -106,6 +109,8 @@ type State struct {
 	// Completed means the game reached GameOver through the final reveal rather than
 	// being cut short by too few connected players.
 	Completed bool
+	// Mature means an adults-only pack was in play, so the game offers no top answer to share.
+	Mature bool
 }
 type Start struct {
 	Config  Config
@@ -199,6 +204,8 @@ func New(start Start, input games.Input) (*State, error) {
 		s.Players[i].Score = 0
 		s.Players[i].RoundStart = 0
 	}
+	// Any offered prompt counts, not only the drawn ones, so the rule follows the packs picked.
+	s.Mature = slices.ContainsFunc(start.Prompts, func(p Prompt) bool { return p.Mature })
 	n := len(s.Players)
 	for r := range 2 {
 		s.Rounds[r] = assign(s.Players, prompts[r*n:(r+1)*n], r+1, input.Random)

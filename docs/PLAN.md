@@ -261,8 +261,8 @@ alone do not constitute a deployment or a completed playtest.
 ## Backlog
 
 - [ ] Result card on the final scores screen (#90, requested 2026-12-22): built and tested in
-  Chromium. Still to do: try the share sheet on a real iPhone and Android phone, and the owner
-  decisions on author names and Mature (18+) games.
+  Chromium. Still to do: try the share sheet on a real iPhone and Android phone. Games with
+  the Mature (18+) pack make no card (review of #95).
 - [x] Add CI/CD on `master` (2026-12-07; workflow in `.github/workflows/deploy.yml`) that runs migrations and seeds against the test
   environment (Render's free plan has no pre-deploy step; currently manual).
 - [ ] Run a full-game playtest on phones against the test environment, including

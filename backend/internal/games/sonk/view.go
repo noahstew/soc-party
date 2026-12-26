@@ -50,7 +50,7 @@ type GameView struct {
 	CanVote            bool         `json:"canVote,omitempty"`
 	MaxPicks           int          `json:"maxPicks,omitempty"`
 	SelectedAnswerIDs  []string     `json:"selectedAnswerIds,omitempty"`
-	// TopAnswer is set at GameOver only, unless no answer earned a vote.
+	// TopAnswer is set at GameOver only, unless no answer earned a vote or a Mature pack was in play.
 	TopAnswer *TopAnswerView `json:"topAnswer,omitempty"`
 }
 

@@ -923,12 +923,16 @@ earlier daily-only idea; this is not approval for third-party analytics or track
 - The server picks the top answer and sends it as `topAnswer` in `game_over`. Clients never held
   the head-to-head answers after their reveal, and a player who reloads needs the same one. The
   rule is in [games/sonk.md](games/sonk.md#result-card). Votes are compared directly rather than
-  as a share, because every matchup in one game has the same N-2 eligible voters.
+  as a share, as in scoring. Every matchup starts with the same N-2 voters, but a player who
+  leaves or is kicked can no longer vote, so later matchups may be compared on fewer votes. That
+  is accepted: a share would let a 1-0 answer beat a 4-1 one.
 - The browser draws the PNG on a canvas, so no answer goes anywhere new and no dependency is
   added. `lib/share-image.tsx` could not be reused: it runs on the server, so using it would
   send answers and names through an image URL.
 - The card is drawn when final scores appear, not on the tap, because browsers only open the
   share sheet straight after a tap. Devices with a coarse pointer use the share sheet; the rest
   download, even where a desktop browser could share.
-- Open for the owner: whether authors can hide their name, and whether games with the Mature
-  (18+) pack may produce cards. Both are allowed for now.
+- Games started with the Mature (18+) pack selected produce no card, following the owner's review
+  of #95 (2026-12-23): an image pairing an adult answer with a named player is the main risk, and
+  the minimum age is 13. The server omits `topAnswer` for the whole game, even if other packs were
+  also selected. In other games the author's name always shows.

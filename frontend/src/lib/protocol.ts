@@ -72,7 +72,7 @@ export type GameState = {
   voteSubmitted?: boolean;
   maxPicks?: number;
   selectedAnswerIds?: string[];
-  /** `game_over` only; absent when no answer earned a vote. */
+  /** `game_over` only; absent when no answer earned a vote or a Mature pack was used. */
   topAnswer?: TopAnswer;
 };
 export type ClientMessage =
