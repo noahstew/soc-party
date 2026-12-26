@@ -30,7 +30,7 @@ describe("privacy page", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Privacy Policy",
     );
-    expect(screen.getByText(/Last updated/)).toHaveTextContent("2026-12-14");
+    expect(screen.getByText(/Last updated/)).toHaveTextContent("2026-12-22");
     for (const heading of [
       "Who we are",
       "What we collect and why",

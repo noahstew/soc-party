@@ -76,6 +76,24 @@ counts and points; then final totals/podium with shared competition ranks on tie
 If fewer than two connected players remain continuously for the 60-second reconnect
 grace, end with current awarded scores. All phase progression is server-owned.
 
+## Result card
+
+On the final scores screen every player can share an image of the game's top answer, with its
+prompt and author. The server picks it, so everyone shares the same one:
+
+1. The head-to-head answer with the most votes. Every matchup starts with the same
+   N−2 voters. If someone leaves, is kicked or misses a vote, later matchups can get fewer
+   votes; raw counts are still compared, as in scoring. A forfeit win does not count.
+2. Ties: fewer votes against it, then the author with the higher score, then played first.
+3. If no head-to-head answer earned a vote, the final-round answer with the most picks (ties:
+   higher author score).
+4. If nothing earned a vote, for example because nobody answered, there is no card.
+
+A game started with the Mature (18+) pack selected, alone or with others, has no card.
+
+The browser draws the image; it is not uploaded or stored. Touch devices open the native share
+sheet where it accepts image files; everything else downloads a PNG.
+
 ## Motion
 
 Frontend-only, GSAP via `useGSAP`; cue times, sounds and server phases are unchanged. Items

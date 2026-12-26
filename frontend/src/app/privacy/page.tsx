@@ -12,7 +12,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="2026-12-14">
+    <LegalPage title="Privacy Policy" updated="2026-12-22">
       <p>
         {siteName} is built to need very little about you. There are no
         accounts, no ads, no tracking cookies and no third-party scripts. This
@@ -37,7 +37,10 @@ export default function PrivacyPage() {
           <li>
             <strong>Your answers and votes</strong>, to run the game. They are
             shown only to players in your room and are kept in the
-            server&rsquo;s memory, never written to our database.
+            server&rsquo;s memory, never written to our database. After a game,
+            anyone in the room can save or share an image of its top answer with
+            the author&rsquo;s display name. Their browser makes the image; it
+            is not sent to us.
           </li>
           <li>
             <strong>Room details</strong>: the room code, its settings, when it

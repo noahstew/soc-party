@@ -11,6 +11,7 @@ import {
   useGSAP,
   useReducedMotion,
 } from "./motion";
+import { ShareResult } from "./share-result";
 import { Slab } from "./slab";
 
 export function GameOver({
@@ -187,6 +188,7 @@ export function GameOver({
               </Slab>
             ))}
           </ol>
+          {state.topAnswer && <ShareResult answer={state.topAnswer} />}
         </section>
       ) : (
         <section

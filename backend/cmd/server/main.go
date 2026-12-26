@@ -118,7 +118,7 @@ func run(log *slog.Logger) error {
 				return nil, err
 			}
 			for _, row := range rows {
-				prompts = append(prompts, sonk.Prompt{ID: fmt.Sprint(row.ID), Text: row.Text})
+				prompts = append(prompts, sonk.Prompt{ID: fmt.Sprint(row.ID), Text: row.Text, Mature: slug == "nsfw"})
 			}
 		}
 		return prompts, nil

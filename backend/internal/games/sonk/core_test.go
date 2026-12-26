@@ -80,7 +80,7 @@ func TestAssignments(t *testing.T) {
 	}
 }
 func TestPromptDeduplication(t *testing.T) {
-	prompts := []Prompt{{"1", " Hello   WORLD "}, {"2", "hello world"}, {"1", "Other"}, {"3", "Distinct"}}
+	prompts := []Prompt{{ID: "1", Text: " Hello   WORLD "}, {ID: "2", Text: "hello world"}, {ID: "1", Text: "Other"}, {ID: "3", Text: "Distinct"}}
 	got, err := SelectPrompts(prompts, 2, input().Random)
 	if err != nil || len(got) != 2 {
 		t.Fatalf("%v %v", got, err)
